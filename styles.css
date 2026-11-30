@@ -2179,19 +2179,20 @@ body.mode-arrange .price-tag {
 
 #activeSizeHeader.frame-size-bar {
   gap: 8px;
-  padding: 1px 12px 1px 1px;
+  padding: 4px 12px 4px 4px;
 }
 
 .frame-size-tabs {
   flex: 1 1 auto;
   min-width: 0;
+  height: 100%;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-start;
   flex-wrap: nowrap;
   background: transparent;
   border: none;
-  padding: 1px;
+  padding: 0;
   gap: 0;
 }
 
@@ -2202,6 +2203,7 @@ body.mode-arrange .price-tag {
   flex: 1 1 0%;
   min-width: 0;
   width: auto;
+  height: 100%;
   padding: 4px 4px;
   border: none;
   background: transparent;
@@ -2238,11 +2240,15 @@ body.mode-arrange .price-tag {
   }
 
   .frame-size-tabs {
+    height: auto;
+    align-items: center;
     justify-content: flex-start;
+    padding: 1px;
     gap: 0;
   }
 
   .frame-size-tabs .tab-btn {
+    height: auto;
     padding: 4px 4px;
     font-size: 1.16rem;
   }
