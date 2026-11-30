@@ -1589,7 +1589,7 @@
           orientation: "vertical",
           photos: [...tpl.defaults.photos],
           photoNames: Array(tpl.slots).fill("স্যাম্পল ছবি"),
-          photoTransforms: Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0 })),
+          photoTransforms: Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 })),
           touched: false,
         };
       } else {
@@ -1613,7 +1613,7 @@
     // Hydrate any in-memory heavy media markers after reload fallback
     if (tpl.category === "frame") {
       if (!Array.isArray(d.photoTransforms) || d.photoTransforms.length !== tpl.slots) {
-        d.photoTransforms = Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0 }));
+        d.photoTransforms = Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 }));
       }
       if (!d.font) d.font = tpl.defaults.font || "hind";
       d.photos = d.photos.map((src, idx) =>
@@ -1784,6 +1784,30 @@
   const printPdfBtn = document.getElementById("printPdfBtn");
   const downloadStatusMsg = document.getElementById("downloadStatusMsg");
 
+  const paymentStep = document.getElementById("paymentStep");
+  const paymentStepAmount = document.getElementById("paymentStepAmount");
+  const confirmPaymentBtn = document.getElementById("confirmPaymentBtn");
+  const paymentConfirmedMsg = document.getElementById("paymentConfirmedMsg");
+
+  const designViewToggle = document.getElementById("designViewToggle");
+  const editorLayout = document.querySelector(".editor-layout");
+
+  const photoEditModal = document.getElementById("photoEditModal");
+  const photoEditBox = document.getElementById("photoEditBox");
+  const photoEditImg = document.getElementById("photoEditImg");
+  const photoEditTitle = document.getElementById("photoEditTitle");
+  const closePhotoEditBtn = document.getElementById("closePhotoEditBtn");
+  const photoZoomSlider = document.getElementById("photoZoomSlider");
+  const photoZoomVal = document.getElementById("photoZoomVal");
+  const photoZoomInBtn = document.getElementById("photoZoomInBtn");
+  const photoZoomOutBtn = document.getElementById("photoZoomOutBtn");
+  const photoRotateLeftBtn = document.getElementById("photoRotateLeftBtn");
+  const photoRotateRightBtn = document.getElementById("photoRotateRightBtn");
+  const photoResetBtn = document.getElementById("photoResetBtn");
+  const photoUndoBtn = document.getElementById("photoUndoBtn");
+  const photoDoneBtn = document.getElementById("photoDoneBtn");
+  const photoEditFileInput = document.getElementById("photoEditFileInput");
+
   // =========================================================================
   // 5. Helpers (Numbers, Safe URLs, Slideshow & Countdown Timers)
   // =========================================================================
@@ -1931,7 +1955,7 @@
 
       const tr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
       if (!isThumb) {
-        img.style.transform = `translate(${tr.offsetX}%, ${tr.offsetY}%) scale(${tr.zoom})`;
+        img.style.transform = photoTransformCss(tr);
       }
 
       box.appendChild(img);
@@ -1950,27 +1974,39 @@
         let baseOx = 0;
         let baseOy = 0;
         let dragging = false;
+        let maxMove = 0;
 
         box.addEventListener("pointerdown", (e) => {
           dragging = true;
+          maxMove = 0;
           startX = e.clientX;
           startY = e.clientY;
           const curr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
           baseOx = curr.offsetX;
           baseOy = curr.offsetY;
-          box.setPointerCapture(e.pointerId);
+          try {
+            box.setPointerCapture(e.pointerId);
+          } catch (err) {
+            // ignore — drag still works without capture
+          }
         });
 
         box.addEventListener("pointermove", (e) => {
           if (!dragging) return;
+          maxMove = Math.max(maxMove, Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY));
           const rect = box.getBoundingClientRect();
           const dxPct = ((e.clientX - startX) / Math.max(1, rect.width)) * 100;
           const dyPct = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
           const nextOx = Math.max(-45, Math.min(45, Math.round((baseOx + dxPct) * 10) / 10));
           const nextOy = Math.max(-45, Math.min(45, Math.round((baseOy + dyPct) * 10) / 10));
-          const zoom = (transforms[i] && transforms[i].zoom) || 1;
-          transforms[i] = { zoom, offsetX: nextOx, offsetY: nextOy };
-          img.style.transform = `translate(${nextOx}%, ${nextOy}%) scale(${zoom})`;
+          const curr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
+          transforms[i] = {
+            zoom: curr.zoom || 1,
+            rotation: curr.rotation || 0,
+            offsetX: nextOx,
+            offsetY: nextOy,
+          };
+          img.style.transform = photoTransformCss(transforms[i]);
         });
 
         const endDrag = () => {
@@ -1979,6 +2015,10 @@
           data.touched = true;
           saveStateToStorage();
           renderBatchControls();
+          // A tap (almost no movement) opens the photo-edit popup
+          if (maxMove < 6 && typeof options.onPhotoTap === "function") {
+            options.onPhotoTap(i);
+          }
         };
         box.addEventListener("pointerup", endDrag);
         box.addEventListener("pointercancel", endDrag);
@@ -2257,6 +2297,21 @@
     return sheet;
   }
 
+  function normalizeRotation(deg) {
+    return ((Math.round((deg || 0) / 90) * 90) % 360 + 360) % 360;
+  }
+
+  // CSS transform for a photo inside its slot box (move + zoom + rotate).
+  // A 90°/270° rotation of a filled box would leave empty corners, so the
+  // image is scaled up a little extra in that case to keep full coverage.
+  function photoTransformCss(tr) {
+    const t = tr || {};
+    const zoom = t.zoom || 1;
+    const rot = normalizeRotation(t.rotation || 0);
+    const cover = rot % 180 !== 0 ? 1.5 : 1;
+    return `translate(${t.offsetX || 0}%, ${t.offsetY || 0}%) scale(${zoom * cover}) rotate(${rot}deg)`;
+  }
+
   function buildArtworkElement(template, data, options = {}) {
     if (template.category === "wish") {
       return buildWishArtworkElement(template, data, options);
@@ -2282,15 +2337,24 @@
     const count = state.selectedIds.length;
     const totalPrice = count * UNIT_PRICE;
     const isHomeVisible = !homeView.classList.contains("hidden");
-    const isArrange = state.viewMode === "arrange";
 
     selectionCountBadge.textContent = `${toBanglaNumber(count)}টি টেমপ্লেট নির্বাচিত`;
     selectionPriceSub.textContent = `মোট ডেমো মূল্য: ৳${toBanglaNumber(totalPrice)} (প্রতিটি ৳৩০০)`;
     editSelectedBtn.textContent = `নির্বাচিতগুলো এডিট ও ডাউনলোড করুন (${toBanglaNumber(count)})`;
 
-    const showBar = isArrange && count > 0 && isHomeVisible;
+    // Customer purchase flow: the selection bar works in BOTH modes —
+    // visitors in public "দেখা" mode select, edit and pay the same way.
+    const showBar = count > 0 && isHomeVisible;
     selectionBar.classList.toggle("hidden", !showBar);
     document.body.classList.toggle("has-selection-bar", showBar);
+
+    // The selection bar stacks above the fixed bottom size bar only while a
+    // gallery section (which owns a size bar) is on screen.
+    const sizeBarVisible =
+      isHomeVisible &&
+      (!photoFramesSection.classList.contains("hidden") ||
+        !wishesInvitesSection.classList.contains("hidden"));
+    document.body.classList.toggle("page-has-sizebar", sizeBarVisible);
 
     document.querySelectorAll(".template-card[data-template-id]").forEach((card) => {
       const id = card.dataset.templateId;
@@ -2316,7 +2380,7 @@
     }
 
     if (previewModeLabel) {
-      previewModeLabel.textContent = "লাইভ প্রিভিউ";
+      previewModeLabel.textContent = "ছবি দেখুন";
     }
 
     document.querySelectorAll(".template-card[data-template-id]").forEach((card) => {
@@ -2334,10 +2398,6 @@
 
     syncSelectionUI();
     if (state.activeTemplateId && !editorView.classList.contains("hidden")) {
-      if (isView && state.editorQueueIds.length > 1) {
-        state.editorQueueIds = [state.activeTemplateId];
-        renderBatchControls();
-      }
       updateCheckoutBox();
       renderLivePreview();
     }
@@ -2454,7 +2514,7 @@
           saveStateToStorage();
         }
       }
-      if (state.viewMode === "arrange" && state.selectedIds.includes(template.id) && state.selectedIds.length > 1) {
+      if (state.selectedIds.includes(template.id) && state.selectedIds.length > 1) {
         openBatchEditor(state.selectedIds, template.id);
       } else {
         openSingleEditor(template.id);
@@ -2693,6 +2753,8 @@
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    syncSelectionUI();
   }
 
   // =========================================================================
@@ -2713,7 +2775,7 @@
   function updatePreviewSizeBadge(tpl, draft) {
     if (tpl.category === "frame") {
       const sizeObj = getPrintSizeById(tpl.sizeId);
-      previewSizeTag.textContent = `${sizeObj.label} • ৩০০ DPI`;
+      previewSizeTag.textContent = `${sizeObj.label}`;
     } else {
       previewSizeTag.textContent = tpl.sizeTag;
     }
@@ -3192,6 +3254,7 @@
         isThumb: false,
         bindLiveTimers: true,
         interactiveDrag: tpl.category === "frame",
+        onPhotoTap: (slotIndex) => openPhotoEditor(slotIndex),
       })
     );
   }
@@ -3212,30 +3275,44 @@
     const zoom = transform && transform.zoom ? transform.zoom : 1;
     const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
     const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
+    const rotation = transform && transform.rotation ? normalizeRotation(transform.rotation) : 0;
 
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, radius);
     ctx.clip();
 
+    // After a 90°/270° rotation the image must cover the swapped box dims
+    const swapped = rotation === 90 || rotation === 270;
+    const tw = swapped ? h : w;
+    const th = swapped ? w : h;
+
     const imgRatio = img.width / img.height;
-    const boxRatio = w / h;
-    let baseW = w;
-    let baseH = h;
+    const boxRatio = tw / th;
+    let baseW = tw;
+    let baseH = th;
     if (imgRatio > boxRatio) {
-      baseH = h;
-      baseW = h * imgRatio;
+      baseH = th;
+      baseW = th * imgRatio;
     } else {
-      baseW = w;
-      baseH = w / imgRatio;
+      baseW = tw;
+      baseH = tw / imgRatio;
     }
 
     const drawW = baseW * zoom;
     const drawH = baseH * zoom;
-    const drawX = x + (w - drawW) / 2 + (offsetX / 100) * w;
-    const drawY = y + (h - drawH) / 2 + (offsetY / 100) * h;
 
-    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    if (rotation) {
+      const cx = x + w / 2 + (offsetX / 100) * w;
+      const cy = y + h / 2 + (offsetY / 100) * h;
+      ctx.translate(cx, cy);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else {
+      const drawX = x + (w - drawW) / 2 + (offsetX / 100) * w;
+      const drawY = y + (h - drawH) / 2 + (offsetY / 100) * h;
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    }
     ctx.restore();
 
     ctx.save();
@@ -3635,8 +3712,365 @@
   }
 
   // =========================================================================
+  // 9b. Photo Edit Popup — tap a photo in the editor preview to open it.
+  // One popup per photo: replace/upload, drag to move, zoom (buttons,
+  // slider & pinch), rotate in 90° steps. Every completed adjustment is
+  // exactly ONE undo step. Opening it locks body scroll so the mobile
+  // page never jumps or shifts underneath.
+  // =========================================================================
+  const photoEditor = {
+    open: false,
+    slotIndex: -1,
+    history: [],
+    savedScrollY: 0,
+  };
+
+  function currentPhotoTransform(draft, idx) {
+    const tr = (draft.photoTransforms && draft.photoTransforms[idx]) || {};
+    return {
+      zoom: tr.zoom || 1,
+      offsetX: tr.offsetX || 0,
+      offsetY: tr.offsetY || 0,
+      rotation: tr.rotation || 0,
+    };
+  }
+
+  function snapshotPhotoState(draft, idx) {
+    return {
+      photo: draft.photos ? draft.photos[idx] : undefined,
+      photoName: draft.photoNames ? draft.photoNames[idx] : undefined,
+      transform: currentPhotoTransform(draft, idx),
+    };
+  }
+
+  function syncPhotoUndoBtn() {
+    if (photoUndoBtn) photoUndoBtn.disabled = photoEditor.history.length === 0;
+  }
+
+  function pushPhotoHistorySnapshot(snap) {
+    photoEditor.history.push(snap);
+    if (photoEditor.history.length > 60) photoEditor.history.shift();
+    syncPhotoUndoBtn();
+  }
+
+  function pushPhotoHistory() {
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft || photoEditor.slotIndex < 0) return;
+    pushPhotoHistorySnapshot(snapshotPhotoState(draft, photoEditor.slotIndex));
+  }
+
+  function renderPhotoEditorStage() {
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft || photoEditor.slotIndex < 0) return;
+    const idx = photoEditor.slotIndex;
+    const tr = currentPhotoTransform(draft, idx);
+    if (photoEditImg) {
+      photoEditImg.src = (draft.photos && draft.photos[idx]) || "";
+      photoEditImg.style.transform = photoTransformCss(tr);
+    }
+    if (photoZoomSlider) photoZoomSlider.value = String(tr.zoom);
+    if (photoZoomVal) {
+      photoZoomVal.textContent = `${toBanglaNumber(Number(tr.zoom).toFixed(1))}×`;
+    }
+  }
+
+  // Cheap live sync: update just the one photo in the main preview,
+  // without rebuilding the whole preview on every pointer move.
+  function syncMainPreviewPhotoTransform() {
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft || photoEditor.slotIndex < 0) return;
+    const box = previewStage.querySelectorAll(".photo-slot-box")[photoEditor.slotIndex];
+    const img = box ? box.querySelector("img") : null;
+    if (img) {
+      img.style.transform = photoTransformCss(currentPhotoTransform(draft, photoEditor.slotIndex));
+    }
+  }
+
+  function refreshEditorAfterPhotoChange() {
+    renderLivePreview();
+    renderPhotoSlotControls();
+    renderBatchControls();
+  }
+
+  function lockBodyScroll() {
+    photoEditor.savedScrollY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${photoEditor.savedScrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+  }
+
+  function unlockBodyScroll() {
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+    document.body.style.overflow = "";
+    window.scrollTo(0, photoEditor.savedScrollY);
+  }
+
+  function openPhotoEditor(slotIndex) {
+    const tpl = getTemplateById(state.activeTemplateId);
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!tpl || !draft || tpl.category !== "frame" || !photoEditModal) return;
+    photoEditor.slotIndex = slotIndex;
+    photoEditor.history = [];
+    photoEditor.open = true;
+    if (photoEditTitle) {
+      photoEditTitle.textContent = `ছবি ${toBanglaNumber(slotIndex + 1)} — জুম অ্যাডজাস্ট করুন`;
+    }
+    if (photoEditBox) {
+      photoEditBox.classList.toggle("is-wide", tpl.layout === "single");
+    }
+    renderPhotoEditorStage();
+    syncPhotoUndoBtn();
+    lockBodyScroll();
+    photoEditModal.classList.remove("hidden");
+  }
+
+  function closePhotoEditor() {
+    if (!photoEditor.open) return;
+    photoEditor.open = false;
+    photoEditor.slotIndex = -1;
+    photoEditor.history = [];
+    if (photoEditModal) photoEditModal.classList.add("hidden");
+    unlockBodyScroll();
+  }
+
+  function undoPhotoStep() {
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft || photoEditor.slotIndex < 0) return;
+    const prev = photoEditor.history.pop();
+    if (!prev) return;
+    const idx = photoEditor.slotIndex;
+    if (draft.photos) draft.photos[idx] = prev.photo;
+    if (draft.photoNames) draft.photoNames[idx] = prev.photoName;
+    draft.photoTransforms[idx] = { ...prev.transform };
+    draft.touched = true;
+    saveStateToStorage();
+    renderPhotoEditorStage();
+    refreshEditorAfterPhotoChange();
+    syncPhotoUndoBtn();
+  }
+
+  function bindPhotoEditorEvents() {
+    if (!photoEditBox || !photoEditImg) return;
+
+    const pointers = new Map();
+    let dragStart = null;
+    let pinchStart = null;
+    let sliderSnap = null;
+
+    const applyTransform = (tr) => {
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft || photoEditor.slotIndex < 0) return;
+      draft.photoTransforms[photoEditor.slotIndex] = { ...tr };
+      draft.touched = true;
+      saveStateToStorage();
+      photoEditImg.style.transform = photoTransformCss(tr);
+      if (photoZoomSlider) photoZoomSlider.value = String(tr.zoom);
+      if (photoZoomVal) {
+        photoZoomVal.textContent = `${toBanglaNumber(Number(tr.zoom).toFixed(1))}×`;
+      }
+      syncMainPreviewPhotoTransform();
+    };
+
+    photoEditBox.addEventListener("pointerdown", (e) => {
+      if (!photoEditor.open) return;
+      try {
+        photoEditBox.setPointerCapture(e.pointerId);
+      } catch (err) {
+        // ignore
+      }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft || photoEditor.slotIndex < 0) return;
+      const snap = snapshotPhotoState(draft, photoEditor.slotIndex);
+      const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+      if (pointers.size === 1) {
+        dragStart = { x: e.clientX, y: e.clientY, ox: tr.offsetX, oy: tr.offsetY, snap };
+        pinchStart = null;
+      } else if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        pinchStart = {
+          dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+          zoom: tr.zoom,
+          snap,
+        };
+        dragStart = null;
+      }
+    });
+
+    photoEditBox.addEventListener("pointermove", (e) => {
+      if (!photoEditor.open || !pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft || photoEditor.slotIndex < 0) return;
+      const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+      if (pinchStart && pointers.size === 2) {
+        const pts = [...pointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const zoom = Math.max(1, Math.min(3, Math.round(pinchStart.zoom * (dist / pinchStart.dist) * 20) / 20));
+        applyTransform({ ...tr, zoom });
+      } else if (dragStart) {
+        const rect = photoEditBox.getBoundingClientRect();
+        const dxPct = ((e.clientX - dragStart.x) / Math.max(1, rect.width)) * 100;
+        const dyPct = ((e.clientY - dragStart.y) / Math.max(1, rect.height)) * 100;
+        const nextOx = Math.max(-45, Math.min(45, Math.round((dragStart.ox + dxPct) * 10) / 10));
+        const nextOy = Math.max(-45, Math.min(45, Math.round((dragStart.oy + dyPct) * 10) / 10));
+        applyTransform({ ...tr, offsetX: nextOx, offsetY: nextOy });
+      }
+    });
+
+    const endPointer = (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      // One finished gesture (drag OR pinch) = one undo step, if it changed anything
+      const startSnap = (pinchStart && pinchStart.snap) || (dragStart && dragStart.snap);
+      if (draft && photoEditor.slotIndex >= 0 && startSnap) {
+        const now = currentPhotoTransform(draft, photoEditor.slotIndex);
+        const before = startSnap.transform;
+        if (now.zoom !== before.zoom || now.offsetX !== before.offsetX || now.offsetY !== before.offsetY) {
+          pushPhotoHistorySnapshot(startSnap);
+          renderLivePreview();
+        }
+      }
+      if (pointers.size === 0) {
+        dragStart = null;
+        pinchStart = null;
+      } else if (pointers.size === 1) {
+        pinchStart = null;
+        const draft2 = getOrCreateDraft(state.activeTemplateId);
+        if (draft2 && photoEditor.slotIndex >= 0) {
+          const pt = [...pointers.values()][0];
+          const tr2 = currentPhotoTransform(draft2, photoEditor.slotIndex);
+          dragStart = {
+            x: pt.x,
+            y: pt.y,
+            ox: tr2.offsetX,
+            oy: tr2.offsetY,
+            snap: snapshotPhotoState(draft2, photoEditor.slotIndex),
+          };
+        }
+      }
+    };
+    photoEditBox.addEventListener("pointerup", endPointer);
+    photoEditBox.addEventListener("pointercancel", endPointer);
+
+    const stepZoom = (delta) => {
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft || photoEditor.slotIndex < 0) return;
+      const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+      const zoom = Math.max(1, Math.min(3, Math.round((tr.zoom + delta) * 20) / 20));
+      if (zoom === tr.zoom) return;
+      pushPhotoHistory();
+      applyTransform({ ...tr, zoom });
+      renderLivePreview();
+    };
+    if (photoZoomInBtn) photoZoomInBtn.addEventListener("click", () => stepZoom(0.1));
+    if (photoZoomOutBtn) photoZoomOutBtn.addEventListener("click", () => stepZoom(-0.1));
+
+    if (photoZoomSlider) {
+      photoZoomSlider.addEventListener("pointerdown", () => {
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (draft && photoEditor.slotIndex >= 0) {
+          sliderSnap = snapshotPhotoState(draft, photoEditor.slotIndex);
+        }
+      });
+      photoZoomSlider.addEventListener("focus", () => {
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (draft && photoEditor.slotIndex >= 0 && !sliderSnap) {
+          sliderSnap = snapshotPhotoState(draft, photoEditor.slotIndex);
+        }
+      });
+      photoZoomSlider.addEventListener("input", () => {
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft || photoEditor.slotIndex < 0) return;
+        const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+        applyTransform({ ...tr, zoom: parseFloat(photoZoomSlider.value) || 1 });
+      });
+      photoZoomSlider.addEventListener("change", () => {
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (draft && photoEditor.slotIndex >= 0 && sliderSnap) {
+          const now = currentPhotoTransform(draft, photoEditor.slotIndex);
+          if (now.zoom !== sliderSnap.transform.zoom) {
+            pushPhotoHistorySnapshot(sliderSnap);
+          }
+        }
+        sliderSnap = null;
+        renderLivePreview();
+      });
+    }
+
+    const rotateStep = (dir) => {
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft || photoEditor.slotIndex < 0) return;
+      const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+      const rotation = normalizeRotation((tr.rotation || 0) + dir * 90);
+      if (rotation === normalizeRotation(tr.rotation || 0)) return;
+      pushPhotoHistory();
+      applyTransform({ ...tr, rotation });
+      renderLivePreview();
+    };
+    if (photoRotateLeftBtn) photoRotateLeftBtn.addEventListener("click", () => rotateStep(-1));
+    if (photoRotateRightBtn) photoRotateRightBtn.addEventListener("click", () => rotateStep(1));
+
+    if (photoResetBtn) {
+      photoResetBtn.addEventListener("click", () => {
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft || photoEditor.slotIndex < 0) return;
+        const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+        if (tr.zoom === 1 && tr.offsetX === 0 && tr.offsetY === 0 && normalizeRotation(tr.rotation || 0) === 0) return;
+        pushPhotoHistory();
+        applyTransform({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 });
+        renderLivePreview();
+      });
+    }
+
+    if (photoEditFileInput) {
+      photoEditFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!file || !draft || photoEditor.slotIndex < 0) return;
+        const idx = photoEditor.slotIndex;
+        const reader = new FileReader();
+        reader.onload = () => {
+          pushPhotoHistory();
+          draft.photos[idx] = reader.result;
+          if (draft.photoNames) draft.photoNames[idx] = file.name;
+          draft.photoTransforms[idx] = { zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 };
+          draft.touched = true;
+          saveStateToStorage();
+          renderPhotoEditorStage();
+          refreshEditorAfterPhotoChange();
+        };
+        reader.readAsDataURL(file);
+        photoEditFileInput.value = "";
+      });
+    }
+
+    if (photoUndoBtn) photoUndoBtn.addEventListener("click", undoPhotoStep);
+    if (photoDoneBtn) photoDoneBtn.addEventListener("click", closePhotoEditor);
+    if (closePhotoEditBtn) closePhotoEditBtn.addEventListener("click", closePhotoEditor);
+    if (photoEditModal) {
+      photoEditModal.addEventListener("click", (e) => {
+        if (e.target === photoEditModal) closePhotoEditor();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && photoEditor.open) closePhotoEditor();
+    });
+  }
+
+  // =========================================================================
   // 10. Modal & Event Handlers
   // =========================================================================
+  let demoPaymentConfirmed = false;
+
   function openPdfModal() {
     const queue = state.editorQueueIds;
     if (!queue.length) return;
@@ -3670,6 +4104,22 @@
     }
 
     modalTotalPrice.textContent = `৳${toBanglaNumber(total)}`;
+
+    // bKash payment step (Demo): in public "দেখা" mode the download/print
+    // buttons stay locked until the visitor taps "পেমেন্ট করেছি".
+    // Owner "সাজানো" mode keeps direct demo access (no gate).
+    demoPaymentConfirmed = state.viewMode !== "view";
+    if (paymentStep) {
+      paymentStep.classList.toggle("hidden", demoPaymentConfirmed);
+      if (paymentStepAmount) {
+        paymentStepAmount.textContent = `৳${toBanglaNumber(total)}`;
+      }
+    }
+    if (paymentConfirmedMsg) paymentConfirmedMsg.classList.add("hidden");
+    if (confirmPaymentBtn) confirmPaymentBtn.classList.remove("hidden");
+    confirmPdfDownloadBtn.disabled = !demoPaymentConfirmed;
+    printPdfBtn.disabled = !demoPaymentConfirmed;
+
     downloadStatusMsg.classList.add("hidden");
     downloadStatusMsg.textContent = "";
     pdfModal.classList.remove("hidden");
@@ -3876,6 +4326,25 @@
       if (e.target === pdfModal) closePdfModal();
     });
 
+    if (confirmPaymentBtn) {
+      confirmPaymentBtn.addEventListener("click", () => {
+        demoPaymentConfirmed = true;
+        confirmPaymentBtn.classList.add("hidden");
+        if (paymentConfirmedMsg) paymentConfirmedMsg.classList.remove("hidden");
+        confirmPdfDownloadBtn.disabled = false;
+        printPdfBtn.disabled = false;
+      });
+    }
+
+    // "ছবি দেখুন" — design-only view toggle (eye icon in the preview header)
+    if (designViewToggle && editorLayout) {
+      designViewToggle.addEventListener("click", () => {
+        const active = editorLayout.classList.toggle("design-only");
+        designViewToggle.classList.toggle("is-active", active);
+        designViewToggle.setAttribute("aria-pressed", String(active));
+      });
+    }
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !pdfModal.classList.contains("hidden")) {
         closePdfModal();
@@ -3935,6 +4404,7 @@
     });
 
     printPdfBtn.addEventListener("click", () => {
+      if (!demoPaymentConfirmed) return;
       const queue = state.editorQueueIds;
       if (!queue.length) return;
 
@@ -3982,6 +4452,8 @@
       closePdfModal();
       window.print();
     });
+
+    bindPhotoEditorEvents();
   }
 
   // =========================================================================

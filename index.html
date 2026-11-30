@@ -441,7 +441,15 @@
           <div class="editor-preview-col">
             <div class="preview-card">
               <div class="preview-header">
-                <span class="live-indicator"><span class="live-dot"></span> <span id="previewModeLabel">লাইভ প্রিভিউ</span></span>
+                <button type="button" class="live-indicator" id="designViewToggle" aria-pressed="false" title="শুধু ডিজাইনটি বড় করে দেখুন">
+                  <span class="eye-icon" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </span>
+                  <span id="previewModeLabel">ছবি দেখুন</span>
+                </button>
                 <span class="preview-size-tag" id="previewSizeTag">8R (৮×১০ ইঞ্চি)</span>
               </div>
 
@@ -528,6 +536,21 @@
         </div>
       </div>
 
+      <!-- bKash Payment Step (Demo) — shown in public mode; download unlocks after confirming -->
+      <div class="modal-payment-step hidden" id="paymentStep">
+        <strong class="payment-step-title">ধাপ ১: বিকাশে পেমেন্ট করুন (Demo)</strong>
+        <p class="payment-step-text">
+          বিকাশ নম্বর <code>01XXXXXXXXXXX</code>-তে <strong id="paymentStepAmount">৳৩০০</strong> পাঠান,
+          তারপর নিচের বাটনে নিশ্চিত করুন। পেমেন্ট নিশ্চিত হলেই ডাউনলোড খুলবে।
+        </p>
+        <button type="button" id="confirmPaymentBtn" class="btn btn-primary btn-full">
+          পেমেন্ট করেছি ✓
+        </button>
+        <p id="paymentConfirmedMsg" class="payment-confirmed hidden" role="status">
+          ✓ পেমেন্ট নিশ্চিত হয়েছে (Demo) — এখন নিচে থেকে ডাউনলোড করুন।
+        </p>
+      </div>
+
       <div class="modal-actions">
         <button type="button" id="confirmPdfDownloadBtn" class="btn btn-primary btn-full">
           ডেমো HD PDF ফাইল ডাউনলোড করুন
@@ -538,6 +561,44 @@
       </div>
 
       <p id="downloadStatusMsg" class="download-status hidden" role="status"></p>
+    </div>
+  </div>
+
+  <!-- Photo Edit Popup (zoom / move / rotate with per-step undo) -->
+  <div id="photoEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoEditTitle">
+    <div class="modal-card photo-edit-card">
+      <button type="button" class="modal-close" id="closePhotoEditBtn" aria-label="বন্ধ করুন">✕</button>
+
+      <span class="modal-badge">ছবি অ্যাডজাস্ট করুন</span>
+      <h3 id="photoEditTitle">ছবি জুম অ্যাডজাস্ট করুন</h3>
+
+      <div class="photo-edit-stage">
+        <div class="photo-edit-box" id="photoEditBox">
+          <img id="photoEditImg" alt="সম্পাদনার ছবি" draggable="false" />
+        </div>
+      </div>
+      <p class="photo-edit-hint">ছবিটি ধরে ডানে-বামে বা উপরে-নিচে সরান • দুই আঙুলে পিঞ্চ করে জুম করুন</p>
+
+      <div class="photo-edit-zoom-row">
+        <button type="button" id="photoZoomOutBtn" class="btn-step" aria-label="জুম কমান">−</button>
+        <input type="range" id="photoZoomSlider" min="1" max="3" step="0.05" value="1" aria-label="জুম" />
+        <button type="button" id="photoZoomInBtn" class="btn-step" aria-label="জুম বাড়ান">+</button>
+        <span class="slot-zoom-val" id="photoZoomVal">১.০×</span>
+      </div>
+
+      <div class="photo-edit-btn-row">
+        <button type="button" id="photoRotateLeftBtn" class="btn btn-outline btn-sm">⟲ বামে ঘোরান</button>
+        <button type="button" id="photoRotateRightBtn" class="btn btn-outline btn-sm">ডানে ঘোরান ⟳</button>
+        <button type="button" id="photoResetBtn" class="btn btn-outline btn-sm">রিসেট</button>
+      </div>
+
+      <div class="photo-edit-btn-row">
+        <label class="upload-label-btn" for="photoEditFileInput">ছবি বদলান / আপলোড করুন</label>
+        <input type="file" id="photoEditFileInput" accept="image/*" class="file-input-hidden" />
+        <button type="button" id="photoUndoBtn" class="btn btn-outline btn-sm" disabled>↩ আন্ডু</button>
+      </div>
+
+      <button type="button" id="photoDoneBtn" class="btn btn-primary btn-full">সম্পন্ন</button>
     </div>
   </div>
 
