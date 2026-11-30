@@ -2125,11 +2125,47 @@ body.mode-view .template-card.is-selected {
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 12px;
   margin-bottom: 20px;
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
+}
+
+.frame-size-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex-wrap: nowrap;
+  padding: 4px;
+  gap: 3px;
+}
+
+.frame-size-tabs .tab-btn {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 2px;
+  font-size: 0.78rem;
+  text-align: center;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+
+@media (min-width: 640px) {
+  .frame-size-bar {
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .frame-size-tabs {
+    gap: 4px;
+  }
+
+  .frame-size-tabs .tab-btn {
+    padding: 6px 8px;
+    font-size: 0.84rem;
+  }
 }
 
 /* Bare Vertical / Landscape icon controls (no border, no box, no text) */
