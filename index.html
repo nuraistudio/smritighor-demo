@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>স্মৃতিঘর — প্রিন্ট-রেডি ফটো ফ্রেম ও কার্ড</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Demo Bar -->
+  <div class="demo-banner" role="note">
+    <span>ডেমো সংস্করণ • সব মূল্য (৳৩০০) ও বিকাশ নম্বর (01XXXXXXXXX) পরীক্ষামূলক</span>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand" id="brandLink" aria-label="স্মৃতিঘর হোম">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <rect x="6.5" y="6.5" width="5" height="5" rx="1" />
+            <rect x="12.5" y="6.5" width="5" height="5" rx="1" />
+            <rect x="6.5" y="12.5" width="5" height="5" rx="1" />
+            <rect x="12.5" y="12.5" width="5" height="5" rx="1" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">স্মৃতিঘর</span>
+          <span class="brand-sub">প্রিন্ট-রেডি ফ্রেম ও কার্ড স্টুডিও</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="প্রধান নেভিগেশন">
+        <a href="#home" class="nav-link active" data-nav="home">হোম</a>
+        <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ফটো ফ্রেম</a>
+        <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">উইশ ও ইনভাইটেশন</a>
+      </nav>
+
+      <div class="header-right">
+        <!-- View-Mode Switch: দেখা / সাজানো -->
+        <div class="view-mode-wrap">
+          <div class="view-mode-switch" id="viewModeSwitch" role="group" aria-label="সাইট মোড">
+            <button type="button" class="mode-switch-btn active" data-mode="view" aria-pressed="true">
+              দেখা
+            </button>
+            <button type="button" class="mode-switch-btn" data-mode="arrange" aria-pressed="false">
+              সাজানো
+            </button>
+          </div>
+        </div>
+
+        <a
+          href="https://wa.me/8801XXXXXXXXX"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="header-whatsapp-btn"
+          aria-label="হোয়াটসঅ্যাপে যোগাযোগ করুন"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.01c-.24.68-1.41 1.31-1.95 1.39-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.04.9 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.07.13.07.73-.17 1.41z" />
+          </svg>
+          <span>যোগাযোগ</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOMEPAGE & GALLERY VIEWS -->
+    <section id="homeView" class="view-section">
+      <!-- Clean Landing Homepage (shown when হোম is active) -->
+      <div id="landingHomeView" class="landing-home">
+        <!-- 1. Hero Section -->
+        <section class="landing-hero">
+          <div class="container landing-hero-inner">
+            <div class="landing-brand-row">
+              <span class="landing-logo-mark" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <rect x="6.5" y="6.5" width="5" height="5" rx="1" />
+                  <rect x="12.5" y="6.5" width="5" height="5" rx="1" />
+                  <rect x="6.5" y="12.5" width="5" height="5" rx="1" />
+                  <rect x="12.5" y="12.5" width="5" height="5" rx="1" />
+                </svg>
+              </span>
+              <h1 class="landing-title">স্মৃতিঘর</h1>
+            </div>
+            <p class="landing-tagline">
+              প্রিয় মুহূর্তগুলো সাজান প্রিন্ট-রেডি ফটো ফ্রেম ও ডিজিটাল আমন্ত্রণপত্রে।
+            </p>
+
+            <!-- Two Big Clean Category Cards Side by Side -->
+            <div class="landing-categories">
+              <article class="landing-cat-card">
+                <div class="landing-cat-visual" id="landingFrameVisual"></div>
+                <div class="landing-cat-body">
+                  <h2>ফটো ফ্রেম</h2>
+                  <p>৩R থেকে A4 সাইজে প্রিন্ট-রেডি ছবির ফ্রেম ও কোলাজ</p>
+                  <button type="button" class="btn btn-primary" data-go-page="photo-frames">
+                    ফটো ফ্রেম দেখুন →
+                  </button>
+                </div>
+              </article>
+
+              <article class="landing-cat-card">
+                <div class="landing-cat-visual" id="landingWishVisual"></div>
+                <div class="landing-cat-body">
+                  <h2>উইশ ও ইনভাইটেশন</h2>
+                  <p>জন্মদিন, বিয়ে, আকিকা, ঈদ ও সব উপলক্ষের কার্ড</p>
+                  <button type="button" class="btn btn-primary" data-go-page="wishes-invites">
+                    উইশ ও ইনভাইটেশন দেখুন →
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. "কীভাবে কাজ করে" 3-Step Strip -->
+        <section class="how-it-works">
+          <div class="container">
+            <h2 class="landing-section-title">কীভাবে কাজ করে</h2>
+            <div class="steps-grid">
+              <div class="step-card">
+                <span class="step-num">১</span>
+                <p>১) টেমপ্লেট বাছুন</p>
+              </div>
+              <div class="step-card">
+                <span class="step-num">২</span>
+                <p>২) নিজের ছবি ও লেখা বসান</p>
+              </div>
+              <div class="step-card">
+                <span class="step-num">৩</span>
+                <p>৩) ডাউনলোড / প্রিন্ট করুন</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. "জনপ্রিয় টেমপ্লেট" Section -->
+        <section class="popular-section">
+          <div class="container">
+            <h2 class="landing-section-title">জনপ্রিয় টেমপ্লেট</h2>
+            <div id="popularTemplatesGrid" class="template-grid"></div>
+          </div>
+        </section>
+
+        <!-- 4. Short Trust Strip -->
+        <section class="trust-strip" aria-label="সেবার বৈশিষ্ট্য">
+          <div class="container">
+            <p class="trust-text">HD প্রিন্ট কোয়ালিটি • সাথে সাথে ডাউনলোড • বিকাশে পেমেন্ট</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Section 1: ফটো ফ্রেম -->
+      <section id="photo-frames" class="gallery-section container hidden" data-category-section="frame">
+        <div class="section-head">
+          <div>
+            <h2>ফটো ফ্রেম</h2>
+            <p>প্রিন্ট সাইজ ও ক্যাটাগরি বেছে নিয়ে নিজের ছবি দিয়ে প্রিন্ট-রেডি ফ্রেম তৈরি করুন।</p>
+          </div>
+          <span class="section-price-note">প্রতিটি ডেমো মূল্য: <strong>৳৩০০</strong></span>
+        </div>
+
+        <!-- Size & Category Filters -->
+        <div class="frame-filters-top">
+          <div class="bare-size-bar" id="frameSizePicker" role="tablist" aria-label="ফটো প্রিন্ট সাইজ বাছাই করুন"></div>
+          <div class="category-tabs frame-category-tabs" id="frameCategoryFilter" role="tablist" aria-label="ফ্রেম ক্যাটাগরি ফিল্টার"></div>
+        </div>
+
+        <!-- Bar: START = size text, MIDDLE = category/occasion name, END = bare Vertical/Landscape icons -->
+        <div class="active-size-header occasion-bar" id="activeSizeHeader">
+          <span class="active-size-title bar-start" id="activeSizeTitle">8R (৮×১০ ইঞ্চি)</span>
+          <span class="active-size-title bar-middle" id="activeSizeSpec">সব</span>
+          <div class="bare-orientation-bar bar-end" id="frameOrientationPicker" role="tablist" aria-label="ফ্রেম ওরিয়েন্টেশন বাছাই করুন"></div>
+        </div>
+
+        <div id="frameGalleryGrid" class="template-grid"></div>
+      </section>
+
+      <!-- Section 2: উইশ ও ইনভাইটেশন -->
+      <section id="wishes-invites" class="gallery-section container hidden" data-category-section="wish">
+        <div class="section-head">
+          <div>
+            <h2>উইশ ও ইনভাইটেশন</h2>
+            <p>উপলক্ষ ও ওরিয়েন্টেশন বেছে নিয়ে নিজের ছবি, ভিডিও ও বার্তা দিয়ে কার্ড সাজান।</p>
+          </div>
+          <span class="section-price-note">প্রতিটি ডেমো মূল্য: <strong>৳৩০০</strong></span>
+        </div>
+
+        <!-- Occasion Tabs (centered) -->
+        <div class="occasion-tabs-wrap">
+          <div class="category-tabs occasion-tabs" id="wishOccasionTabs" role="tablist" aria-label="উপলক্ষ বাছাই করুন"></div>
+        </div>
+
+        <!-- Bar: START = ছবি / ভিডিও স্লাইডশো switch, MIDDLE = occasion name, END = bare Vertical/Landscape icons -->
+        <div class="active-size-header occasion-bar" id="activeOrientationHeader">
+          <div class="category-tabs wish-media-tabs bar-start" id="wishMediaTabs" role="tablist" aria-label="কার্ডের ধরন বাছাই করুন"></div>
+          <span class="active-size-title bar-middle" id="activeOrientationTitle">🎂 জন্মদিন</span>
+          <div class="bare-orientation-bar bar-end" id="wishOrientationPicker" role="tablist" aria-label="ওরিয়েন্টেশন বাছাই করুন"></div>
+        </div>
+
+        <!-- Selected Occasion's Templates (all in chosen orientation) -->
+        <div id="wishTemplatesGrid" class="template-grid wish-templates-grid"></div>
+      </section>
+
+      <!-- Affiliate Page (Demo, linked from footer only) -->
+      <section id="affiliate" class="affiliate-section container hidden" aria-label="অ্যাফিলিয়েট প্রোগ্রাম">
+        <div class="affiliate-wrap">
+          <button type="button" class="btn-back" data-go-page="home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            <span>হোমে ফিরে যান</span>
+          </button>
+
+          <div class="affiliate-hero">
+            <span class="badge">পার্টনার ও অ্যাফিলিয়েট (Demo)</span>
+            <h2>অ্যাফিলিয়েট হয়ে আয় করুন</h2>
+            <p class="affiliate-intro">
+              স্টুডিও মালিক ও ফটোগ্রাফারদের জন্য — আপনার client-দের স্মৃতিঘর সাজেস্ট করুন, বিক্রি হলেই commission পান।
+            </p>
+          </div>
+
+          <div class="affiliate-commission-banner" role="note">
+            প্রতি বিক্রিতে <strong>২০% commission</strong> (যেমন: ৳৩০০-এর অর্ডারে ৳৬০) — <span>Demo</span>
+          </div>
+
+          <div class="affiliate-steps-box">
+            <h3>কীভাবে কাজ করে</h3>
+            <div class="steps-grid">
+              <div class="step-card">
+                <span class="step-num">১</span>
+                <p>১) অ্যাফিলিয়েট হিসেবে যোগ দিন ও নিজের link/code নিন</p>
+              </div>
+              <div class="step-card">
+                <span class="step-num">২</span>
+                <p>২) client-দের কাছে link শেয়ার করুন</p>
+              </div>
+              <div class="step-card">
+                <span class="step-num">৩</span>
+                <p>৩) ওই link থেকে বিক্রি হলেই commission আপনার হিসাবে জমা হবে</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="affiliate-form-card">
+            <h3>অ্যাফিলিয়েট আবেদন (Demo)</h3>
+            <form id="affiliateJoinForm" class="affiliate-form">
+              <div class="field">
+                <label for="affName">নাম</label>
+                <input type="text" id="affName" maxlength="60" placeholder="আপনার পূর্ণ নাম লিখুন" required />
+              </div>
+              <div class="field">
+                <label for="affStudio">স্টুডিওর নাম</label>
+                <input type="text" id="affStudio" maxlength="80" placeholder="যেমন: আলোছায়া ডিজিটাল স্টুডিও" required />
+              </div>
+              <div class="field">
+                <label for="affPhone">মোবাইল নম্বর</label>
+                <input type="tel" id="affPhone" maxlength="20" placeholder="01XXXXXXXXX" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">যোগ দিন (Demo)</button>
+            </form>
+
+            <div id="affiliateThankYou" class="affiliate-thanks hidden" role="status"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- EDITOR / PREVIEW VIEW -->
+    <section id="editorView" class="view-section editor-view hidden" aria-label="টেমপ্লেট এডিটর">
+      <div class="container">
+        <div class="editor-topbar">
+          <div class="editor-topbar-row">
+            <button type="button" id="backToGalleryBtn" class="btn-back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>সব টেমপ্লেটে ফিরে যান</span>
+            </button>
+
+            <div class="batch-nav-controls hidden" id="batchNavControls">
+              <button type="button" id="prevTemplateBtn" class="btn-step">← পূর্ববর্তী</button>
+              <span class="batch-step-label" id="batchStepLabel">১ / ৩</span>
+              <button type="button" id="nextTemplateBtn" class="btn-step">পরবর্তী →</button>
+            </div>
+          </div>
+
+          <div class="editor-meta">
+            <span id="editorCategoryBadge" class="badge">ফটো ফ্রেম</span>
+            <h2 id="editorTemplateTitle" class="editor-title">বেবি ৪-ছবির কোলাজ ফ্রেম</h2>
+          </div>
+
+          <!-- Multi-Template Switcher Pills -->
+          <div id="batchSwitcherWrap" class="batch-switcher-wrap hidden">
+            <div class="batch-switcher-head">
+              <span>নির্বাচিত টেমপ্লেটসমূহ — প্রতিটি আলাদাভাবে এডিট করুন:</span>
+              <span class="batch-edited-note">সব পরিবর্তন আপনার ব্রাউজারে সংরক্ষিত থাকে</span>
+            </div>
+            <div id="batchSwitcherList" class="batch-switcher-list" role="tablist" aria-label="নির্বাচিত টেমপ্লেট"></div>
+          </div>
+        </div>
+
+        <div class="editor-layout">
+          <!-- Left: Controls -->
+          <div class="editor-controls-card">
+            <!-- Locked Headline & Orientation Notice (Wish/Invitation only) -->
+            <div class="locked-headline-box hidden" id="lockedHeadlineBox">
+              <div class="locked-headline-label">
+                <span id="lockedHeadlineMeta">🔒 নির্ধারিত শিরোনাম (অপরিবর্তনীয়)</span>
+              </div>
+              <strong class="locked-headline-value" id="lockedHeadlineValue">শুভ জন্মদিন</strong>
+            </div>
+
+            <!-- Media / Photo Slots -->
+            <div class="control-group">
+              <div class="control-head">
+                <h3 id="mediaControlHeading">১. ছবি যোগ করুন</h3>
+                <button type="button" id="resetSamplePhotosBtn" class="btn-link-subtle">
+                  স্যাম্পল মিডিয়া ফিরিয়ে আনুন
+                </button>
+              </div>
+              <p class="control-hint" id="mediaControlHint">
+                আপনার ডিভাইস থেকে ছবি আপলোড করুন এবং প্রয়োজনে জুম বা ড্র্যাগ করে ঠিক করুন।
+              </p>
+              <div id="photoSlotsContainer" class="photo-slots-list"></div>
+            </div>
+
+            <!-- Text & Event Fields -->
+            <div class="control-group">
+              <h3 id="textControlHeading">২. লেখা ও তথ্য সম্পাদনা</h3>
+              <div class="field">
+                <label for="inputName" id="labelName">নাম / শিরোনাম</label>
+                <input type="text" id="inputName" maxlength="60" placeholder="যেমন: আয়ান আহমেদ" />
+              </div>
+
+              <div class="field">
+                <label for="inputDate" id="labelDate">তারিখ</label>
+                <input type="text" id="inputDate" maxlength="60" placeholder="যেমন: ১২ নভেম্বর ২০২৫" />
+              </div>
+
+              <!-- Wish/Invitation only fields: Event Countdown target, Venue, Map Link -->
+              <div class="field hidden" id="eventDateField">
+                <label for="inputEventDateTime">ইভেন্টের তারিখ ও সময় (কাউন্টডাউনের জন্য)</label>
+                <input type="datetime-local" id="inputEventDateTime" />
+              </div>
+
+              <div class="field hidden" id="venueField">
+                <label for="inputVenue">ভেন্যু / অনুষ্ঠানের স্থান</label>
+                <input type="text" id="inputVenue" maxlength="100" placeholder="যেমন: লেকশোর হোটেল, গুলশান-২, ঢাকা" />
+              </div>
+
+              <div class="field hidden" id="mapUrlField">
+                <label for="inputMapUrl">গুগল ম্যাপ লিংক (ঐচ্ছিক)</label>
+                <input type="url" id="inputMapUrl" maxlength="250" placeholder="https://maps.google.com/..." />
+              </div>
+
+              <div class="field">
+                <label for="inputMessage" id="labelMessage">সংক্ষিপ্ত বার্তা</label>
+                <textarea
+                  id="inputMessage"
+                  rows="3"
+                  maxlength="200"
+                  placeholder="আপনার প্রিয় স্মৃতি বা শুভেচ্ছা বার্তা লিখুন..."
+                ></textarea>
+              </div>
+
+              <!-- Ready-made message suggestions -->
+              <div class="preset-messages-wrap">
+                <span class="preset-label">প্রস্তুত বার্তা বেছে নিন:</span>
+                <div class="preset-chips" id="presetMessageChips"></div>
+              </div>
+            </div>
+
+            <!-- Read-only Print Size Box (Frame templates only) -->
+            <div class="control-group hidden" id="printSizeControlGroup">
+              <div class="control-head">
+                <h3>৩. নির্ধারিত প্রিন্ট সাইজ</h3>
+                <span class="size-dpi-badge" id="sizeDpiInfo">300 DPI</span>
+              </div>
+              <div class="fixed-size-box">
+                <strong id="editorSizeName">8R (৮×১০ ইঞ্চি)</strong>
+                <span>এই টেমপ্লেটটি এই প্রিন্ট সাইজের অনুপাতে তৈরি এবং ৩০০ DPI-তে PDF এক্সপোর্ট হবে।</span>
+              </div>
+            </div>
+
+            <!-- Font Selector (Frame templates & also usable for text) -->
+            <div class="control-group" id="fontControlGroup">
+              <h3 id="fontControlHeading">৪. বাংলা ফন্ট</h3>
+              <div class="font-options-list" id="fontOptions" role="radiogroup" aria-label="বাংলা ফন্ট">
+                <button type="button" class="font-btn active" data-font="hind" aria-checked="true">
+                  হিন্দ শিলিগুড়ি (আধুনিক)
+                </button>
+                <button type="button" class="font-btn" data-font="noto-sans" aria-checked="false">
+                  নোটো স্যান্স (পরিচ্ছন্ন)
+                </button>
+                <button type="button" class="font-btn" data-font="noto-serif" aria-checked="false">
+                  নোটো সেরিফ (ক্লাসিক)
+                </button>
+              </div>
+            </div>
+
+            <!-- Color Themes (7 Themes) -->
+            <div class="control-group">
+              <h3 id="themeControlHeading">৫. ফ্রেম রঙ / থিম</h3>
+              <div class="theme-swatches" id="themeSwatches" role="radiogroup" aria-label="ফ্রেম থিম">
+                <button type="button" class="swatch-btn active" data-theme="classic" aria-checked="true">
+                  <span class="swatch-dot swatch-classic"></span> সাদা ক্লাসিক
+                </button>
+                <button type="button" class="swatch-btn" data-theme="warm" aria-checked="false">
+                  <span class="swatch-dot swatch-warm"></span> ক্রিম ওয়ার্ম
+                </button>
+                <button type="button" class="swatch-btn" data-theme="pastel" aria-checked="false">
+                  <span class="swatch-dot swatch-pastel"></span> সফট প্যাস্টেল
+                </button>
+                <button type="button" class="swatch-btn" data-theme="mint" aria-checked="false">
+                  <span class="swatch-dot swatch-mint"></span> সফট মিন্ট
+                </button>
+                <button type="button" class="swatch-btn" data-theme="rose" aria-checked="false">
+                  <span class="swatch-dot swatch-rose"></span> রোজ ব্লাশ
+                </button>
+                <button type="button" class="swatch-btn" data-theme="gold" aria-checked="false">
+                  <span class="swatch-dot swatch-gold"></span> গোল্ডেন আইভরি
+                </button>
+                <button type="button" class="swatch-btn" data-theme="navy" aria-checked="false">
+                  <span class="swatch-dot swatch-navy"></span> রয়্যাল নেভি
+                </button>
+              </div>
+            </div>
+
+            <!-- Demo Pricing & HD PDF Download CTA -->
+            <div class="checkout-box">
+              <div class="checkout-info">
+                <div>
+                  <span class="checkout-label" id="checkoutLabel">ডেমো ফাইল মূল্য</span>
+                  <strong class="checkout-price" id="checkoutPrice">৳৩০০</strong>
+                </div>
+                <div class="checkout-bkash">
+                  <span>বিকাশ (Demo):</span>
+                  <code>01XXXXXXXXX</code>
+                </div>
+              </div>
+
+              <button type="button" id="downloadPdfBtn" class="btn btn-primary btn-download">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span id="downloadBtnText">HD PDF Download</span>
+              </button>
+              <p class="checkout-disclaimer" id="checkoutDisclaimer">
+                ডেমো মোড: ডাউনলোডে ক্লিক করলে প্রিভিউ ও ডেমো PDF এক্সপোর্ট অপশন দেখাবে (কোনো আসল পেমেন্ট কাটা হবে না)।
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: Live Preview + Invitation Extras -->
+          <div class="editor-preview-col">
+            <div class="preview-card">
+              <div class="preview-header">
+                <span class="live-indicator"><span class="live-dot"></span> <span id="previewModeLabel">লাইভ প্রিভিউ</span></span>
+                <span class="preview-size-tag" id="previewSizeTag">8R (৮×১০ ইঞ্চি)</span>
+              </div>
+
+              <div class="preview-stage" id="previewStage">
+                <!-- Rendered dynamically by app.js -->
+              </div>
+
+              <p class="drag-hint hidden" id="frameDragHint">
+                টিপস: প্রিভিউর ভেতরে যেকোনো ছবিতে মাউস বা আঙুল দিয়ে ড্র্যাগ করে মুখ/বিষয়বস্তু ঠিক জায়গায় আনুন।
+              </p>
+            </div>
+
+            <!-- Invitation Interactive Extras (Share & Guest Wishes — visible for Wish/Invitation templates) -->
+            <div class="invite-extras-card hidden" id="inviteExtrasCard">
+              <div class="invite-share-row">
+                <button type="button" id="whatsappShareBtn" class="btn-whatsapp">
+                  <span>WhatsApp-এ শেয়ার করুন (Demo)</span>
+                </button>
+                <span id="whatsappShareStatus" class="share-status hidden" role="status"></span>
+              </div>
+
+              <div class="guest-wishes-section">
+                <div class="guest-wishes-head">
+                  <h4>অতিথিদের শুভেচ্ছা (Guest Wishes • Demo)</h4>
+                  <span id="guestWishCountBadge" class="guest-count-badge">০টি</span>
+                </div>
+                <div id="guestWishesList" class="guest-wishes-list"></div>
+
+                <form id="guestWishForm" class="guest-wish-form">
+                  <input type="text" id="guestNameInput" maxlength="45" placeholder="আপনার নাম" required />
+                  <textarea id="guestMsgInput" rows="2" maxlength="160" placeholder="আপনার শুভেচ্ছা লিখুন..." required></textarea>
+                  <button type="submit" class="btn btn-outline btn-sm">শুভেচ্ছা পাঠান</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Multi-Select Action Bar (Only selection count bar) -->
+  <div id="selectionBar" class="selection-bar hidden" role="region" aria-label="নির্বাচিত টেমপ্লেট বার">
+    <div class="container selection-bar-inner">
+      <div class="selection-bar-info">
+        <span class="selection-count-badge" id="selectionCountBadge">০টি নির্বাচিত</span>
+        <span class="selection-bar-sub" id="selectionPriceSub">মোট ডেমো মূল্য: ৳০</span>
+      </div>
+      <div class="selection-bar-actions">
+        <button type="button" id="clearSelectionBtn" class="btn btn-outline btn-sm">সব বাতিল</button>
+        <button type="button" id="editSelectedBtn" class="btn btn-primary btn-sm">
+          নির্বাচিতগুলো এডিট ও ডাউনলোড করুন (০)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable Area (hidden on screen, shown on window.print) -->
+  <div id="printOnlyArea" class="print-only-area" aria-hidden="true"></div>
+
+  <!-- Demo Download / Payment Modal -->
+  <div id="pdfModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeModalBtn" aria-label="বন্ধ করুন">✕</button>
+
+      <span class="modal-badge">ডেমো ডাউনলোড</span>
+      <h3 id="modalTitle">আপনার প্রিন্ট-রেডি ডিজাইন প্রস্তুত</h3>
+      <p class="modal-desc" id="modalDesc">
+        এটি একটি প্রথম খসড়া ডেমো। বাস্তব প্রোডাক্টে এখানে পেমেন্ট যাচাইয়ের পর হাই-রেজোলিউশন ফাইল আনলক হবে।
+      </p>
+
+      <div class="modal-summary">
+        <div class="summary-row">
+          <span id="modalTemplateLabel">টেমপ্লেট</span>
+          <strong id="modalTemplateName">—</strong>
+        </div>
+        <div class="summary-row">
+          <span>মোট ডেমো মূল্য</span>
+          <strong id="modalTotalPrice">৳৩০০</strong>
+        </div>
+        <div class="summary-row">
+          <span>ডেমো বিকাশ নম্বর</span>
+          <code>01XXXXXXXXX</code>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="confirmPdfDownloadBtn" class="btn btn-primary btn-full">
+          ডেমো HD PDF ফাইল ডাউনলোড করুন
+        </button>
+        <button type="button" id="printPdfBtn" class="btn btn-outline btn-full">
+          প্রিন্ট / ব্রাউজার থেকে Save as PDF
+        </button>
+      </div>
+
+      <p id="downloadStatusMsg" class="download-status hidden" role="status"></p>
+    </div>
+  </div>
+
+  <!-- 5. Simple Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>স্মৃতিঘর</strong>
+      </div>
+      <div class="footer-meta">
+        <span>বিকাশ: <strong>01XXXXXXXXX</strong></span>
+        <span>•</span>
+        <span>WhatsApp: <strong>01XXXXXXXXX</strong></span>
+        <span>•</span>
+        <a href="#affiliate" id="affiliateFooterLink" class="footer-affiliate-link">অ্যাফিলিয়েট হয়ে আয় করুন</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
