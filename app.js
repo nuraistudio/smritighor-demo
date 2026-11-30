@@ -2364,8 +2364,8 @@
     document.body.classList.toggle("mode-arrange", !isView);
 
     if (viewModeSwitch) {
-      viewModeSwitch.classList.toggle("is-on", !isView);
-      viewModeSwitch.setAttribute("aria-checked", String(!isView));
+      viewModeSwitch.classList.toggle("is-on", isView);
+      viewModeSwitch.setAttribute("aria-checked", String(isView));
     }
 
     if (previewModeLabel) {

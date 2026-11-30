@@ -170,6 +170,52 @@ textarea {
   transform: translateX(20px);
 }
 
+/* Labelled switch: ON shows পাবলিক on the left, OFF shows অ্যাডমিন on the right */
+.ios-toggle-switch.has-labels {
+  width: 104px;
+  height: 32px;
+}
+
+.ios-toggle-switch.has-labels .ios-toggle-thumb {
+  width: 28px;
+  height: 28px;
+}
+
+.ios-toggle-switch.has-labels.is-on .ios-toggle-thumb {
+  transform: translateX(72px);
+}
+
+.ios-toggle-switch .vm-label {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ios-toggle-switch .vm-label-public {
+  left: 10px;
+  color: #ffffff;
+}
+
+.ios-toggle-switch .vm-label-admin {
+  right: 8px;
+  color: var(--text);
+}
+
+.ios-toggle-switch.has-labels.is-on .vm-label-public {
+  opacity: 1;
+}
+
+.ios-toggle-switch.has-labels:not(.is-on) .vm-label-admin {
+  opacity: 1;
+}
+
 .header-nav {
   display: inline-flex;
   flex-wrap: nowrap;

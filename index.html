@@ -39,16 +39,18 @@
         </a>
       </div>
 
-      <!-- Small iPhone-style View/Edit Toggle (no text labels, centred in header) -->
+      <!-- View/Edit switch with text labels: ON (left) = পাবলিক, OFF (right) = অ্যাডমিন -->
       <button
         type="button"
-        class="ios-toggle-switch"
+        class="ios-toggle-switch has-labels"
         id="viewModeSwitch"
         role="switch"
-        aria-checked="false"
-        aria-label="দেখা বা সাজানো মোড পরিবর্তন করুন"
-        title="দেখা / সাজানো"
+        aria-checked="true"
+        aria-label="পাবলিক বা অ্যাডমিন মোড পরিবর্তন করুন"
+        title="পাবলিক / অ্যাডমিন"
       >
+        <span class="vm-label vm-label-public" aria-hidden="true">পাবলিক</span>
+        <span class="vm-label vm-label-admin" aria-hidden="true">অ্যাডমিন</span>
         <span class="ios-toggle-thumb" aria-hidden="true"></span>
       </button>
 
