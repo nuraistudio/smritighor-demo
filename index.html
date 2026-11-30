@@ -360,7 +360,7 @@
             <div class="control-group hidden" id="printSizeControlGroup">
               <div class="control-head">
                 <h3>৩. নির্ধারিত প্রিন্ট সাইজ</h3>
-                <span class="size-dpi-badge" id="sizeDpiInfo">300 DPI</span>
+                <span class="size-dpi-badge" id="sizeDpiInfo"></span>
               </div>
               <div class="fixed-size-box">
                 <strong id="editorSizeName">8R (৮×১০ ইঞ্চি)</strong>
@@ -431,8 +431,9 @@
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span id="downloadBtnText">HD PDF Download</span>
+                <span id="downloadBtnText">HD JPG ডাউনলোড</span>
               </button>
+              <p class="download-count-line" id="downloadCountLine">১টি</p>
               <p class="checkout-disclaimer" id="checkoutDisclaimer">
                 ডেমো মোড: ডাউনলোডে ক্লিক করলে প্রিভিউ ও ডেমো PDF এক্সপোর্ট অপশন দেখাবে (কোনো আসল পেমেন্ট কাটা হবে না)।
               </p>
@@ -555,7 +556,7 @@
 
       <div class="modal-actions">
         <button type="button" id="confirmPdfDownloadBtn" class="btn btn-primary btn-full">
-          ডেমো HD PDF ফাইল ডাউনলোড করুন
+          HD JPG ডাউনলোড
         </button>
         <button type="button" id="printPdfBtn" class="btn btn-outline btn-full">
           প্রিন্ট / ব্রাউজার থেকে Save as PDF

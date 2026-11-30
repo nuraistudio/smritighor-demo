@@ -1772,6 +1772,7 @@
   const checkoutPrice = document.getElementById("checkoutPrice");
   const downloadPdfBtn = document.getElementById("downloadPdfBtn");
   const downloadBtnText = document.getElementById("downloadBtnText");
+  const downloadCountLine = document.getElementById("downloadCountLine");
   const checkoutDisclaimer = document.getElementById("checkoutDisclaimer");
 
   const pdfModal = document.getElementById("pdfModal");
@@ -2314,6 +2315,7 @@
     const count = state.selectedIds.length;
     const totalPrice = count * UNIT_PRICE;
     const isHomeVisible = !homeView.classList.contains("hidden");
+    const isEditorVisible = !editorView.classList.contains("hidden");
 
     selectionCountBadge.textContent = `${toBanglaNumber(count)}টি টেমপ্লেট নির্বাচিত`;
     selectionPriceSub.textContent = `মোট ডেমো মূল্য: ৳${toBanglaNumber(totalPrice)} (প্রতিটি ৳৩০০)`;
@@ -2321,7 +2323,8 @@
 
     // Customer purchase flow: the selection bar works in BOTH modes —
     // visitors in public "দেখা" mode select, edit and pay the same way.
-    const showBar = count > 0 && isHomeVisible;
+    // It also stays visible inside the template editor, same system.
+    const showBar = count > 0 && (isHomeVisible || isEditorVisible);
     selectionBar.classList.toggle("hidden", !showBar);
     document.body.classList.toggle("has-selection-bar", showBar);
 
@@ -2789,7 +2792,7 @@
       const activeSize = getOrientedFrameSize(tpl.sizeId, (draft && draft.orientation) || "vertical");
       const pxW = Math.round(activeSize.widthIn * PRINT_DPI);
       const pxH = Math.round(activeSize.heightIn * PRINT_DPI);
-      sizeDpiInfo.textContent = `${toBanglaNumber(pxW)}×${toBanglaNumber(pxH)} px • 300 DPI`;
+      sizeDpiInfo.textContent = `${toBanglaNumber(pxW)}×${toBanglaNumber(pxH)} px`;
       editorSizeName.textContent = activeSize.label;
     } else {
       if (lockedHeadlineMeta) {
@@ -2947,13 +2950,15 @@
     if (count > 1) {
       checkoutLabel.textContent = `${toBanglaNumber(count)}টি ফাইলের মোট ডেমো মূল্য (৳৩০০ × ${toBanglaNumber(count)})`;
       checkoutPrice.textContent = `৳${toBanglaNumber(total)}`;
-      downloadBtnText.textContent = `HD PDF Download (সবগুলো • ${toBanglaNumber(count)}টি)`;
+      downloadBtnText.textContent = "HD JPG ডাউনলোড";
+      if (downloadCountLine) downloadCountLine.textContent = `সবগুলো • ${toBanglaNumber(count)}টি`;
       checkoutDisclaimer.textContent =
         "ডেমো মোড: সবগুলো নির্বাচিত টেমপ্লেট একসাথে একটি মাল্টি-পেজ HD PDF হিসেবে ডাউনলোড বা প্রিন্ট করতে পারবেন।";
     } else {
       checkoutLabel.textContent = state.viewMode === "view" ? "ফাইল মূল্য" : "ডেমো ফাইল মূল্য";
       checkoutPrice.textContent = "৳৩০০";
-      downloadBtnText.textContent = "HD PDF Download";
+      downloadBtnText.textContent = "HD JPG ডাউনলোড";
+      if (downloadCountLine) downloadCountLine.textContent = "১টি";
       checkoutDisclaimer.textContent =
         "ডেমো মোড: ডাউনলোডে ক্লিক করলে প্রিভিউ ও ডেমো PDF এক্সপোর্ট অপশন দেখাবে (কোনো আসল পেমেন্ট কাটা হবে না)।";
     }
@@ -4073,7 +4078,7 @@
         .map((id) => getTemplateById(id)?.title)
         .filter(Boolean)
         .join(", ")})`;
-      confirmPdfDownloadBtn.textContent = `সবগুলোর HD PDF Download করুন (${toBanglaNumber(count)} পেজ)`;
+      confirmPdfDownloadBtn.textContent = "HD JPG ডাউনলোড";
     } else {
       const tpl = getTemplateById(queue[0]);
       modalTitle.textContent = "আপনার প্রিন্ট-রেডি ডিজাইন প্রস্তুত";
@@ -4083,10 +4088,7 @@
           : "এটি একটি প্রথম খসড়া ডেমো। বাস্তব প্রোডাক্টে এখানে পেমেন্ট যাচাইয়ের পর হাই-রেজোলিউশন ফাইল আনলক হবে।";
       modalTemplateLabel.textContent = "টেমপ্লেট";
       modalTemplateName.textContent = tpl ? tpl.title : "—";
-      confirmPdfDownloadBtn.textContent =
-        state.viewMode === "view"
-          ? "HD PDF ফাইল ডাউনলোড করুন"
-          : "ডেমো HD PDF ফাইল ডাউনলোড করুন";
+      confirmPdfDownloadBtn.textContent = "HD JPG ডাউনলোড";
     }
 
     modalTotalPrice.textContent = `৳${toBanglaNumber(total)}`;
