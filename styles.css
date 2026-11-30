@@ -199,12 +199,16 @@ textarea {
 }
 
 .ios-toggle-switch .vm-label-public {
-  left: 10px;
+  left: 0;
+  width: 72px;
+  text-align: center;
   color: #ffffff;
 }
 
 .ios-toggle-switch .vm-label-admin {
-  right: 8px;
+  right: 0;
+  width: 72px;
+  text-align: center;
   color: var(--text);
 }
 
