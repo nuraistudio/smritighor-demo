@@ -215,7 +215,7 @@
       id,
       category: "frame",
       frameCategory,
-      categoryLabel: `ফটো ফ্রেম • ${sizeObj.code}`,
+      categoryLabel: `ছবির ফ্রেম • ${sizeObj.code}`,
       sizeId: sizeObj.id,
       title,
       description,
@@ -238,7 +238,7 @@
       id: "frame-3r-mini-polaroid",
       category: "frame",
       frameCategory: "family",
-      categoryLabel: "ফটো ফ্রেম • 3R",
+      categoryLabel: "ছবির ফ্রেম • 3R",
       sizeId: "3R",
       title: "মিনি পকেট মেমোরি প্রিন্ট",
       description: "৩.৫×৫ ইঞ্চি ওয়ালেট বা ডেস্ক ফ্রেমের জন্য ১ ছবির ক্লাসিক প্রিন্ট।",
@@ -261,7 +261,7 @@
       id: "frame-3r-duo",
       category: "frame",
       frameCategory: "couple",
-      categoryLabel: "ফটো ফ্রেম • 3R",
+      categoryLabel: "ছবির ফ্রেম • 3R",
       sizeId: "3R",
       title: "মিনি যুগল ২-ছবির ফ্রেম",
       description: "ছোট টেবিল বা গিফট বক্সের জন্য পাশাপাশি ২ ছবির 3R প্রিন্ট।",
@@ -346,7 +346,7 @@
       id: "frame-4r-single",
       category: "frame",
       frameCategory: "travel",
-      categoryLabel: "ফটো ফ্রেম • 4R",
+      categoryLabel: "ছবির ফ্রেম • 4R",
       sizeId: "4R",
       title: "অ্যালবাম ক্লাসিক ১-ছবি ফ্রেম",
       description: "সবচেয়ে জনপ্রিয় ৪×৬ ইঞ্চি স্ট্যান্ডার্ড ফটো প্রিন্ট ও ক্যাপশন।",
@@ -369,7 +369,7 @@
       id: "frame-4r-collage-4",
       category: "frame",
       frameCategory: "baby",
-      categoryLabel: "ফটো ফ্রেম • 4R",
+      categoryLabel: "ছবির ফ্রেম • 4R",
       sizeId: "4R",
       title: "মিনি ৪-ছবির কোলাজ ফ্রেম",
       description: "৪×৬ ইঞ্চি প্রিন্টে ৪টি রাউন্ডেড ছবির কম্প্যাক্ট কোলাজ।",
@@ -392,7 +392,7 @@
       id: "frame-4r-birthday-2",
       category: "frame",
       frameCategory: "birthday",
-      categoryLabel: "ফটো ফ্রেম • 4R",
+      categoryLabel: "ছবির ফ্রেম • 4R",
       sizeId: "4R",
       title: "জন্মদিনের ২-ছবির অ্যালবাম ফ্রেম",
       description: "কেক কাটা ও জন্মদিনের আনন্দের ২টি প্রিয় মুহূর্তের ৪×৬ প্রিন্ট।",
@@ -462,7 +462,7 @@
       id: "frame-5r-desk",
       category: "frame",
       frameCategory: "family",
-      categoryLabel: "ফটো ফ্রেম • 5R",
+      categoryLabel: "ছবির ফ্রেম • 5R",
       sizeId: "5R",
       title: "ডেস্কটপ ২-ছবির স্মৃতি ফ্রেম",
       description: "স্টাডি বা অফিস ডেস্কের জন্য ৫×৭ ইঞ্চির পরিচ্ছন্ন ডুয়াল ফ্রেম।",
@@ -485,7 +485,7 @@
       id: "frame-5r-baby",
       category: "frame",
       frameCategory: "baby",
-      categoryLabel: "ফটো ফ্রেম • 5R",
+      categoryLabel: "ছবির ফ্রেম • 5R",
       sizeId: "5R",
       title: "বেবি মাইলস্টোন ১-ছবি ফ্রেম",
       description: "সন্তানের বিশেষ দিনের স্মৃতি ধরে রাখতে ৫×৭ ইঞ্চির টেবিল ফ্রেম।",
@@ -508,7 +508,7 @@
       id: "frame-5r-wedding",
       category: "frame",
       frameCategory: "wedding",
-      categoryLabel: "ফটো ফ্রেম • 5R",
+      categoryLabel: "ছবির ফ্রেম • 5R",
       sizeId: "5R",
       title: "বিবাহ স্মৃতি ১-ছবি টেবিল ফ্রেম",
       description: "বিয়ের সেরা মুহূর্ত সাজিয়ে রাখার ৫×৭ ইঞ্চি সোনালী ফ্রেম।",
@@ -578,7 +578,7 @@
       id: "frame-6r-family-2",
       category: "frame",
       frameCategory: "family",
-      categoryLabel: "ফটো ফ্রেম • 6R",
+      categoryLabel: "ছবির ফ্রেম • 6R",
       sizeId: "6R",
       title: "ফ্যামিলি ২-ছবির গিফট ফ্রেম",
       description: "উপহার বা বসার ঘরের শেলফের জন্য ৬×৮ ইঞ্চি ২-ছবির ফ্রেম।",
@@ -601,7 +601,7 @@
       id: "frame-6r-story-4",
       category: "frame",
       frameCategory: "travel",
-      categoryLabel: "ফটো ফ্রেম • 6R",
+      categoryLabel: "ছবির ফ্রেম • 6R",
       sizeId: "6R",
       title: "প্রিয় মুহূর্ত ৪-ছবির কোলাজ",
       description: "৬×৮ ইঞ্চি অনুপাতে ৪টি রাউন্ডেড ছবির সাজানো স্টোরি ফ্রেম।",
@@ -686,7 +686,7 @@
       id: "baby-collage-4",
       category: "frame",
       frameCategory: "baby",
-      categoryLabel: "ফটো ফ্রেম • 8R",
+      categoryLabel: "ছবির ফ্রেম • 8R",
       sizeId: "8R",
       title: "বেবি ৪-ছবির কোলাজ ফ্রেম",
       description: "৮×১০ ইঞ্চি ওয়াল/টেবিল ফ্রেমে রাউন্ডেড ৪ ছবির কোলাজ, নিচে নাম, তারিখ ও বার্তা।",
@@ -713,7 +713,7 @@
       id: "frame-8r-portrait",
       category: "frame",
       frameCategory: "family",
-      categoryLabel: "ফটো ফ্রেম • 8R",
+      categoryLabel: "ছবির ফ্রেম • 8R",
       sizeId: "8R",
       title: "ক্লাসিক ১-ছবির দেয়াল ফ্রেম",
       description: "৮×১০ ইঞ্চি প্রিন্টের জন্য সিঙ্গেল পোর্ট্রেট ও মিনিমাল ক্যাপশন।",
@@ -736,7 +736,7 @@
       id: "frame-8r-couple-2",
       category: "frame",
       frameCategory: "couple",
-      categoryLabel: "ফটো ফ্রেম • 8R",
+      categoryLabel: "ছবির ফ্রেম • 8R",
       sizeId: "8R",
       title: "দম্পতি ২-ছবির রোমান্টিক ফ্রেম",
       description: "৮×১০ ইঞ্চি প্রিন্টে যুগলের দুটি প্রিয় ছবি ও ভালোবাসার ক্যাপশন।",
@@ -759,7 +759,7 @@
       id: "frame-8r-travel-4",
       category: "frame",
       frameCategory: "travel",
-      categoryLabel: "ফটো ফ্রেম • 8R",
+      categoryLabel: "ছবির ফ্রেম • 8R",
       sizeId: "8R",
       title: "ভ্রমণ ৪-ছবির ডায়েরি ফ্রেম",
       description: "৮×১০ ইঞ্চি ফ্রেমে প্রিয় সফরের ৪টি ছবি ও ভ্রমণের গল্প।",
@@ -782,7 +782,7 @@
       id: "frame-8r-birthday-4",
       category: "frame",
       frameCategory: "birthday",
-      categoryLabel: "ফটো ফ্রেম • 8R",
+      categoryLabel: "ছবির ফ্রেম • 8R",
       sizeId: "8R",
       title: "জন্মদিন ৪-ছবির সেলিব্রেশন ফ্রেম",
       description: "৮×১০ ইঞ্চি ওয়াল/টেবিল ফ্রেমে জন্মদিনের সেরা ৪ ছবির কোলাজ।",
@@ -805,7 +805,7 @@
       id: "frame-8r-wedding-2",
       category: "frame",
       frameCategory: "wedding",
-      categoryLabel: "ফটো ফ্রেম • 8R",
+      categoryLabel: "ছবির ফ্রেম • 8R",
       sizeId: "8R",
       title: "বিবাহ স্মৃতি ২-ছবির গোল্ডেন ফ্রেম",
       description: "৮×১০ ইঞ্চি ফ্রেমে বর-কনের ২টি চমৎকার ছবি ও বিয়ের তারিখ।",
@@ -830,7 +830,7 @@
       id: "frame-10r-travel-4",
       category: "frame",
       frameCategory: "travel",
-      categoryLabel: "ফটো ফ্রেম • 10R",
+      categoryLabel: "ছবির ফ্রেম • 10R",
       sizeId: "10R",
       title: "ভ্রমণ ৪-ছবির বড় দেয়াল কোলাজ",
       description: "১০×১২ ইঞ্চি ওয়াল ফ্রেমের জন্য প্রিয় ৪টি সফরের ছবির বড় কোলাজ।",
@@ -853,7 +853,7 @@
       id: "frame-10r-family-2",
       category: "frame",
       frameCategory: "family",
-      categoryLabel: "ফটো ফ্রেম • 10R",
+      categoryLabel: "ছবির ফ্রেম • 10R",
       sizeId: "10R",
       title: "বড় পারিবারিক ২-ছবির ফ্রেম",
       description: "বসার ঘরের দেয়ালের জন্য ১০×১২ ইঞ্চি ডুয়াল ফ্যামিলি ফ্রেম।",
@@ -938,7 +938,7 @@
       id: "frame-a4-collage-4",
       category: "frame",
       frameCategory: "baby",
-      categoryLabel: "ফটো ফ্রেম • A4",
+      categoryLabel: "ছবির ফ্রেম • A4",
       sizeId: "A4",
       title: "A4 ৪-ছবির মেমোরি কোলাজ",
       description: "সহজে প্রিন্ট ও ফ্রেম করার জন্য পূর্ণ A4 সাইজের ৪ ছবির কোলাজ।",
@@ -961,7 +961,7 @@
       id: "frame-a4-single",
       category: "frame",
       frameCategory: "couple",
-      categoryLabel: "ফটো ফ্রেম • A4",
+      categoryLabel: "ছবির ফ্রেম • A4",
       sizeId: "A4",
       title: "ক্লাসিক ১-ছবির A4 পোস্টার ফ্রেম",
       description: "হোম বা স্টুডিও প্রিন্টারের জন্য পূর্ণ A4 সিঙ্গেল পোর্ট্রেট ফ্রেম।",
@@ -984,7 +984,7 @@
       id: "frame-a4-wedding-4",
       category: "frame",
       frameCategory: "wedding",
-      categoryLabel: "ফটো ফ্রেম • A4",
+      categoryLabel: "ছবির ফ্রেম • A4",
       sizeId: "A4",
       title: "A4 বিবাহ ৪-ছবির ওয়েডিং কোলাজ",
       description: "গায়ে হলুদ, বিয়ে ও বৌভাতের ৪টি সেরা মুহূর্তের পূর্ণ A4 ওয়েডিং ফ্রেম।",
@@ -1055,7 +1055,7 @@
     {
       id: "birthday-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • জন্মদিন",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • জন্মদিন",
       occasion: "birthday",
       orientation: "vertical",
       lockedHeadline: "শুভ জন্মদিন",
@@ -1086,7 +1086,7 @@
     {
       id: "birthday-modern",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • জন্মদিন",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • জন্মদিন",
       occasion: "birthday",
       orientation: "landscape",
       lockedHeadline: "শুভ জন্মদিন",
@@ -1118,7 +1118,7 @@
     {
       id: "akika-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • আকিকা",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • আকিকা",
       occasion: "akika",
       orientation: "vertical",
       lockedHeadline: "আকিকা ও দোয়া মাহফিলের সাদর আমন্ত্রণ",
@@ -1149,12 +1149,12 @@
     {
       id: "akika-modern",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • আকিকা",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • আকিকা",
       occasion: "akika",
       orientation: "landscape",
       lockedHeadline: "আকিকা ও দোয়া মাহফিলের সাদর আমন্ত্রণ",
       title: "গোল্ডেন আকিকা কার্ড",
-      description: "সোনালী ফ্রেমে আকিকা অনুষ্ঠানের ম্যাপ লিংক ও গেস্ট উইশসহ আমন্ত্রণ।",
+      description: "সোনালী ফ্রেমে আকিকা অনুষ্ঠানের ম্যাপ লিংক ও অতিথিদের শুভেচ্ছাসহ আমন্ত্রণ।",
       featured: false,
       slots: 3,
       price: "৳৩০০",
@@ -1181,7 +1181,7 @@
     {
       id: "anniversary-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • বিবাহবার্ষিকী",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিবাহবার্ষিকী",
       occasion: "anniversary",
       orientation: "vertical",
       lockedHeadline: "শুভ বিবাহবার্ষিকী",
@@ -1212,7 +1212,7 @@
     {
       id: "anniversary-modern",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • বিবাহবার্ষিকী",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিবাহবার্ষিকী",
       occasion: "anniversary",
       orientation: "landscape",
       lockedHeadline: "শুভ বিবাহবার্ষিকী",
@@ -1244,7 +1244,7 @@
     {
       id: "wedding-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • বিয়ে ও ওয়ালিমা",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিয়ে ও ওয়ালিমা",
       occasion: "wedding",
       orientation: "vertical",
       lockedHeadline: "শুভ বিবাহ আমন্ত্রণ",
@@ -1275,7 +1275,7 @@
     {
       id: "wedding-modern",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • বিয়ে ও ওয়ালিমা",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিয়ে ও ওয়ালিমা",
       occasion: "wedding",
       orientation: "landscape",
       lockedHeadline: "শুভ বিবাহ আমন্ত্রণ",
@@ -1307,7 +1307,7 @@
     {
       id: "mukhe-bhaat-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • মুখে ভাত",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • মুখে ভাত",
       occasion: "mukhe-bhaat",
       orientation: "vertical",
       lockedHeadline: "শুভ অন্নপ্রাশন ও মুখে ভাত আমন্ত্রণ",
@@ -1339,7 +1339,7 @@
     {
       id: "eid-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • ঈদ শুভেচ্ছা",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • ঈদ শুভেচ্ছা",
       occasion: "eid",
       orientation: "vertical",
       lockedHeadline: "ঈদ মোবারক",
@@ -1369,7 +1369,7 @@
     {
       id: "eid-royal",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • ঈদ শুভেচ্ছা",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • ঈদ শুভেচ্ছা",
       occasion: "eid",
       orientation: "vertical",
       lockedHeadline: "ঈদ মোবারক",
@@ -1401,7 +1401,7 @@
     {
       id: "shop-opening-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • দোকান উদ্বোধন",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • দোকান উদ্বোধন",
       occasion: "shop-opening",
       orientation: "vertical",
       lockedHeadline: "শুভ উদ্বোধন",
@@ -1433,7 +1433,7 @@
     {
       id: "congratulations-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • অভিনন্দন",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • অভিনন্দন",
       occasion: "congratulations",
       orientation: "vertical",
       lockedHeadline: "আন্তরিক অভিনন্দন",
@@ -1465,7 +1465,7 @@
     {
       id: "thank-you-classic",
       category: "wish",
-      categoryLabel: "উইশ ও ইনভাইটেশন • ধন্যবাদ",
+      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • ধন্যবাদ",
       occasion: "thank-you",
       orientation: "vertical",
       lockedHeadline: "আন্তরিক ধন্যবাদ ও কৃতজ্ঞতা",
@@ -2199,7 +2199,7 @@
       const qrText = document.createElement("div");
       qrText.className = "print-qr-text";
       const qrTitle = document.createElement("strong");
-      qrTitle.textContent = "ইনভাইটেশন লিংকের জন্য QR কোড (Demo)";
+      qrTitle.textContent = "শুভেচ্ছা ও আমন্ত্রণ লিংকের জন্য QR কোড (Demo)";
       const qrSub = document.createElement("span");
       qrSub.textContent = "স্ক্যান করে ডিজিটাল আমন্ত্রণ, ম্যাপ ও অতিথি শুভেচ্ছা দেখুন";
       qrText.appendChild(qrTitle);
@@ -2530,13 +2530,14 @@
     syncSelectionUI();
   }
 
-  function createOrientationSvg(kind) {
+  function createOrientationSvg(kind, variant = "md") {
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("class", "orientation-svg-icon");
+    const isLarge = variant === "lg";
     if (kind === "landscape") {
-      svg.setAttribute("width", "24");
-      svg.setAttribute("height", "18");
+      svg.setAttribute("width", isLarge ? "30" : "24");
+      svg.setAttribute("height", isLarge ? "22" : "18");
       svg.setAttribute("viewBox", "0 0 42 30");
       svg.innerHTML = `
         <rect x="2" y="3" width="38" height="24" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2.6"/>
@@ -2545,8 +2546,8 @@
         <line x1="24" y1="16" x2="33" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
       `;
     } else {
-      svg.setAttribute("width", "16");
-      svg.setAttribute("height", "20");
+      svg.setAttribute("width", isLarge ? "20" : "16");
+      svg.setAttribute("height", isLarge ? "25" : "20");
       svg.setAttribute("viewBox", "0 0 28 34");
       svg.innerHTML = `
         <rect x="2.5" y="2" width="23" height="30" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2.4"/>
@@ -2558,13 +2559,13 @@
     return svg;
   }
 
-  function renderBareOrientationPicker(container, activeOrientation, onSelect) {
+  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md") {
     if (!container) return;
     container.innerHTML = "";
 
     const options = [
-      { id: "vertical", aria: "ভার্টিক্যাল (Vertical)" },
-      { id: "landscape", aria: "ল্যান্ডস্কেপ (Landscape)" },
+      { id: "vertical", aria: "ভার্টিক্যাল দিক (Vertical)" },
+      { id: "landscape", aria: "ল্যান্ডস্কেপ দিক (Landscape)" },
     ];
 
     options.forEach((opt) => {
@@ -2578,7 +2579,7 @@
       btn.setAttribute("aria-label", opt.aria);
       btn.title = opt.aria;
 
-      btn.appendChild(createOrientationSvg(opt.id));
+      btn.appendChild(createOrientationSvg(opt.id, variant));
       btn.addEventListener("click", () => onSelect(opt.id));
       container.appendChild(btn);
     });
@@ -2620,7 +2621,7 @@
       saveStateToStorage();
       renderWishGalleryByOccasion();
       syncViewModeUI();
-    });
+    }, "lg");
     if (!wishTemplatesGrid) return;
 
     wishTemplatesGrid.innerHTML = "";
@@ -3279,7 +3280,7 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#0f172a";
     ctx.font = `700 ${Math.round(22 * u)}px ${fontFamily}`;
-    ctx.fillText("ইনভাইটেশন লিংকের জন্য QR কোড (Demo)", qrX + qrSize + Math.round(20 * u), y + Math.round(44 * u));
+    ctx.fillText("আমন্ত্রণ লিংকের জন্য QR কোড (Demo)", qrX + qrSize + Math.round(20 * u), y + Math.round(44 * u));
     ctx.fillStyle = "#475569";
     ctx.font = `400 ${Math.round(18 * u)}px ${fontFamily}`;
     ctx.fillText("স্ক্যান করে ডিজিটাল আমন্ত্রণ, ম্যাপ ও অতিথি শুভেচ্ছা দেখুন", qrX + qrSize + Math.round(20 * u), y + Math.round(76 * u));
@@ -3453,7 +3454,7 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#94a3b8";
       ctx.font = `500 ${Math.round(18 * u)}px ${fontFamily}`;
-      ctx.fillText("স্মৃতিঘর • ডেমো ইনভাইটেশন প্রিন্ট • মূল্য ৳৩০০", width / 2, sheetY + sheetH - Math.round(24 * u));
+      ctx.fillText("স্মৃতিঘর • ডেমো শুভেচ্ছা ও আমন্ত্রণ প্রিন্ট • মূল্য ৳৩০০", width / 2, sheetY + sheetH - Math.round(24 * u));
 
       return { canvas, pageW, pageH };
     }
@@ -3647,7 +3648,7 @@
     if (count > 1) {
       modalTitle.textContent = `${toBanglaNumber(count)}টি টেমপ্লেটের সমন্বিত HD PDF প্রস্তুত`;
       modalDesc.textContent =
-        "আপনার বাছাইকৃত সবগুলো টেমপ্লেট নিজ নিজ সাইজ/ওরিয়েন্টেশন অনুযায়ী আলাদা পেজ হিসেবে একটি কম্বাইন্ড HD PDF ফাইলে ডাউনলোড হবে (ডেমো)।";
+        "আপনার বাছাইকৃত সবগুলো টেমপ্লেট নিজ নিজ সাইজ/দিক অনুযায়ী আলাদা পেজ হিসেবে একটি কম্বাইন্ড HD PDF ফাইলে ডাউনলোড হবে (ডেমো)।";
       modalTemplateLabel.textContent = "নির্বাচিত টেমপ্লেট";
       modalTemplateName.textContent = `${toBanglaNumber(count)}টি (${queue
         .map((id) => getTemplateById(id)?.title)
