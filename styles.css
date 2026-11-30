@@ -2177,6 +2177,11 @@ body.mode-arrange .price-tag {
   box-shadow: var(--shadow-sm);
 }
 
+#activeSizeHeader.frame-size-bar {
+  gap: 8px;
+  padding: 1px 12px 1px 1px;
+}
+
 .frame-size-tabs {
   flex: 1 1 auto;
   min-width: 0;
@@ -2186,7 +2191,7 @@ body.mode-arrange .price-tag {
   flex-wrap: nowrap;
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 1px;
   gap: 0;
 }
 
@@ -2194,14 +2199,14 @@ body.mode-arrange .price-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 auto;
+  flex: 1 1 0%;
   min-width: 0;
   width: auto;
   padding: 4px 4px;
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.94rem;
+  font-size: 1.02rem;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -2227,6 +2232,11 @@ body.mode-arrange .price-tag {
     padding: 12px 16px;
   }
 
+  #activeSizeHeader.frame-size-bar {
+    gap: 10px;
+    padding: 1px 16px 1px 1px;
+  }
+
   .frame-size-tabs {
     justify-content: flex-start;
     gap: 0;
@@ -2234,7 +2244,7 @@ body.mode-arrange .price-tag {
 
   .frame-size-tabs .tab-btn {
     padding: 4px 4px;
-    font-size: 1.05rem;
+    font-size: 1.16rem;
   }
 }
 
