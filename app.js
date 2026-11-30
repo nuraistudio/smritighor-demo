@@ -2489,7 +2489,7 @@
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "size-chip-btn" + (isActive ? " active" : "");
+      btn.className = "tab-btn" + (isActive ? " active" : "");
       btn.setAttribute("role", "tab");
       btn.setAttribute("aria-selected", String(isActive));
       btn.setAttribute("aria-label", `${size.label} (${toBanglaNumber(count)}টি ডিজাইন)`);
