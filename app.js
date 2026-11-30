@@ -154,7 +154,7 @@
         </defs>
         <rect width="300" height="300" fill="url(#g)"/>
         ${motifMarkup}
-        <text x="150" y="232" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="600" fill="${iconColor}" opacity="0.9">
+        <text x="150" y="232" text-anchor="middle" font-family="'Noto Sans Bengali', sans-serif" font-size="17" font-weight="600" fill="${iconColor}" opacity="0.9">
           ${labelText}
         </text>
       </svg>
