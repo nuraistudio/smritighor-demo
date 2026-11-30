@@ -1866,7 +1866,6 @@ body.has-selection-bar {
    their picks (purchase flow), so select buttons / selection bar / batch
    controls stay visible in this mode. */
 body.mode-view .multiselect-hint,
-body.mode-view .section-price-note,
 body.mode-view .checkout-bkash,
 body.mode-view .checkout-disclaimer,
 body.mode-view .modal-badge,
@@ -1918,8 +1917,12 @@ body.mode-view .preview-stage .artwork-sheet::after {
   pointer-events: none;
 }
 
-/* Owner "সাজানো" mode: hide per-item price label on template cards */
-body.mode-arrange .price-tag {
+/* Owner "সাজানো" mode: hide ALL demo price labels — the per-card price tags
+   and the section "প্রতিটি ডেমো মূল্য" notes. They show again in public
+   "দেখা" mode. (Selection-bar total + checkout total are purchase flow and
+   are NOT hidden.) */
+body.mode-arrange .price-tag,
+body.mode-arrange .section-price-note {
   display: none !important;
 }
 
@@ -2366,7 +2369,11 @@ body.mode-arrange .price-tag {
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: 10px;
-  padding: 10px 12px;
+  /* Horizontal padding aligns the bar's inner row with the page .container
+     boundary (max-width 1140px, 16px side padding, centred) at every width:
+     16px on narrow screens, growing with the centred container on wide ones.
+     Background + top shadow stay full-width; only the inner row is inset. */
+  padding: 10px max(16px, calc((100% - 1140px) / 2 + 16px));
   margin-bottom: 0;
   border: none;
   border-radius: 0;
@@ -2376,7 +2383,7 @@ body.mode-arrange .price-tag {
 
 #activeSizeHeader.frame-size-bar {
   gap: 8px;
-  padding: 4px 12px 4px 4px;
+  padding: 4px max(16px, calc((100% - 1140px) / 2 + 16px)) 4px max(16px, calc((100% - 1140px) / 2 + 16px));
 }
 
 .frame-size-tabs {
@@ -2428,12 +2435,12 @@ body.mode-arrange .price-tag {
   .frame-size-bar {
     height: 60px;
     gap: 12px;
-    padding: 12px 16px;
+    padding: 12px max(16px, calc((100% - 1140px) / 2 + 16px));
   }
 
   #activeSizeHeader.frame-size-bar {
     gap: 10px;
-    padding: 1px 16px 1px 1px;
+    padding: 1px max(16px, calc((100% - 1140px) / 2 + 16px)) 1px max(16px, calc((100% - 1140px) / 2 + 16px));
   }
 
   .frame-size-tabs {
