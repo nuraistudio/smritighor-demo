@@ -131,13 +131,15 @@ textarea {
 .header-nav {
   order: 3;
   flex-basis: 100%;
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--surface-soft);
+  gap: 4px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
 }
 
 .header-right {
@@ -191,8 +193,6 @@ textarea {
     flex-basis: auto;
     flex-wrap: nowrap;
     justify-content: center;
-    padding-top: 0;
-    border-top: none;
     white-space: nowrap;
   }
 
@@ -217,22 +217,22 @@ textarea {
 .nav-link {
   text-decoration: none;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .nav-link:hover {
-  background: var(--surface-soft);
   color: var(--text);
 }
 
 .nav-link.active {
-  background: var(--primary-soft);
+  background: var(--surface);
   color: var(--primary);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Buttons */
@@ -366,6 +366,8 @@ textarea {
 .section-head {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 8px;
   margin-bottom: 20px;
 }
@@ -383,7 +385,7 @@ textarea {
 }
 
 .section-price-note {
-  align-self: flex-start;
+  align-self: center;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -1268,12 +1270,6 @@ body.mode-arrange .template-thumb {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .section-head {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-
   .footer-inner {
     flex-direction: row;
     align-items: center;
@@ -2081,72 +2077,66 @@ body.mode-view .template-card.is-selected {
 }
 
 /* =========================================================
-   WISH & INVITATION OCCASIONS, ORIENTATION & SLIDESHOW
+   PHOTO FRAME SIZE CHIPS & FULL-WIDTH ORIENTATION BAR
    ========================================================= */
-.frame-filters-top {
+.size-chips-bar {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.frame-category-tabs,
-.occasion-tabs {
-  justify-content: center;
-}
-
-/* Bare Size Selector (plain text links/buttons: no boxes, borders, or tab pills) */
-.bare-size-bar {
-  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  background: transparent;
-  border: none;
-  padding: 0;
+  gap: 8px;
+  margin-bottom: 18px;
 }
 
-.bare-size-btn {
+.size-chip-btn {
   appearance: none;
   -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  background: transparent;
-  padding: 2px 0;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--text-light);
-  cursor: pointer;
-  box-shadow: none;
-  transition: color 0.15s ease;
-}
-
-.bare-size-btn:hover {
-  color: var(--text);
-}
-
-.bare-size-btn.active {
-  color: var(--primary);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
   font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 
-.occasion-bar {
+.size-chip-btn:hover {
+  border-color: #93c5fd;
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.size-chip-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+}
+
+.frame-size-bar {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
 }
 
 /* Bare Vertical / Landscape icon controls (no border, no box, no text) */
 .bare-orientation-bar {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   background: transparent;
   border: none;
   padding: 0;
@@ -2162,7 +2152,7 @@ body.mode-view .template-card.is-selected {
   background: transparent;
   padding: 4px;
   color: var(--text-light);
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: pointer;
   box-shadow: none;
   transition: color 0.15s ease, opacity 0.15s ease;
@@ -2185,40 +2175,19 @@ body.mode-view .template-card.is-selected {
 }
 
 .wish-media-tabs {
-  padding: 3px;
-  gap: 3px;
+  padding: 4px;
+  gap: 4px;
 }
 
 .wish-media-tabs .tab-btn {
-  padding: 5px 11px;
-  font-size: 0.8rem;
+  padding: 6px 13px;
+  font-size: 0.84rem;
 }
 
-@media (min-width: 780px) {
-  .occasion-bar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-  }
-
-  .occasion-bar .bar-start {
-    justify-self: start;
-  }
-
-  .occasion-bar .bar-middle {
-    justify-self: center;
-    text-align: center;
-  }
-
-  .occasion-bar .bar-end {
-    justify-self: end;
-  }
-}
-
-.occasion-tabs-wrap {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
+.wish-media-tabs .tab-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
 }
 
 /* Frame Landscape orientation in thumbnails & slideshow media badge */
@@ -2245,42 +2214,6 @@ body.mode-view .template-card.is-selected {
   padding: 2px 7px;
   border-radius: 999px;
   z-index: 2;
-}
-
-.empty-category-state {
-  grid-column: 1 / -1;
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  padding: 28px 20px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.empty-category-state p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.94rem;
-}
-
-.empty-category-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.wish-templates-grid {
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 640px) {
-  .wish-templates-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .occasion-block {
