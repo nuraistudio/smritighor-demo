@@ -1710,6 +1710,7 @@
   const brandLink = document.getElementById("brandLink");
   const navLinks = document.querySelectorAll("[data-nav]");
   const backToGalleryBtn = document.getElementById("backToGalleryBtn");
+  const editorSelectBtn = document.getElementById("editorSelectBtn");
 
   const batchNavControls = document.getElementById("batchNavControls");
   const prevTemplateBtn = document.getElementById("prevTemplateBtn");
@@ -1968,60 +1969,36 @@
       }
 
       if (interactiveDrag && !isThumb) {
-        box.classList.add("is-draggable");
+        // Tap-only: photos inside the template never move on drag — a tap
+        // opens the photo-edit popup, where all adjusting happens.
+        box.classList.add("is-tappable");
         let startX = 0;
         let startY = 0;
-        let baseOx = 0;
-        let baseOy = 0;
-        let dragging = false;
         let maxMove = 0;
+        let pressed = false;
 
         box.addEventListener("pointerdown", (e) => {
-          dragging = true;
+          pressed = true;
           maxMove = 0;
           startX = e.clientX;
           startY = e.clientY;
-          const curr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
-          baseOx = curr.offsetX;
-          baseOy = curr.offsetY;
-          try {
-            box.setPointerCapture(e.pointerId);
-          } catch (err) {
-            // ignore — drag still works without capture
-          }
         });
 
         box.addEventListener("pointermove", (e) => {
-          if (!dragging) return;
+          if (!pressed) return;
           maxMove = Math.max(maxMove, Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY));
-          const rect = box.getBoundingClientRect();
-          const dxPct = ((e.clientX - startX) / Math.max(1, rect.width)) * 100;
-          const dyPct = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
-          const nextOx = Math.max(-45, Math.min(45, Math.round((baseOx + dxPct) * 10) / 10));
-          const nextOy = Math.max(-45, Math.min(45, Math.round((baseOy + dyPct) * 10) / 10));
-          const curr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
-          transforms[i] = {
-            zoom: curr.zoom || 1,
-            rotation: curr.rotation || 0,
-            offsetX: nextOx,
-            offsetY: nextOy,
-          };
-          img.style.transform = photoTransformCss(transforms[i]);
         });
 
-        const endDrag = () => {
-          if (!dragging) return;
-          dragging = false;
-          data.touched = true;
-          saveStateToStorage();
-          renderBatchControls();
-          // A tap (almost no movement) opens the photo-edit popup
+        box.addEventListener("pointerup", () => {
+          if (!pressed) return;
+          pressed = false;
           if (maxMove < 6 && typeof options.onPhotoTap === "function") {
             options.onPhotoTap(i);
           }
-        };
-        box.addEventListener("pointerup", endDrag);
-        box.addEventListener("pointercancel", endDrag);
+        });
+        box.addEventListener("pointercancel", () => {
+          pressed = false;
+        });
       }
 
       grid.appendChild(box);
@@ -2367,6 +2344,15 @@
         selBtn.textContent = selected ? "✓ নির্বাচিত" : "+ বাছাই করুন";
       }
     });
+
+    // The editor (inside) view carries its own select button for the open
+    // template, so selection is visible and changeable from inside too.
+    if (editorSelectBtn && state.activeTemplateId) {
+      const activeSelected = state.selectedIds.includes(state.activeTemplateId);
+      editorSelectBtn.classList.toggle("is-selected", activeSelected);
+      editorSelectBtn.setAttribute("aria-pressed", String(activeSelected));
+      editorSelectBtn.textContent = activeSelected ? "✓ নির্বাচিত" : "+ বাছাই করুন";
+    }
   }
 
   function syncViewModeUI() {
@@ -2795,7 +2781,7 @@
     if (isFrame) {
       mediaControlHeading.textContent = "১. ছবি যোগ ও অ্যাডজাস্ট করুন";
       mediaControlHint.textContent =
-        "ডিভাইস থেকে ছবি আপলোড করুন, জুম স্লাইডার বা প্রিভিউতে ড্র্যাগ করে ঠিক করুন।";
+        "ডিভাইস থেকে ছবি আপলোড করুন, জুম স্লাইডার দিয়ে ঠিক করুন।";
       textControlHeading.textContent = "২. লেখা ও তথ্য সম্পাদনা";
       fontControlHeading.textContent = "৪. বাংলা ফন্ট";
       themeControlHeading.textContent = "৫. ফ্রেম রঙ / থিম";
@@ -4186,6 +4172,11 @@
     }
 
     backToGalleryBtn.addEventListener("click", () => closeEditor());
+    if (editorSelectBtn) {
+      editorSelectBtn.addEventListener("click", () => {
+        if (state.activeTemplateId) toggleTemplateSelection(state.activeTemplateId);
+      });
+    }
 
     prevTemplateBtn.addEventListener("click", () => {
       const idx = state.editorQueueIds.indexOf(state.activeTemplateId);

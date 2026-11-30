@@ -1636,6 +1636,14 @@ body.has-selection-bar {
   color: #ffffff;
 }
 
+.editor-select-btn {
+  position: static;
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.82rem;
+  padding: 7px 14px;
+}
+
 /* Sticky Bottom Selection Bar */
 .selection-bar {
   position: fixed;
@@ -2225,14 +2233,9 @@ body.mode-arrange .section-price-note {
   color: var(--primary);
 }
 
-.photo-slot-box.is-draggable {
-  cursor: grab;
-  touch-action: none;
+.photo-slot-box.is-tappable {
+  cursor: pointer;
   user-select: none;
-}
-
-.photo-slot-box.is-draggable:active {
-  cursor: grabbing;
 }
 
 .photo-slot-box img {
