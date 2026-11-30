@@ -1726,6 +1726,11 @@ body.mode-view .template-card.is-selected {
   box-shadow: var(--shadow-sm);
 }
 
+/* Owner "সাজানো" mode: hide per-item price label on template cards */
+body.mode-arrange .price-tag {
+  display: none !important;
+}
+
 /* =========================================================
    PRINT SIZE SELECTOR & PROPORTIONAL FRAME PREVIEW
    ========================================================= */
