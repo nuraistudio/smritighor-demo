@@ -2310,11 +2310,10 @@
     document.body.classList.toggle("mode-view", isView);
     document.body.classList.toggle("mode-arrange", !isView);
 
-    modeSwitchBtns.forEach((btn) => {
-      const active = btn.dataset.mode === state.viewMode;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    });
+    if (viewModeSwitch) {
+      viewModeSwitch.classList.toggle("is-on", !isView);
+      viewModeSwitch.setAttribute("aria-checked", String(!isView));
+    }
 
     if (previewModeLabel) {
       previewModeLabel.textContent = "লাইভ প্রিভিউ";
@@ -2516,7 +2515,7 @@
       saveStateToStorage();
       renderFrameGallery();
       syncViewModeUI();
-    });
+    }, "lg");
     frameGalleryGrid.innerHTML = "";
 
     TEMPLATES.filter(
@@ -3682,10 +3681,8 @@
 
   function bindEvents() {
     if (viewModeSwitch) {
-      viewModeSwitch.addEventListener("click", (e) => {
-        const btn = e.target.closest(".mode-switch-btn");
-        if (!btn) return;
-        setViewMode(btn.dataset.mode);
+      viewModeSwitch.addEventListener("click", () => {
+        setViewMode(state.viewMode === "arrange" ? "view" : "arrange");
       });
     }
 
