@@ -298,23 +298,13 @@
               <strong class="locked-headline-value" id="lockedHeadlineValue">শুভ জন্মদিন</strong>
             </div>
 
-            <!-- Media / Photo Slots -->
-            <div class="control-group">
-              <div class="control-head">
-                <h3 id="mediaControlHeading">১. ছবি যোগ করুন</h3>
-                <button type="button" id="resetSamplePhotosBtn" class="btn-link-subtle">
-                  স্যাম্পল মিডিয়া ফিরিয়ে আনুন
-                </button>
-              </div>
-              <p class="control-hint" id="mediaControlHint">
-                আপনার ডিভাইস থেকে ছবি আপলোড করুন এবং প্রয়োজনে জুম করে ঠিক করুন।
-              </p>
-              <div id="photoSlotsContainer" class="photo-slots-list"></div>
-            </div>
+            <!-- Photo add/adjust lives only in the per-photo popup:
+                 tapping a photo in the preview opens replace/move/zoom/
+                 rotate. There is no separate step-1 photo card. -->
 
             <!-- Text & Event Fields -->
             <div class="control-group">
-              <h3 id="textControlHeading">২. লেখা ও তথ্য সম্পাদনা</h3>
+              <h3 id="textControlHeading">১. লেখা ও তথ্য সম্পাদনা</h3>
               <div class="field">
                 <label for="inputName" id="labelName">নাম / শিরোনাম</label>
                 <input type="text" id="inputName" maxlength="60" placeholder="যেমন: আয়ান আহমেদ" />
@@ -373,7 +363,7 @@
             <!-- Read-only Print Size Box (Frame templates only) -->
             <div class="control-group hidden" id="printSizeControlGroup">
               <div class="control-head">
-                <h3>৩. নির্ধারিত প্রিন্ট সাইজ</h3>
+                <h3>২. নির্ধারিত প্রিন্ট সাইজ</h3>
                 <span class="size-dpi-badge" id="sizeDpiInfo"></span>
               </div>
               <div class="fixed-size-box">
@@ -384,7 +374,7 @@
 
             <!-- Font Selector (Frame templates & also usable for text) -->
             <div class="control-group" id="fontControlGroup">
-              <h3 id="fontControlHeading">৪. বাংলা ফন্ট</h3>
+              <h3 id="fontControlHeading">৩. বাংলা ফন্ট</h3>
               <div class="font-options-list" id="fontOptions" role="radiogroup" aria-label="বাংলা ফন্ট">
                 <button type="button" class="font-btn active" data-font="hind" aria-checked="true">
                   হিন্দ শিলিগুড়ি (আধুনিক)
@@ -420,7 +410,7 @@
 
             <!-- Color Themes (7 Themes) -->
             <div class="control-group">
-              <h3 id="themeControlHeading">৫. ফ্রেম রঙ / থিম</h3>
+              <h3 id="themeControlHeading">৪. ফ্রেম রঙ / থিম</h3>
               <div class="theme-swatches" id="themeSwatches" role="radiogroup" aria-label="ফ্রেম থিম">
                 <button type="button" class="swatch-btn active" data-theme="classic" aria-checked="true">
                   <span class="swatch-dot swatch-classic"></span> সাদা ক্লাসিক

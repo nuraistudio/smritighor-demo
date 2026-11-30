@@ -23,6 +23,14 @@
     "noto-serif": { id: "noto-serif", cssClass: "font-noto-serif", canvasFamily: '"Noto Serif Bengali", "Hind Siliguri", serif' },
   };
 
+  // Small Bangla text (captions, dates, small labels/notes, small values)
+  // is set in Noto Sans Bengali site-wide; headings and larger text keep
+  // Hind Siliguri. Used by the canvas exporter for its small elements —
+  // the DOM side is handled by matching rules in styles.css and by the
+  // Bengali fallback order inside the role stacks above (Latin small text
+  // still renders in Poppins/Quicksand first).
+  const SMALL_FONT_STACK = '"Noto Sans Bengali", "Hind Siliguri", sans-serif';
+
   const THEME_PALETTES = {
     classic: { bg: "#ffffff", border: "#cbd5e1", accent: "#2563eb", text: "#0f172a", sub: "#475569" },
     warm: { bg: "#fffaf2", border: "#e2cbb0", accent: "#b45309", text: "#292524", sub: "#57534e" },
@@ -52,8 +60,8 @@
     Pacifico: '"Pacifico", "Noto Serif Bengali", "Hind Siliguri", cursive',
     Fredoka: '"Fredoka", "Quicksand", "Hind Siliguri", sans-serif',
     "Baloo 2": '"Baloo 2", "Quicksand", "Hind Siliguri", sans-serif',
-    Poppins: '"Poppins", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif',
-    Quicksand: '"Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif',
+    Poppins: '"Poppins", "Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif',
+    Quicksand: '"Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif',
     "Hind Siliguri": '"Hind Siliguri", "Noto Sans Bengali", sans-serif',
   };
   const FONT_ROLE_CHOICES = {
@@ -95,6 +103,78 @@
 
   function fontRoleStack(template, role) {
     return FONT_ROLE_STACKS[resolveFontRoleName(template, role)] || FONT_ROLE_STACKS["Hind Siliguri"];
+  }
+
+  // ---------------------------------------------------------------------
+  // Artwork-layer designs (birth-info / hero-calendar): the decoration is
+  // a finished high-resolution artwork image with blank photo windows and
+  // a blank text band; the customer's photo and text are composed over it
+  // at artwork-relative fractions. The artwork is cover-fit (centred,
+  // never stretched) onto any print size, and every slot position below
+  // is mapped through that cover transform, so the print size math stays
+  // exact at 300 DPI for all 7 sizes. Geometry was measured by pixel
+  // analysis of the artwork files (1408×1760):
+  //  - boy window: white disc centre (0.501, 0.373), radius 0.269W —
+  //    photo disc inset to 0.250W so the wreath stays visible around it.
+  //  - girl window: white disc centre (0.501, 0.374), radius 0.227W —
+  //    photo disc inset to 0.213W.
+  //  - birthday windows: the painted white rounded rectangles (hero +
+  //    four small), photo boxes tucked ~0.003 under the painted outline.
+  // Text colours are sampled from the approved demo composites.
+  // ---------------------------------------------------------------------
+  const ARTWORK_IW = 1408;
+  const ARTWORK_IH = 1760;
+  const BIRTH_ARTWORK = {
+    boy: {
+      src: "assets/artwork-birth-boy.webp",
+      photo: { cx: 0.501, cy: 0.373, rx: 0.25, ry: 0.2 },
+      bandTop: 0.688,
+      colors: { headline: "#46618c", name: "#2f4e79", sub: "#55708f", ink: "#2f4e79" },
+    },
+    girl: {
+      src: "assets/artwork-birth-girl.webp",
+      photo: { cx: 0.501, cy: 0.374, rx: 0.213, ry: 0.17 },
+      bandTop: 0.676,
+      colors: { headline: "#9e5870", name: "#7a3a54", sub: "#926676", ink: "#7a3a54" },
+    },
+  };
+  const BDAY_ARTWORK = {
+    src: "assets/artwork-birthday.webp",
+    hero: { x0: 0.268, y0: 0.134, x1: 0.738, y1: 0.43, r: 0.04 },
+    smalls: [
+      { x0: 0.079, y0: 0.49, x1: 0.244, y1: 0.64, r: 0.016 },
+      { x0: 0.302, y0: 0.488, x1: 0.468, y1: 0.638, r: 0.016 },
+      { x0: 0.528, y0: 0.488, x1: 0.698, y1: 0.634, r: 0.016 },
+      { x0: 0.755, y0: 0.488, x1: 0.92, y1: 0.637, r: 0.016 },
+    ],
+    scriptTop: 0.628,
+    colors: { script: "#c46054", teal: "#2b6c76", slate: "#545c6c", weekday: "#96786e", heart: "#f6a5b2", marked: "#961e32" },
+  };
+
+  // Maps artwork fractions to sheet percentages for a sheet of the given
+  // aspect (width/height in any unit), following the same centred
+  // cover-fit the canvas exporter applies to the artwork image itself.
+  function artworkCoverMap(aspectW, aspectH) {
+    const s = Math.max(aspectW / ARTWORK_IW, aspectH / ARTWORK_IH);
+    const rw = ARTWORK_IW * s;
+    const rh = ARTWORK_IH * s;
+    const ox = (aspectW - rw) / 2;
+    const oy = (aspectH - rh) / 2;
+    return {
+      x: (fx) => ((ox + fx * rw) / aspectW) * 100,
+      y: (fy) => ((oy + fy * rh) / aspectH) * 100,
+      w: (f) => ((f * rw) / aspectW) * 100,
+      h: (f) => ((f * rh) / aspectH) * 100,
+    };
+  }
+
+  function positionArtBox(el, map, fx0, fy0, fx1, fy1) {
+    el.style.position = "absolute";
+    el.style.left = `${map.x(fx0)}%`;
+    el.style.top = `${map.y(fy0)}%`;
+    el.style.width = `${map.x(fx1) - map.x(fx0)}%`;
+    el.style.height = `${map.y(fy1) - map.y(fy0)}%`;
+    el.style.margin = "0";
   }
 
   // ---------------------------------------------------------------------
@@ -382,6 +462,7 @@
     detailDefaults,
     calendarDefault,
     fontRoles,
+    artwork,
   }) {
     const sizeObj = getPrintSizeById(sizeId);
     return {
@@ -401,6 +482,7 @@
       ...(detailsFields ? { detailsFields } : {}),
       ...(calendarDefault ? { calendarDefault } : {}),
       ...(fontRoles ? { fontRoles } : {}),
+      ...(artwork ? { artwork } : {}),
       defaults: {
         name,
         date,
@@ -1723,6 +1805,7 @@
         theme: "baby-blue",
         font: "hind",
         fontRoles: { script: "Great Vibes", display: "Fredoka", info: "Poppins" },
+        artwork: { boy: BIRTH_ARTWORK.boy.src, girl: BIRTH_ARTWORK.girl.src },
         photos: [SAMPLES.baby1],
       })
     );
@@ -1766,6 +1849,7 @@
         theme: "rose",
         font: "hind",
         fontRoles: { script: "Pacifico", info: "Poppins" },
+        artwork: { main: BDAY_ARTWORK.src },
         photos: [SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1],
         calendarDefault: { year: 2026, month: 3, day: 21 },
       })
@@ -2336,6 +2420,170 @@
     return decor;
   }
 
+  // --- Artwork-layer variants (birth-info / hero-calendar) -------------
+  // The sheet becomes a stage: the artwork image is cover-fitted as the
+  // background, photo slots and the text band are positioned over it
+  // through the cover map, so gallery, editor and browser print show the
+  // same composition the canvas exporter draws. Portrait only — in
+  // landscape orientation the caller keeps the code-drawn builders, so
+  // no field is ever cropped away by the artwork's text band.
+  function buildArtworkBg(src) {
+    const bg = document.createElement("img");
+    bg.className = "artwork-bg";
+    bg.src = src;
+    bg.alt = "";
+    bg.draggable = false;
+    return bg;
+  }
+
+  function buildBirthInfoArtworkSheet(sheet, template, data, options = {}) {
+    const variant = (data.theme || template.defaults.theme) === "baby-pink" ? "girl" : "boy";
+    const spec = BIRTH_ARTWORK[variant];
+    sheet.classList.add("has-artwork", "is-birth-info", `art-variant-${variant}`);
+    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
+    if (options.isThumb) sheet.style.aspectRatio = `${sizeObj.widthIn} / ${sizeObj.heightIn}`;
+    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
+
+    sheet.appendChild(buildArtworkBg(spec.src));
+
+    const p = spec.photo;
+    const circle = buildPhotoBox(template, data, 0, options);
+    circle.classList.add("art-photo-circle");
+    positionArtBox(circle, map, p.cx - p.rx, p.cy - p.ry, p.cx + p.rx, p.cy + p.ry);
+    sheet.appendChild(circle);
+
+    const band = document.createElement("div");
+    band.className = "art-band";
+    band.style.top = `${map.y(spec.bandTop)}%`;
+    band.style.left = `${map.x(0.03)}%`;
+    band.style.right = `${100 - map.x(0.97)}%`;
+
+    const headlineEl = buildHeadlineElement(template, data);
+    headlineEl.classList.add("art-headline");
+    headlineEl.style.color = spec.colors.headline;
+    headlineEl.style.fontSize = `${map.w(0.037)}cqw`;
+    band.appendChild(headlineEl);
+
+    const nameEl = document.createElement("h3");
+    nameEl.className = "art-name";
+    nameEl.textContent = (data.name || "").trim() || "নাম লিখুন";
+    nameEl.style.fontFamily = fontRoleStack(template, "script");
+    nameEl.style.color = spec.colors.name;
+    nameEl.style.fontSize = `${map.w(0.088)}cqw`;
+    band.appendChild(nameEl);
+
+    const parents = ((data.details || {}).parents || "").trim();
+    if (parents) {
+      const parentsEl = document.createElement("p");
+      parentsEl.className = "art-parents";
+      parentsEl.textContent = parents;
+      parentsEl.style.color = spec.colors.sub;
+      parentsEl.style.fontSize = `${map.w(0.0235)}cqw`;
+      band.appendChild(parentsEl);
+    }
+
+    const msg = (data.message || "").trim();
+    if (msg) {
+      const msgEl = document.createElement("p");
+      msgEl.className = "art-message";
+      msgEl.textContent = msg;
+      msgEl.style.color = spec.colors.sub;
+      msgEl.style.fontSize = `${map.w(0.02)}cqw`;
+      band.appendChild(msgEl);
+    }
+
+    const row = buildDetailsRowElement(template, data);
+    if (row) {
+      row.classList.add("art-details");
+      row.querySelectorAll(".details-icon").forEach((el) => {
+        el.style.color = spec.colors.headline;
+      });
+      row.querySelectorAll(".details-icon-value").forEach((el) => {
+        el.style.color = spec.colors.ink;
+      });
+      band.appendChild(row);
+    }
+
+    sheet.appendChild(band);
+    return sheet;
+  }
+
+  function buildBirthdayArtworkSheet(sheet, template, data, options = {}) {
+    const spec = BDAY_ARTWORK;
+    sheet.classList.add("has-artwork", "is-bday-calendar");
+    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
+    if (options.isThumb) sheet.style.aspectRatio = `${sizeObj.widthIn} / ${sizeObj.heightIn}`;
+    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
+
+    sheet.appendChild(buildArtworkBg(spec.src));
+
+    const heroBox = buildPhotoBox(template, data, 0, options);
+    heroBox.classList.add("art-slot");
+    positionArtBox(heroBox, map, spec.hero.x0, spec.hero.y0, spec.hero.x1, spec.hero.y1);
+    heroBox.style.borderRadius = `${map.w(spec.hero.r)}cqw`;
+    sheet.appendChild(heroBox);
+
+    spec.smalls.forEach((rect, i) => {
+      const box = buildPhotoBox(template, data, i + 1, options);
+      box.classList.add("art-slot");
+      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      box.style.borderRadius = `${map.w(rect.r)}cqw`;
+      sheet.appendChild(box);
+    });
+
+    const band = document.createElement("div");
+    band.className = "art-band";
+    band.style.top = `${map.y(spec.scriptTop)}%`;
+    band.style.left = `${map.x(0.03)}%`;
+    band.style.right = `${100 - map.x(0.97)}%`;
+
+    const scriptEl = document.createElement("div");
+    scriptEl.className = "art-bday-script";
+    scriptEl.textContent = "Happy Birthday";
+    scriptEl.style.fontFamily = fontRoleStack(template, "script");
+    scriptEl.style.color = spec.colors.script;
+    scriptEl.style.fontSize = `${map.w(0.054)}cqw`;
+    band.appendChild(scriptEl);
+
+    const msg = (data.message || "").trim();
+    if (msg) {
+      const msgEl = document.createElement("p");
+      msgEl.className = "art-message";
+      msgEl.textContent = msg;
+      msgEl.style.color = spec.colors.slate;
+      msgEl.style.fontSize = `${map.w(0.019)}cqw`;
+      band.appendChild(msgEl);
+    }
+
+    const parts = resolveCalendarParts(template, data);
+    if (parts) {
+      const cal = buildCalendarElement(template, parts);
+      cal.classList.add("art-cal");
+      cal.style.width = `${map.w(0.43)}cqw`;
+      band.appendChild(cal);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "art-cal-empty";
+      placeholder.textContent = "তারিখে মাসের নাম ও সাল থাকলে এখানে ক্যালেন্ডার দেখাবে";
+      placeholder.style.color = spec.colors.slate;
+      placeholder.style.fontSize = `${map.w(0.018)}cqw`;
+      band.appendChild(placeholder);
+    }
+
+    const nameLine = document.createElement("p");
+    nameLine.className = "art-nameline";
+    const nm = (data.name || "").trim() || "নাম লিখুন";
+    const dt = (data.date || "").trim();
+    nameLine.textContent = dt ? `${nm}  •  ${dt}` : nm;
+    nameLine.style.fontFamily = fontRoleStack(template, "info");
+    nameLine.style.color = spec.colors.teal;
+    nameLine.style.fontSize = `${map.w(0.02)}cqw`;
+    band.appendChild(nameLine);
+
+    sheet.appendChild(band);
+    return sheet;
+  }
+
   // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) -------------------
   // Reference composition: headline top → one large circular photo centre
   // → big script name → parents line → message → details icon row bottom.
@@ -2544,6 +2792,17 @@
       const sizeObj = getOrientedFrameSize(template.sizeId, orientation);
       sheet.classList.add("has-print-size");
       sheet.style.setProperty("--frame-aspect", `${sizeObj.widthIn} / ${sizeObj.heightIn}`);
+    }
+
+    // Artwork-layer families (portrait only; landscape keeps the
+    // code-drawn composition below so no field is cropped away).
+    if (orientation !== "landscape" && template.artwork) {
+      if (template.layout === "birth-info") {
+        return buildBirthInfoArtworkSheet(sheet, template, data, options);
+      }
+      if (template.layout === "hero-calendar") {
+        return buildBirthdayArtworkSheet(sheet, template, data, options);
+      }
     }
 
     // New design families have their own compositions.
@@ -2961,12 +3220,6 @@
       const id = card.dataset.templateId;
       const selected = state.selectedIds.includes(id);
       card.classList.toggle("is-selected", selected);
-      const selBtn = card.querySelector(".template-select-btn");
-      if (selBtn) {
-        selBtn.classList.toggle("is-selected", selected);
-        selBtn.setAttribute("aria-pressed", String(selected));
-        selBtn.textContent = selected ? "✓ নির্বাচিত" : "+ বাছাই করুন";
-      }
     });
 
     // The editor (inside) view carries its own select button for the open
@@ -3046,24 +3299,10 @@
       thumb.appendChild(tag);
     }
 
-    const selectBtn = document.createElement("button");
-    selectBtn.type = "button";
-    selectBtn.className = "template-select-btn" + (isSelected ? " is-selected" : "");
-    selectBtn.setAttribute("aria-pressed", String(isSelected));
-    selectBtn.textContent = isSelected ? "✓ নির্বাচিত" : "+ বাছাই করুন";
-    selectBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (orientationOverride) {
-        const draft = getOrCreateDraft(template.id);
-        if (draft) {
-          draft.orientation = orientationOverride;
-          saveStateToStorage();
-        }
-      }
-      toggleTemplateSelection(template.id);
-    });
-    thumb.appendChild(selectBtn);
-
+    // Selection happens ONLY inside the template view (the editor's own
+    // বাছাই করুন button) — gallery cards carry no select button, checkbox
+    // or tick affordance. The card's is-selected class stays as a quiet
+    // state ring only.
     thumb.appendChild(
       buildArtworkElement(template, template.defaults, {
         isThumb: true,
@@ -3404,12 +3643,9 @@
     frameDragHint.classList.toggle("hidden", !isFrame);
 
     if (isFrame) {
-      mediaControlHeading.textContent = "১. ছবি যোগ ও অ্যাডজাস্ট করুন";
-      mediaControlHint.textContent =
-        "ডিভাইস থেকে ছবি আপলোড করুন, জুম স্লাইডার দিয়ে ঠিক করুন।";
-      textControlHeading.textContent = "২. লেখা ও তথ্য সম্পাদনা";
-      fontControlHeading.textContent = "৪. বাংলা ফন্ট";
-      themeControlHeading.textContent = "৫. ফ্রেম রঙ / থিম";
+      textControlHeading.textContent = "১. লেখা ও তথ্য সম্পাদনা";
+      fontControlHeading.textContent = "৩. বাংলা ফন্ট";
+      themeControlHeading.textContent = "৪. ফ্রেম রঙ / থিম";
 
       const activeSize = getOrientedFrameSize(tpl.sizeId, (draft && draft.orientation) || "vertical");
       const pxW = Math.round(activeSize.widthIn * PRINT_DPI);
@@ -3421,12 +3657,9 @@
         lockedHeadlineMeta.textContent = "🔒 নির্ধারিত শিরোনাম (অপরিবর্তনীয়)";
       }
       lockedHeadlineValue.textContent = tpl.lockedHeadline;
-      mediaControlHeading.textContent = "১. ছবি ও ছোট ভিডিও ক্লিপ";
-      mediaControlHint.textContent =
-        "প্রত্যেক স্লটে ছবি বা ছোট ভিডিও দিন — প্রিভিউতে স্লাইডশো আকারে একের পর এক চলবে।";
-      textControlHeading.textContent = "২. নাম, তারিখ, ভেন্যু ও বার্তা";
-      fontControlHeading.textContent = "৩. বাংলা ফন্ট";
-      themeControlHeading.textContent = "৪. কার্ড রঙ / থিম";
+      textControlHeading.textContent = "১. নাম, তারিখ, ভেন্যু ও বার্তা";
+      fontControlHeading.textContent = "২. বাংলা ফন্ট";
+      themeControlHeading.textContent = "৩. কার্ড রঙ / থিম";
     }
   }
 
@@ -3657,237 +3890,13 @@
     }
   }
 
+  // The step-1 photo card (per-slot upload rows, zoom sliders, reset)
+  // was removed from the editor: photo add/adjust happens only in the
+  // per-photo popup opened by tapping a photo in the preview. This
+  // renderer is kept as a no-op because editor flows still call it after
+  // photo changes; it has no panel to render into anymore.
   function renderPhotoSlotControls() {
-    const tpl = getTemplateById(state.activeTemplateId);
-    const draft = getOrCreateDraft(state.activeTemplateId);
-    if (!tpl || !draft) return;
-
-    photoSlotsContainer.innerHTML = "";
-
-    if (tpl.category === "frame") {
-      for (let i = 0; i < tpl.slots; i += 1) {
-        const row = document.createElement("div");
-        row.className = "slot-control";
-
-        const topRow = document.createElement("div");
-        topRow.className = "slot-control-top";
-
-        const thumb = document.createElement("img");
-        thumb.className = "slot-thumb";
-        thumb.src = draft.photos[i];
-        thumb.alt = `ছবি ${i + 1}`;
-
-        const info = document.createElement("div");
-        info.className = "slot-info";
-        const lbl = document.createElement("span");
-        lbl.className = "slot-label";
-        lbl.textContent = `ছবি ${toBanglaNumber(i + 1)}`;
-        const status = document.createElement("span");
-        status.className = "slot-status";
-        status.textContent = draft.photoNames[i] || "স্যাম্পল ছবি";
-        info.appendChild(lbl);
-        info.appendChild(status);
-
-        const actions = document.createElement("div");
-        actions.className = "slot-actions";
-
-        const inputId = `slotFileInput_${tpl.id}_${i}`;
-        const uploadLabel = document.createElement("label");
-        uploadLabel.className = "upload-label-btn";
-        uploadLabel.setAttribute("for", inputId);
-        uploadLabel.textContent = "ছবি দিন";
-
-        const fileInput = document.createElement("input");
-        fileInput.type = "file";
-        fileInput.accept = "image/*";
-        fileInput.id = inputId;
-        fileInput.className = "file-input-hidden";
-        fileInput.addEventListener("change", (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            draft.photos[i] = reader.result;
-            draft.photoNames[i] = file.name;
-            draft.photoTransforms[i] = { zoom: 1, offsetX: 0, offsetY: 0 };
-            draft.touched = true;
-            saveStateToStorage();
-            renderPhotoSlotControls();
-            renderLivePreview();
-            renderBatchControls();
-          };
-          reader.readAsDataURL(file);
-        });
-
-        const resetBtn = document.createElement("button");
-        resetBtn.type = "button";
-        resetBtn.className = "btn-clear-slot";
-        resetBtn.title = "স্যাম্পল ছবিতে ফিরুন";
-        resetBtn.setAttribute("aria-label", `ছবি ${i + 1} রিসেট করুন`);
-        resetBtn.textContent = "↺";
-        resetBtn.addEventListener("click", () => {
-          draft.photos[i] = tpl.defaults.photos[i];
-          draft.photoNames[i] = "স্যাম্পল ছবি";
-          draft.photoTransforms[i] = { zoom: 1, offsetX: 0, offsetY: 0 };
-          saveStateToStorage();
-          renderPhotoSlotControls();
-          renderLivePreview();
-        });
-
-        actions.appendChild(uploadLabel);
-        actions.appendChild(fileInput);
-        actions.appendChild(resetBtn);
-
-        topRow.appendChild(thumb);
-        topRow.appendChild(info);
-        topRow.appendChild(actions);
-        row.appendChild(topRow);
-
-        // Zoom & Reset Position Row
-        const tr = draft.photoTransforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
-        const zoomRow = document.createElement("div");
-        zoomRow.className = "slot-zoom-row";
-
-        const zLabel = document.createElement("span");
-        zLabel.textContent = "জুম:";
-
-        const zSlider = document.createElement("input");
-        zSlider.type = "range";
-        zSlider.min = "1";
-        zSlider.max = "2.5";
-        zSlider.step = "0.05";
-        zSlider.value = String(tr.zoom || 1);
-        zSlider.className = "slot-zoom-slider";
-        zSlider.setAttribute("aria-label", `ছবি ${i + 1} জুম`);
-
-        const zVal = document.createElement("span");
-        zVal.className = "slot-zoom-val";
-        zVal.textContent = `${toBanglaNumber(Number(tr.zoom || 1).toFixed(1))}×`;
-
-        zSlider.addEventListener("input", () => {
-          const val = parseFloat(zSlider.value);
-          const curr = draft.photoTransforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
-          draft.photoTransforms[i] = { ...curr, zoom: val };
-          draft.touched = true;
-          zVal.textContent = `${toBanglaNumber(val.toFixed(1))}×`;
-          saveStateToStorage();
-          renderLivePreview();
-          renderBatchControls();
-        });
-
-        const resetPosBtn = document.createElement("button");
-        resetPosBtn.type = "button";
-        resetPosBtn.className = "btn-reset-pos";
-        resetPosBtn.textContent = "রিসেট";
-        resetPosBtn.addEventListener("click", () => {
-          draft.photoTransforms[i] = { zoom: 1, offsetX: 0, offsetY: 0 };
-          saveStateToStorage();
-          renderPhotoSlotControls();
-          renderLivePreview();
-        });
-
-        zoomRow.appendChild(zLabel);
-        zoomRow.appendChild(zSlider);
-        zoomRow.appendChild(zVal);
-        zoomRow.appendChild(resetPosBtn);
-        row.appendChild(zoomRow);
-
-        photoSlotsContainer.appendChild(row);
-      }
-      return;
-    }
-
-    // Wish/Invitation Media Slots (Photos + Short Video Clips)
-    for (let i = 0; i < tpl.slots; i += 1) {
-      const mediaItem = draft.media[i] || null;
-      const row = document.createElement("div");
-      row.className = "slot-control";
-
-      const topRow = document.createElement("div");
-      topRow.className = "slot-control-top";
-
-      const thumb = document.createElement(mediaItem && mediaItem.type === "video" ? "video" : "img");
-      thumb.className = "slot-thumb";
-      if (mediaItem) {
-        thumb.src = mediaItem.src;
-        if (mediaItem.type === "video") thumb.muted = true;
-      } else {
-        thumb.src = tpl.defaults.media[0].src;
-      }
-
-      const info = document.createElement("div");
-      info.className = "slot-info";
-      const lbl = document.createElement("span");
-      lbl.className = "slot-label";
-      lbl.textContent = `স্লাইড ${toBanglaNumber(i + 1)}`;
-      const status = document.createElement("span");
-      status.className = "slot-status";
-      status.textContent = mediaItem
-        ? `${mediaItem.type === "video" ? "🎬 " : ""}${mediaItem.name || "মিডিয়া"}`
-        : "ফাঁকা (স্লাইডে দেখানো হবে না)";
-      info.appendChild(lbl);
-      info.appendChild(status);
-
-      const actions = document.createElement("div");
-      actions.className = "slot-actions";
-
-      const inputId = `mediaFileInput_${tpl.id}_${i}`;
-      const uploadLabel = document.createElement("label");
-      uploadLabel.className = "upload-label-btn";
-      uploadLabel.setAttribute("for", inputId);
-      uploadLabel.textContent = "ছবি/ভিডিও";
-
-      const fileInput = document.createElement("input");
-      fileInput.type = "file";
-      fileInput.accept = "image/*,video/*";
-      fileInput.id = inputId;
-      fileInput.className = "file-input-hidden";
-      fileInput.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const isVideo = file.type.startsWith("video/");
-        const reader = new FileReader();
-        reader.onload = () => {
-          draft.media[i] = {
-            type: isVideo ? "video" : "image",
-            src: reader.result,
-            name: file.name,
-          };
-          draft.touched = true;
-          saveStateToStorage();
-          renderPhotoSlotControls();
-          renderLivePreview();
-          renderBatchControls();
-        };
-        reader.readAsDataURL(file);
-      });
-
-      const resetBtn = document.createElement("button");
-      resetBtn.type = "button";
-      resetBtn.className = "btn-clear-slot";
-      resetBtn.title = "রিসেট করুন";
-      resetBtn.textContent = "↺";
-      resetBtn.addEventListener("click", () => {
-        if (tpl.defaults.media[i]) {
-          draft.media[i] = { ...tpl.defaults.media[i] };
-        } else {
-          draft.media[i] = null;
-        }
-        saveStateToStorage();
-        renderPhotoSlotControls();
-        renderLivePreview();
-      });
-
-      actions.appendChild(uploadLabel);
-      actions.appendChild(fileInput);
-      actions.appendChild(resetBtn);
-
-      topRow.appendChild(thumb);
-      topRow.appendChild(info);
-      topRow.appendChild(actions);
-      row.appendChild(topRow);
-      photoSlotsContainer.appendChild(row);
-    }
+    return;
   }
 
   function updateFontButtons() {
@@ -4126,6 +4135,9 @@
           document.fonts.load(`700 50px ${fontFamily}`),
           document.fonts.load(`600 30px ${fontFamily}`),
           document.fonts.load(`400 30px ${fontFamily}`),
+          document.fonts.load('400 30px "Noto Sans Bengali"'),
+          document.fonts.load('500 30px "Noto Sans Bengali"'),
+          document.fonts.load('600 30px "Noto Sans Bengali"'),
         ];
         if (tpl.fontRoles) {
           Object.keys(tpl.fontRoles).forEach((role) => {
@@ -4197,19 +4209,19 @@
         ty += Math.round(50 * u);
 
         ctx.fillStyle = themeColors.accent;
-        ctx.font = `600 ${Math.round(28 * u)}px ${fontFamily}`;
+        ctx.font = `600 ${Math.round(28 * u)}px ${SMALL_FONT_STACK}`;
         ctx.fillText((data.date || "").trim() || "তারিখ", rightX + rightW / 2, ty);
         ty += Math.round(48 * u);
 
         if ((data.venue || "").trim()) {
           ctx.fillStyle = themeColors.sub;
-          ctx.font = `600 ${Math.round(24 * u)}px ${fontFamily}`;
+          ctx.font = `600 ${Math.round(24 * u)}px ${SMALL_FONT_STACK}`;
           ctx.fillText(`স্থান: ${data.venue.trim()}`, rightX + rightW / 2, ty);
           ty += Math.round(44 * u);
         }
 
         ctx.fillStyle = themeColors.sub;
-        ctx.font = `400 ${Math.round(26 * u)}px ${fontFamily}`;
+        ctx.font = `400 ${Math.round(26 * u)}px ${SMALL_FONT_STACK}`;
         const lines = wrapCanvasText(ctx, (data.message || "").trim() || "বার্তা", rightW - 20).slice(0, 4);
         lines.forEach((line) => {
           ctx.fillText(line, rightX + rightW / 2, ty);
@@ -4227,19 +4239,19 @@
         ty += Math.round(52 * u);
 
         ctx.fillStyle = themeColors.accent;
-        ctx.font = `600 ${Math.round(30 * u)}px ${fontFamily}`;
+        ctx.font = `600 ${Math.round(30 * u)}px ${SMALL_FONT_STACK}`;
         ctx.fillText((data.date || "").trim() || "তারিখ", width / 2, ty);
         ty += Math.round(50 * u);
 
         if ((data.venue || "").trim()) {
           ctx.fillStyle = themeColors.sub;
-          ctx.font = `600 ${Math.round(26 * u)}px ${fontFamily}`;
+          ctx.font = `600 ${Math.round(26 * u)}px ${SMALL_FONT_STACK}`;
           ctx.fillText(`স্থান: ${data.venue.trim()}`, width / 2, ty);
           ty += Math.round(48 * u);
         }
 
         ctx.fillStyle = themeColors.sub;
-        ctx.font = `400 ${Math.round(28 * u)}px ${fontFamily}`;
+        ctx.font = `400 ${Math.round(28 * u)}px ${SMALL_FONT_STACK}`;
         const lines = wrapCanvasText(ctx, (data.message || "").trim() || "বার্তা", contentW - 40).slice(0, 3);
         lines.forEach((line) => {
           ctx.fillText(line, width / 2, ty);
@@ -4254,7 +4266,7 @@
 
       ctx.textAlign = "center";
       ctx.fillStyle = "#94a3b8";
-      ctx.font = `500 ${Math.round(18 * u)}px ${fontFamily}`;
+      ctx.font = `500 ${Math.round(18 * u)}px ${SMALL_FONT_STACK}`;
       ctx.fillText("স্মৃতিঘর • ডেমো শুভেচ্ছা ও আমন্ত্রণ প্রিন্ট • মূল্য ৳৩০০", width / 2, sheetY + sheetH - Math.round(24 * u));
 
       return { canvas, pageW, pageH };
@@ -4305,7 +4317,7 @@
 
     const drawFrameWatermark = () => {
       ctx.fillStyle = "#94a3b8";
-      ctx.font = `500 ${Math.round(18 * u)}px ${fontFamily}`;
+      ctx.font = `500 ${Math.round(18 * u)}px ${SMALL_FONT_STACK}`;
       ctx.textAlign = "center";
       ctx.fillText(
         `স্মৃতিঘর • ডেমো প্রিন্ট প্রিভিউ • ${sizeObj.code} (${PRINT_DPI} DPI) • মূল্য ৳৩০০`,
@@ -4364,6 +4376,263 @@
       ctx.stroke();
       ctx.restore();
     };
+
+    // Elliptical photo window for the artwork-layer birth-info design:
+    // same cover math and transform semantics as drawCirclePhoto, but an
+    // ellipse clip and no painted ring (the artwork's wreath is the ring).
+    const drawEllipsePhoto = async (src, cx, cy, rx, ry, transform) => {
+      const img = await loadImage(src);
+      if (!img) return;
+      const zoom = transform && transform.zoom ? transform.zoom : 1;
+      const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
+      const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
+      const rotation = transform && transform.rotation ? normalizeRotation(transform.rotation) : 0;
+      const w = rx * 2;
+      const h = ry * 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      const swapped = rotation === 90 || rotation === 270;
+      const targetW = swapped ? h : w;
+      const targetH = swapped ? w : h;
+      const imgRatio = img.width / img.height;
+      const boxRatio = targetW / targetH;
+      let baseW = targetW;
+      let baseH = targetH;
+      if (imgRatio > boxRatio) {
+        baseH = targetH;
+        baseW = targetH * imgRatio;
+      } else {
+        baseW = targetW;
+        baseH = targetW / imgRatio;
+      }
+      const drawW = baseW * zoom;
+      const drawH = baseH * zoom;
+
+      if (rotation) {
+        ctx.translate(cx + (offsetX / 100) * w, cy + (offsetY / 100) * h);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        ctx.drawImage(
+          img,
+          cx - drawW / 2 + (offsetX / 100) * w,
+          cy - drawH / 2 + (offsetY / 100) * h,
+          drawW,
+          drawH
+        );
+      }
+      ctx.restore();
+    };
+
+    // --- Artwork-layer families (birth-info / hero-calendar) ----------
+    // The artwork image is cover-fit over the full canvas (centred, never
+    // stretched), then photos, then text/calendar — every position is an
+    // artwork fraction mapped through the cover transform, so the design
+    // lands identically at every exact 300-DPI print size. Portrait only:
+    // landscape drafts fall through to the code-drawn families below. No
+    // demo watermark line is painted — the artwork fills the whole sheet.
+    if (
+      tpl.artwork &&
+      orientation !== "landscape" &&
+      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar")
+    ) {
+      const artSpec =
+        tpl.layout === "birth-info"
+          ? BIRTH_ARTWORK[(data.theme || tpl.defaults.theme) === "baby-pink" ? "girl" : "boy"]
+          : BDAY_ARTWORK;
+      const artImg = await loadImage(artSpec.src).catch(() => null);
+      if (artImg) {
+        const iw = artImg.width;
+        const ih = artImg.height;
+        const cs = Math.max(width / iw, height / ih);
+        const rw = iw * cs;
+        const rh = ih * cs;
+        const ox = (width - rw) / 2;
+        const oy = (height - rh) / 2;
+        ctx.drawImage(artImg, ox, oy, rw, rh);
+        const X = (fx) => ox + fx * rw;
+        const Y = (fy) => oy + fy * rh;
+        const SW = (f) => f * rw;
+        const SH = (f) => f * rh;
+        const artTransforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
+        const artPhotos = data.photos && data.photos.length ? data.photos : tpl.defaults.photos;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+
+        if (tpl.layout === "birth-info") {
+          const C = artSpec.colors;
+          const p = artSpec.photo;
+          if (artPhotos[0]) {
+            await drawEllipsePhoto(artPhotos[0], X(p.cx), Y(p.cy), SW(p.rx), SH(p.ry), artTransforms[0]);
+          }
+          let by = Y(artSpec.bandTop);
+          const headline = (data.headline || "").trim() || tpl.defaults.headline || "";
+          if (headline) {
+            const hs = SW(0.037);
+            ctx.font = `600 ${hs}px ${fontRoleStack(tpl, "display")}`;
+            ctx.fillStyle = C.headline;
+            try {
+              ctx.letterSpacing = `${Math.max(1, Math.round(SW(0.005)))}px`;
+            } catch (e) {
+              /* older canvas implementations */
+            }
+            ctx.fillText(headline, X(0.5), by);
+            try {
+              ctx.letterSpacing = "0px";
+            } catch (e) {
+              /* noop */
+            }
+            by += hs * 1.35;
+          }
+          const name = (data.name || "").trim();
+          if (name) {
+            const ns = SW(0.088);
+            ctx.font = `400 ${ns}px ${fontRoleStack(tpl, "script")}`;
+            ctx.fillStyle = C.name;
+            ctx.fillText(name, X(0.5), by);
+            by += ns * 1.3;
+          }
+          const parents = ((data.details || {}).parents || "").trim();
+          if (parents) {
+            const ps = SW(0.0235);
+            ctx.font = `500 ${ps}px ${SMALL_FONT_STACK}`;
+            ctx.fillStyle = C.sub;
+            ctx.fillText(parents, X(0.5), by);
+            by += ps * 1.5;
+          }
+          const msg = (data.message || "").trim();
+          if (msg) {
+            const ms = SW(0.02);
+            ctx.font = `400 ${ms}px ${SMALL_FONT_STACK}`;
+            ctx.fillStyle = C.sub;
+            wrapCanvasText(ctx, msg, SW(0.88))
+              .slice(0, 2)
+              .forEach((line) => {
+                ctx.fillText(line, X(0.5), by);
+                by += ms * 1.45;
+              });
+          }
+          const items = collectDetailItems(tpl, data);
+          if (items.length) {
+            by += SW(0.014);
+            const colW = SW(0.92) / items.length;
+            const iconSize = SW(0.028);
+            const infoStack = fontRoleStack(tpl, "info");
+            for (let i = 0; i < items.length; i += 1) {
+              const item = items[i];
+              const cx = X(0.04) + colW * (i + 0.5);
+              try {
+                const svg = detailIconSvg(item.icon, C.headline);
+                const iconImg = await loadImage(
+                  "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+                );
+                ctx.drawImage(iconImg, cx - iconSize / 2, by, iconSize, iconSize);
+              } catch (e) {
+                // Icon is decorative in the export; the value still renders.
+              }
+              let fs = SW(0.0195);
+              ctx.font = `600 ${fs}px ${infoStack}`;
+              while (ctx.measureText(item.value).width > colW - SW(0.008) && fs > SW(0.011)) {
+                fs -= SW(0.0015);
+                ctx.font = `600 ${fs}px ${infoStack}`;
+              }
+              ctx.fillStyle = C.ink;
+              ctx.fillText(item.value, cx, by + iconSize + SW(0.007));
+            }
+          }
+        } else {
+          const C = artSpec.colors;
+          const loaded = await Promise.all(
+            artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
+          );
+          const drawSlot = (img, rect, idx) => {
+            if (!img) return;
+            drawRoundedImageCover(
+              ctx,
+              img,
+              X(rect.x0),
+              Y(rect.y0),
+              SW(rect.x1 - rect.x0),
+              SH(rect.y1 - rect.y0),
+              SW(rect.r),
+              artTransforms[idx]
+            );
+          };
+          drawSlot(loaded[0], artSpec.hero, 0);
+          artSpec.smalls.forEach((rect, i) => drawSlot(loaded[i + 1], rect, i + 1));
+
+          ctx.fillStyle = C.script;
+          ctx.font = `400 ${SW(0.054)}px ${fontRoleStack(tpl, "script")}`;
+          ctx.fillText("Happy Birthday", X(0.5), Y(artSpec.scriptTop));
+
+          let by = Y(artSpec.scriptTop) + SW(0.054) * 1.38;
+          const msg = (data.message || "").trim();
+          if (msg) {
+            const ms = SW(0.019);
+            ctx.font = `400 ${ms}px ${SMALL_FONT_STACK}`;
+            ctx.fillStyle = C.slate;
+            const lines = wrapCanvasText(ctx, msg, SW(0.8)).slice(0, 1);
+            if (lines.length) {
+              ctx.fillText(lines[0], X(0.5), by);
+              by += ms * 1.55;
+            }
+          }
+
+          const parts = resolveCalendarParts(tpl, data);
+          if (parts) {
+            const infoStack = fontRoleStack(tpl, "info");
+            const gridX = X(0.285);
+            const gridW = SW(0.43);
+            const colW = gridW / 7;
+            const rowH = SH(0.0275);
+            const titleSize = SW(0.027);
+            ctx.fillStyle = C.teal;
+            ctx.font = `600 ${titleSize}px ${infoStack}`;
+            ctx.fillText(`${BANGLA_MONTHS[parts.month]} ${toBanglaNumber(parts.year)}`, X(0.5), by);
+            const wdY = by + titleSize * 1.5;
+            ctx.font = `600 ${SW(0.0155)}px ${infoStack}`;
+            ctx.fillStyle = C.weekday;
+            BANGLA_WEEKDAYS_SHORT.forEach((wd, i) => {
+              ctx.fillText(wd, gridX + colW * (i + 0.5), wdY);
+            });
+            const rowsY = wdY + SW(0.0155) * 1.8;
+            const startDay = new Date(parts.year, parts.month, 1).getDay();
+            const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+            ctx.textBaseline = "middle";
+            for (let d = 1; d <= daysInMonth; d += 1) {
+              const pos = startDay + d - 1;
+              const cx = gridX + colW * ((pos % 7) + 0.5);
+              const cyy = rowsY + rowH * (Math.floor(pos / 7) + 0.5);
+              const marked = parts.day === d;
+              if (marked) {
+                ctx.fillStyle = C.heart;
+                drawHeartPath(ctx, cx, cyy, SW(0.0165));
+                ctx.fill();
+              }
+              ctx.font = `${marked ? 700 : 500} ${SW(0.019)}px ${infoStack}`;
+              ctx.fillStyle = marked ? C.marked : C.slate;
+              ctx.fillText(toBanglaNumber(d), cx, cyy);
+            }
+            ctx.textBaseline = "top";
+            by = rowsY + rowH * Math.ceil((startDay + daysInMonth) / 7);
+          }
+
+          const nm = (data.name || "").trim();
+          const dt = (data.date || "").trim();
+          const nameText = nm && dt ? `${nm}  •  ${dt}` : nm || dt;
+          if (nameText) {
+            ctx.font = `600 ${SW(0.02)}px ${fontRoleStack(tpl, "info")}`;
+            ctx.fillStyle = C.teal;
+            ctx.fillText(nameText, X(0.5), Math.max(by + SH(0.014), Y(0.93)));
+          }
+        }
+        return { canvas, pageW, pageH };
+      }
+    }
 
     // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) ---
     if (tpl.layout === "birth-info") {
@@ -4435,7 +4704,7 @@
       const parentsLine = ((data.details || {}).parents || "").trim();
       if (parentsLine) {
         ctx.fillStyle = themeColors.sub;
-        ctx.font = `500 ${Math.round(27 * u)}px ${fontFamily}`;
+        ctx.font = `500 ${Math.round(27 * u)}px ${SMALL_FONT_STACK}`;
         cy += Math.round(32 * u);
         ctx.fillText(parentsLine, centerX, cy);
         cy += Math.round(12 * u);
@@ -4444,7 +4713,7 @@
       const msgText = (data.message || "").trim();
       if (msgText) {
         ctx.fillStyle = themeColors.sub;
-        ctx.font = `400 ${Math.round(26 * u)}px ${fontFamily}`;
+        ctx.font = `400 ${Math.round(26 * u)}px ${SMALL_FONT_STACK}`;
         wrapCanvasText(ctx, msgText, contentW - Math.round(40 * u))
           .slice(0, 2)
           .forEach((line) => {
@@ -4508,7 +4777,7 @@
           drawRoundedImageCover(ctx, loaded12[i], x, y, cellW, photoH, Math.round(16 * u), transforms12[i]);
         }
         ctx.fillStyle = themeColors.sub;
-        ctx.font = `600 ${Math.round(22 * u)}px ${fontFamily}`;
+        ctx.font = `600 ${Math.round(22 * u)}px ${SMALL_FONT_STACK}`;
         ctx.fillText(MONTH_LABELS_12[i], x + cellW / 2, y + photoH + Math.round(24 * u));
       }
 
@@ -4519,7 +4788,7 @@
       const parentsLine = ((data.details || {}).parents || "").trim();
       if (parentsLine) {
         ctx.fillStyle = themeColors.sub;
-        ctx.font = `500 ${Math.round(24 * u)}px ${fontFamily}`;
+        ctx.font = `500 ${Math.round(24 * u)}px ${SMALL_FONT_STACK}`;
         ctx.fillText(parentsLine, centerX, gridBottom + Math.round(112 * u));
       }
 
@@ -4551,7 +4820,7 @@
 
         ctx.textAlign = "center";
         ctx.fillStyle = themeColors.accent;
-        ctx.font = `700 ${Math.round(27 * u)}px ${fontFamily}`;
+        ctx.font = `700 ${Math.round(27 * u)}px ${fontRoleStack(tpl, "info")}`;
         ctx.fillText(`${BANGLA_MONTHS[parts.month]} ${toBanglaNumber(parts.year)}`, x + w / 2, y + Math.round(30 * u));
 
         ctx.fillStyle = themeColors.sub;
@@ -4654,12 +4923,12 @@
       ty += Math.round(52 * u);
 
       ctx.fillStyle = themeColors.accent;
-      ctx.font = `600 ${Math.round(29 * u)}px ${fontFamily}`;
+      ctx.font = `600 ${Math.round(29 * u)}px ${SMALL_FONT_STACK}`;
       ctx.fillText((data.date || "").trim() || "তারিখ", capCx, ty);
       ty += Math.round(50 * u);
 
       ctx.fillStyle = themeColors.sub;
-      ctx.font = `400 ${Math.round(26 * u)}px ${fontFamily}`;
+      ctx.font = `400 ${Math.round(26 * u)}px ${SMALL_FONT_STACK}`;
       wrapCanvasText(ctx, (data.message || "").trim() || "বার্তা", capW - Math.round(16 * u))
         .slice(0, 4)
         .forEach((line) => {
@@ -4749,19 +5018,19 @@
     cursorY += nameToDate;
 
     ctx.fillStyle = themeColors.accent;
-    ctx.font = `600 ${Math.round(30 * u)}px ${fontFamily}`;
+    ctx.font = `600 ${Math.round(30 * u)}px ${SMALL_FONT_STACK}`;
     ctx.fillText((data.date || "").trim() || "তারিখ", width / 2, cursorY);
     cursorY += dateToMsg;
 
     ctx.fillStyle = themeColors.sub;
-    ctx.font = `400 ${Math.round(30 * u)}px ${fontFamily}`;
+    ctx.font = `400 ${Math.round(30 * u)}px ${SMALL_FONT_STACK}`;
     msgLines.forEach((line) => {
       ctx.fillText(line, width / 2, cursorY);
       cursorY += msgLineH;
     });
 
     ctx.fillStyle = "#94a3b8";
-    ctx.font = `500 ${Math.round(18 * u)}px ${fontFamily}`;
+    ctx.font = `500 ${Math.round(18 * u)}px ${SMALL_FONT_STACK}`;
     ctx.fillText(
       `স্মৃতিঘর • ডেমো প্রিন্ট প্রিভিউ • ${sizeObj.code} (${PRINT_DPI} DPI) • মূল্য ৳৩০০`,
       width / 2,
@@ -5445,7 +5714,10 @@
       renderBatchControls();
     });
 
-    resetSamplePhotosBtn.addEventListener("click", () => {
+    // The reset-to-sample button lived in the removed step-1 photo card;
+    // the listener stays guarded in case the button is absent.
+    if (resetSamplePhotosBtn) {
+      resetSamplePhotosBtn.addEventListener("click", () => {
       const tpl = getTemplateById(state.activeTemplateId);
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!tpl || !draft) return;
@@ -5459,7 +5731,8 @@
       saveStateToStorage();
       renderPhotoSlotControls();
       renderLivePreview();
-    });
+      });
+    }
 
     whatsappShareBtn.addEventListener("click", () => {
       const tpl = getTemplateById(state.activeTemplateId);

@@ -1155,15 +1155,37 @@ body.mode-arrange .template-thumb {
   text-align: center;
 }
 
-/* Small print across the site uses Hind Siliguri */
+/* Small Bangla text across the site uses Noto Sans Bengali (captions,
+   dates, small labels/notes, small values); headings and larger text
+   keep Hind Siliguri. Latin small text keeps its own stacks (Poppins —
+   see .details-icon-value / .month-label, whose Bengali fallback is
+   Noto Sans Bengali first). */
 .control-hint,
 .checkout-disclaimer,
 .drag-hint,
 .selection-bar-sub,
 .download-count-line,
 .batch-edited-note,
-.template-card-desc {
-  font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+.template-card-desc,
+.slot-label,
+.slot-status,
+.slot-badge,
+.artwork-date,
+.artwork-message,
+.birth-parents,
+.bday-cal-title,
+.bday-cal-wd,
+.bday-cal-day,
+.art-cal-empty {
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+}
+
+/* Artwork-template band small text: Latin stays Poppins, Bengali glyphs
+   fall through to Noto Sans Bengali (same order as the info role stack). */
+.has-artwork .art-parents,
+.has-artwork .art-message,
+.has-artwork .art-nameline {
+  font-family: "Poppins", "Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
 }
 
 .checkout-disclaimer {
@@ -2297,7 +2319,7 @@ body.mode-arrange .section-price-note {
 }
 
 .details-icon-value {
-  font-family: "Poppins", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-family: "Poppins", "Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.3;
@@ -2438,7 +2460,7 @@ body.mode-arrange .section-price-note {
 }
 
 .month-label {
-  font-family: "Poppins", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-family: "Poppins", "Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
   text-align: center;
   font-size: 0.7rem;
   font-weight: 600;
@@ -2599,6 +2621,172 @@ body.mode-arrange .section-price-note {
 .is-thumb .bday-cal-day .cal-heart {
   font-size: 0.34rem;
   top: -4px;
+}
+
+/* --- Artwork-layer designs (birth-info / birthday-calendar) ----------
+   The sheet is a stage: the artwork image cover-fits the whole sheet and
+   the photo slots + text band sit over it at cover-mapped positions.
+   Font sizes use cqw (1% of the sheet's own width) so the composition
+   scales exactly like the canvas export at any size; rem fallbacks come
+   first for engines without container units. */
+.artwork-sheet.has-artwork {
+  display: block;
+  position: relative;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  background: #fdfcf9;
+}
+
+.artwork-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.artwork-sheet.has-artwork .photo-slot-box {
+  aspect-ratio: auto;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.art-photo-circle {
+  border-radius: 50%;
+}
+
+.art-band {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  z-index: 1;
+}
+
+.art-headline {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+}
+
+.art-name {
+  margin: 0;
+  margin-top: 1cqw;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.has-artwork .art-parents {
+  margin: 0;
+  margin-top: 1.5cqw;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.has-artwork .art-message {
+  margin: 0;
+  margin-top: 0.7cqw;
+  line-height: 1.45;
+}
+
+.has-artwork .details-icon-row {
+  margin-top: 1.3cqw;
+}
+
+.has-artwork .details-icon svg {
+  width: 20px;
+  height: 20px;
+  width: 2.8cqw;
+  height: 2.8cqw;
+}
+
+.has-artwork .details-icon-value {
+  font-size: 0.7rem;
+  font-size: 1.95cqw;
+}
+
+.art-bday-script {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.art-cal.bday-calendar {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  margin-top: 1.5cqw;
+}
+
+.art-cal .bday-cal-title {
+  font-size: 0.86rem;
+  font-size: 2.7cqw;
+  margin-bottom: 0.8cqw;
+  color: #2b6c76;
+}
+
+.art-cal .bday-cal-grid {
+  gap: 0.45cqw;
+}
+
+.art-cal .bday-cal-wd {
+  font-size: 0.5rem;
+  font-size: 1.55cqw;
+  color: #96786e;
+}
+
+.art-cal .bday-cal-day {
+  font-size: 0.62rem;
+  font-size: 1.9cqw;
+  padding: 0.3cqw 0;
+  color: #545c6c;
+  z-index: 0;
+}
+
+.art-cal .bday-cal-day.is-marked {
+  font-weight: 700;
+  color: #961e32;
+  box-shadow: none;
+  background: transparent;
+}
+
+.art-cal .bday-cal-day .cal-heart {
+  inset: 0;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-size: 3.4cqw;
+  color: #f6a5b2;
+  z-index: -1;
+}
+
+.art-nameline {
+  margin: 0;
+  margin-top: 1.1cqw;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.art-cal-empty {
+  margin-top: 2cqw;
+  line-height: 1.4;
+}
+
+@media print {
+  .print-only-area .artwork-sheet.has-artwork {
+    padding: 0;
+    gap: 0;
+  }
 }
 
 /* Editor: details (তথ্য সারি) generated fields */
