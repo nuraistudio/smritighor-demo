@@ -59,16 +59,6 @@ textarea {
   padding: 0 16px;
 }
 
-/* Top Demo Bar */
-.demo-banner {
-  background: #0f172a;
-  color: #f8fafc;
-  font-size: 0.78rem;
-  text-align: center;
-  padding: 7px 12px;
-  letter-spacing: 0.01em;
-}
-
 /* Header */
 .site-header {
   position: sticky;
@@ -1335,7 +1325,6 @@ body.mode-arrange .template-thumb {
     background: #ffffff;
   }
 
-  .demo-banner,
   .site-header,
   main,
   .selection-bar,
@@ -1697,7 +1686,6 @@ body.mode-view {
   padding-bottom: 0 !important;
 }
 
-body.mode-view .demo-banner,
 body.mode-view .template-select-btn,
 body.mode-view .multiselect-hint,
 body.mode-view #selectionBar,
