@@ -26,53 +26,41 @@
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#home" class="brand" id="brandLink" aria-label="স্মৃতিঘর হোম">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="3" />
-            <rect x="6.5" y="6.5" width="5" height="5" rx="1" />
-            <rect x="12.5" y="6.5" width="5" height="5" rx="1" />
-            <rect x="6.5" y="12.5" width="5" height="5" rx="1" />
-            <rect x="12.5" y="12.5" width="5" height="5" rx="1" />
-          </svg>
-        </span>
-        <span class="brand-text">
-          <span class="brand-name">স্মৃতিঘর</span>
-          <span class="brand-sub">প্রিন্ট-রেডি ছবির ফ্রেম ও কার্ড স্টুডিও</span>
-        </span>
-      </a>
+      <div class="header-left">
+        <a href="#home" class="brand" id="brandLink" aria-label="স্মৃতিঘর হোম">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <rect x="6.5" y="6.5" width="5" height="5" rx="1" />
+              <rect x="12.5" y="6.5" width="5" height="5" rx="1" />
+              <rect x="6.5" y="12.5" width="5" height="5" rx="1" />
+              <rect x="12.5" y="12.5" width="5" height="5" rx="1" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">স্মৃতিঘর</span>
+            <span class="brand-sub">প্রিন্ট-রেডি ছবির ফ্রেম ও কার্ড স্টুডিও</span>
+          </span>
+        </a>
+
+        <!-- Small iPhone-style View/Edit Toggle (no text labels) -->
+        <button
+          type="button"
+          class="ios-toggle-switch"
+          id="viewModeSwitch"
+          role="switch"
+          aria-checked="false"
+          aria-label="দেখা বা সাজানো মোড পরিবর্তন করুন"
+          title="দেখা / সাজানো"
+        >
+          <span class="ios-toggle-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
 
       <nav class="header-nav" aria-label="প্রধান নেভিগেশন">
         <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ছবির ফ্রেম</a>
-        <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">শুভেচ্ছা ও আমন্ত্রণ</a>
+        <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">শুভেচ্ছা</a>
       </nav>
-
-      <div class="header-right">
-        <!-- View-Mode Switch: দেখা / সাজানো -->
-        <div class="view-mode-wrap">
-          <div class="view-mode-switch" id="viewModeSwitch" role="group" aria-label="সাইট মোড">
-            <button type="button" class="mode-switch-btn active" data-mode="view" aria-pressed="true">
-              দেখা
-            </button>
-            <button type="button" class="mode-switch-btn" data-mode="arrange" aria-pressed="false">
-              সাজানো
-            </button>
-          </div>
-        </div>
-
-        <a
-          href="https://wa.me/8801XXXXXXXXX"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="header-whatsapp-btn"
-          aria-label="হোয়াটসঅ্যাপে যোগাযোগ করুন"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.01c-.24.68-1.41 1.31-1.95 1.39-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.04.9 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.07.13.07.73-.17 1.41z" />
-          </svg>
-          <span>যোগাযোগ</span>
-        </a>
-      </div>
     </div>
   </header>
 
@@ -97,7 +85,7 @@
               <h1 class="landing-title">স্মৃতিঘর</h1>
             </div>
             <p class="landing-tagline">
-              প্রিয় মুহূর্তগুলো সাজান প্রিন্ট-রেডি ছবির ফ্রেম ও ডিজিটাল আমন্ত্রণপত্রে।
+              প্রিয় মুহূর্তগুলো সাজান প্রিন্ট-রেডি ছবির ফ্রেম ও ডিজিটাল আমন্ত্রণপত্রে।
             </p>
 
             <!-- Two Big Clean Category Cards Side by Side -->
@@ -169,14 +157,14 @@
         <div class="section-head">
           <div>
             <h2>ছবির ফ্রেম</h2>
-            <p>পছন্দের প্রিন্ট সাইজ বেছে নিয়ে নিজের ছবি দিয়ে ফ্রেম সাজান।</p>
+            <p>পছন্দের ডিজাইন ও প্রিন্ট সাইজ বেছে নিয়ে ছবি দিয়ে ফ্রেম সাজান।</p>
           </div>
           <span class="section-price-note">প্রতিটি ডেমো মূল্য: <strong>৳৩০০</strong></span>
         </div>
 
-        <!-- Full-Width Bar: LEFT = single-row segmented size toggle, RIGHT = bare Vertical/Landscape icons -->
+        <!-- Sticky Full-Width Bar: LEFT = single-row borderless size options, RIGHT = bare Vertical/Landscape icons -->
         <div class="active-size-header frame-size-bar" id="activeSizeHeader">
-          <div class="category-tabs wish-media-tabs frame-size-tabs" id="frameSizePicker" role="tablist" aria-label="ছবির ফ্রেমের প্রিন্ট সাইজ বাছাই করুন"></div>
+          <div class="frame-size-tabs" id="frameSizePicker" role="tablist" aria-label="ছবির ফ্রেমের প্রিন্ট সাইজ বাছাই করুন"></div>
           <div class="bare-orientation-bar" id="frameOrientationPicker" role="tablist" aria-label="ছবির ফ্রেমের দিক বাছাই করুন"></div>
         </div>
 
@@ -188,7 +176,7 @@
         <div class="section-head">
           <div>
             <h2>শুভেচ্ছা ও আমন্ত্রণ</h2>
-            <p>পছন্দের ডিজাইন ও দিক বেছে নিয়ে নিজের ছবি, ভিডিও ও বার্তা দিয়ে কার্ড সাজান।</p>
+            <p>পছন্দের ডিজাইনে ছবি, ভিডিও ও বার্তা দিয়ে কার্ড সাজান।</p>
           </div>
           <span class="section-price-note">প্রতিটি ডেমো মূল্য: <strong>৳৩০০</strong></span>
         </div>
@@ -251,7 +239,7 @@
               </div>
               <div class="field">
                 <label for="affStudio">স্টুডিওর নাম</label>
-                <input type="text" id="affStudio" maxlength="80" placeholder="যেমন: আলোছায়া ডিজিটাল স্টুডিও" required />
+                <input type="text" id="affStudio" maxlength="80" placeholder="যেমন: আলোছায়া ডিজিটাল স্টুডিও" required />
               </div>
               <div class="field">
                 <label for="affPhone">মোবাইল নম্বর</label>
@@ -306,7 +294,7 @@
             <!-- Locked Headline & Orientation Notice (Wish/Invitation only) -->
             <div class="locked-headline-box hidden" id="lockedHeadlineBox">
               <div class="locked-headline-label">
-                <span id="lockedHeadlineMeta">🔒 নির্ধারিত শিরোনাম (অপরিবর্তনীয়)</span>
+                <span id="lockedHeadlineMeta">🔒 নির্ধারিত শিরোনাম (অপরিবর্তনীয়)</span>
               </div>
               <strong class="locked-headline-value" id="lockedHeadlineValue">শুভ জন্মদিন</strong>
             </div>
@@ -316,11 +304,11 @@
               <div class="control-head">
                 <h3 id="mediaControlHeading">১. ছবি যোগ করুন</h3>
                 <button type="button" id="resetSamplePhotosBtn" class="btn-link-subtle">
-                  স্যাম্পল মিডিয়া ফিরিয়ে আনুন
+                  স্যাম্পল মিডিয়া ফিরিয়ে আনুন
                 </button>
               </div>
               <p class="control-hint" id="mediaControlHint">
-                আপনার ডিভাইস থেকে ছবি আপলোড করুন এবং প্রয়োজনে জুম বা ড্র্যাগ করে ঠিক করুন।
+                আপনার ডিভাইস থেকে ছবি আপলোড করুন এবং প্রয়োজনে জুম বা ড্র্যাগ করে ঠিক করুন।
               </p>
               <div id="photoSlotsContainer" class="photo-slots-list"></div>
             </div>
@@ -340,7 +328,7 @@
 
               <!-- Wish/Invitation only fields: Event Countdown target, Venue, Map Link -->
               <div class="field hidden" id="eventDateField">
-                <label for="inputEventDateTime">ইভেন্টের তারিখ ও সময় (কাউন্টডাউনের জন্য)</label>
+                <label for="inputEventDateTime">ইভেন্টের তারিখ ও সময় (কাউন্টডাউনের জন্য)</label>
                 <input type="datetime-local" id="inputEventDateTime" />
               </div>
 
@@ -360,7 +348,7 @@
                   id="inputMessage"
                   rows="3"
                   maxlength="200"
-                  placeholder="আপনার প্রিয় স্মৃতি বা শুভেচ্ছা বার্তা লিখুন..."
+                  placeholder="আপনার প্রিয় স্মৃতি বা শুভেচ্ছা বার্তা লিখুন..."
                 ></textarea>
               </div>
 
@@ -388,7 +376,7 @@
               <h3 id="fontControlHeading">৪. বাংলা ফন্ট</h3>
               <div class="font-options-list" id="fontOptions" role="radiogroup" aria-label="বাংলা ফন্ট">
                 <button type="button" class="font-btn active" data-font="hind" aria-checked="true">
-                  হিন্দ শিলিগুড়ি (আধুনিক)
+                  হিন্দ শিলিগুড়ি (আধুনিক)
                 </button>
                 <button type="button" class="font-btn" data-font="noto-sans" aria-checked="false">
                   নোটো স্যান্স (পরিচ্ছন্ন)
@@ -407,7 +395,7 @@
                   <span class="swatch-dot swatch-classic"></span> সাদা ক্লাসিক
                 </button>
                 <button type="button" class="swatch-btn" data-theme="warm" aria-checked="false">
-                  <span class="swatch-dot swatch-warm"></span> ক্রিম ওয়ার্ম
+                  <span class="swatch-dot swatch-warm"></span> ক্রিম ওয়ার্ম
                 </button>
                 <button type="button" class="swatch-btn" data-theme="pastel" aria-checked="false">
                   <span class="swatch-dot swatch-pastel"></span> সফট প্যাস্টেল
@@ -422,7 +410,7 @@
                   <span class="swatch-dot swatch-gold"></span> গোল্ডেন আইভরি
                 </button>
                 <button type="button" class="swatch-btn" data-theme="navy" aria-checked="false">
-                  <span class="swatch-dot swatch-navy"></span> রয়্যাল নেভি
+                  <span class="swatch-dot swatch-navy"></span> রয়্যাল নেভি
                 </button>
               </div>
             </div>
@@ -467,7 +455,7 @@
               </div>
 
               <p class="drag-hint hidden" id="frameDragHint">
-                টিপস: প্রিভিউর ভেতরে যেকোনো ছবিতে মাউস বা আঙুল দিয়ে ড্র্যাগ করে মুখ/বিষয়বস্তু ঠিক জায়গায় আনুন।
+                টিপস: প্রিভিউর ভেতরে যেকোনো ছবিতে মাউস বা আঙুল দিয়ে ড্র্যাগ করে মুখ/বিষয়বস্তু ঠিক জায়গায় আনুন।
               </p>
             </div>
 
@@ -475,7 +463,7 @@
             <div class="invite-extras-card hidden" id="inviteExtrasCard">
               <div class="invite-share-row">
                 <button type="button" id="whatsappShareBtn" class="btn-whatsapp">
-                  <span>WhatsApp-এ শেয়ার করুন (Demo)</span>
+                  <span>WhatsApp-এ শেয়ার করুন (Demo)</span>
                 </button>
                 <span id="whatsappShareStatus" class="share-status hidden" role="status"></span>
               </div>
@@ -527,7 +515,7 @@
       <span class="modal-badge">ডেমো ডাউনলোড</span>
       <h3 id="modalTitle">আপনার প্রিন্ট-রেডি ডিজাইন প্রস্তুত</h3>
       <p class="modal-desc" id="modalDesc">
-        এটি একটি প্রথম খসড়া ডেমো। বাস্তব প্রোডাক্টে এখানে পেমেন্ট যাচাইয়ের পর হাই-রেজোলিউশন ফাইল আনলক হবে।
+        এটি একটি প্রথম খসড়া ডেমো। বাস্তব প্রোডাক্টে এখানে পেমেন্ট যাচাইয়ের পর হাই-রেজোলিউশন ফাইল আনলক হবে।
       </p>
 
       <div class="modal-summary">
