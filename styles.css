@@ -1209,7 +1209,7 @@ body.mode-arrange .template-thumb {
   background: var(--surface);
 }
 
-/* "ছবি দেখুন" — blinking eye toggle for the design-only view */
+/* "ছবি দেখুন" — blinking eye button; opens the design popup */
 .live-indicator {
   display: inline-flex;
   align-items: center;
@@ -1232,10 +1232,6 @@ body.mode-arrange .template-thumb {
   background: var(--surface-soft);
 }
 
-.live-indicator.is-active {
-  color: var(--primary);
-}
-
 .eye-icon {
   display: inline-flex;
   align-items: center;
@@ -1255,18 +1251,73 @@ body.mode-arrange .template-thumb {
   }
 }
 
-/* Design-only view: hide every editor control, show just the artwork */
-.editor-layout.design-only {
-  grid-template-columns: 1fr !important;
+/* "ছবি দেখুন" popup — the full design, large and centred, in the site's
+   modal card style. app.js clones the live preview sheet into the stage
+   and scales the clone to fit; the wrap reserves the scaled size. */
+.design-view-card {
+  max-width: 920px;
 }
 
-.editor-layout.design-only .editor-controls-card,
-.editor-layout.design-only .invite-extras-card {
-  display: none !important;
+.design-view-stage {
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+  max-height: 76vh;
+  padding: 8px 2px 4px;
 }
 
-.editor-layout.design-only .preview-stage {
-  padding: 30px 18px;
+.design-view-scale {
+  position: relative;
+  flex: none;
+}
+
+.design-view-scale > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+/* Admin design-upload panel (frame editor, সাজানো mode only) */
+.design-pdf-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.design-captured-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.design-captured-list li {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.design-captured-text {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.design-captured-meta {
+  display: block;
+  margin-top: 2px;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.74rem;
+  color: var(--text-muted);
 }
 
 .preview-size-tag {

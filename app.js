@@ -2169,7 +2169,18 @@
   const paymentConfirmedMsg = document.getElementById("paymentConfirmedMsg");
 
   const designViewToggle = document.getElementById("designViewToggle");
-  const editorLayout = document.querySelector(".editor-layout");
+  const designViewModal = document.getElementById("designViewModal");
+  const designViewStage = document.getElementById("designViewStage");
+  const closeDesignViewBtn = document.getElementById("closeDesignViewBtn");
+
+  const designUploadGroup = document.getElementById("designUploadGroup");
+  const designPdfInput = document.getElementById("designPdfInput");
+  const designFontInput = document.getElementById("designFontInput");
+  const designCaptureWrap = document.getElementById("designCaptureWrap");
+  const designPdfCanvas = document.getElementById("designPdfCanvas");
+  const designCapturedList = document.getElementById("designCapturedList");
+  const designCaptureNote = document.getElementById("designCaptureNote");
+  const designUploadStatus = document.getElementById("designUploadStatus");
 
   const photoEditModal = document.getElementById("photoEditModal");
   const photoEditBox = document.getElementById("photoEditBox");
@@ -3261,6 +3272,7 @@
 
     syncSelectionUI();
     syncFontRoleControls();
+    syncDesignUploadPanel();
     if (state.activeTemplateId && !editorView.classList.contains("hidden")) {
       updateCheckoutBox();
       renderLivePreview();
@@ -3790,6 +3802,7 @@
     renderPresetMessageChips(tpl, draft);
     updateFontButtons();
     syncFontRoleControls();
+    syncDesignUploadPanel();
     updateSwatchButtons();
     renderPhotoSlotControls();
     renderLivePreview();
@@ -3940,6 +3953,416 @@
       }
       select.value = resolveFontRoleName(tpl, role);
     });
+  }
+
+  // =========================================================================
+  // "ছবি দেখুন" popup + admin design upload (PDF / font capture)
+  // =========================================================================
+  // The eye button opens a modal popup holding a scaled clone of the live
+  // preview sheet (the user's current photos/text included); closing the
+  // popup returns to the editor exactly as it was. The design-upload card
+  // exists only in the frame editor in সাজানো (arrange) mode; chosen files
+  // are captured with pdf.js and stored in IndexedDB in this browser only.
+  // Everything here is defensive: a failure in this panel must never break
+  // the editor.
+  function openDesignView() {
+    if (!designViewModal || !designViewStage || !previewStage) return;
+    const sheet =
+      previewStage.querySelector(".artwork-sheet") || previewStage.firstElementChild;
+    designViewStage.innerHTML = "";
+    if (sheet) {
+      const clone = sheet.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+      const natW = sheet.offsetWidth || 410;
+      const natH = sheet.offsetHeight || Math.round(natW * 1.25);
+      clone.style.width = `${natW}px`;
+      clone.style.maxWidth = "none";
+      clone.style.margin = "0";
+      const wrap = document.createElement("div");
+      wrap.className = "design-view-scale";
+      wrap.appendChild(clone);
+      designViewStage.appendChild(wrap);
+      const availW =
+        designViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 72, 860));
+      const availH = Math.round(window.innerHeight * 0.7) || 480;
+      const scale = Math.max(0.2, Math.min(availW / natW, availH / natH));
+      clone.style.transform = `scale(${scale})`;
+      wrap.style.width = `${Math.round(natW * scale)}px`;
+      wrap.style.height = `${Math.round(natH * scale)}px`;
+    }
+    designViewModal.classList.remove("hidden");
+  }
+
+  function closeDesignView() {
+    if (designViewModal) designViewModal.classList.add("hidden");
+  }
+
+  function syncDesignUploadPanel() {
+    if (!designUploadGroup) return;
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    const show = state.viewMode === "arrange" && Boolean(tpl && tpl.category === "frame");
+    designUploadGroup.classList.toggle("hidden", !show);
+    if (show) refreshDesignUploadStatus();
+  }
+
+  const DESIGN_UPLOAD_DB_NAME = "smritighor-design-uploads";
+  const designUploadState = {
+    templateId: null,
+    pdfFile: null,
+    fontFiles: [],
+    captured: [],
+    fontFamilies: new Map(), // normalised font key -> CSS family name
+  };
+
+  function designUploadDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      const req = indexedDB.open(DESIGN_UPLOAD_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore("uploads", { keyPath: "templateId" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function designUploadSave(record) {
+    const db = await designUploadDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("uploads", "readwrite");
+      tx.objectStore("uploads").put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function designUploadLoad(templateId) {
+    const db = await designUploadDb();
+    return new Promise((resolve, reject) => {
+      const req = db
+        .transaction("uploads", "readonly")
+        .objectStore("uploads")
+        .get(templateId);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  // "ABCDEF+GreatVibes-Regular" (PDF subset name), "Great Vibes" (family)
+  // and "GreatVibes-Regular.ttf" (file name) should all meet at one key.
+  function normalizeFontKey(name) {
+    let n = String(name || "");
+    const plus = n.lastIndexOf("+");
+    if (plus >= 0) n = n.slice(plus + 1);
+    n = n.toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]/g, "");
+    n = n.replace(
+      /(regular|normal|roman|book|medium|semibold|bold|italic|oblique|light|mt|psmt|std|pro)$/,
+      ""
+    );
+    return n;
+  }
+
+  function matchUploadedFontFamily(pdfFontName) {
+    const key = normalizeFontKey(pdfFontName);
+    if (!key) return null;
+    if (designUploadState.fontFamilies.has(key)) {
+      return designUploadState.fontFamilies.get(key);
+    }
+    for (const [k, family] of designUploadState.fontFamilies.entries()) {
+      if (k.length >= 4 && (key.includes(k) || k.includes(key))) return family;
+    }
+    return null;
+  }
+
+  function renderCapturedList() {
+    if (!designCapturedList) return;
+    designCapturedList.innerHTML = "";
+    designUploadState.captured.forEach((line) => {
+      const li = document.createElement("li");
+      const text = document.createElement("span");
+      text.className = "design-captured-text";
+      text.textContent = line.text;
+      const family = matchUploadedFontFamily(line.fontName);
+      if (family) text.style.fontFamily = `"${family}", sans-serif`;
+      const meta = document.createElement("span");
+      meta.className = "design-captured-meta";
+      const parts = [];
+      if (line.fontSize) parts.push(`আকার ~${toBanglaNumber(line.fontSize)}pt`);
+      if (line.fontName) parts.push(`ফন্ট: ${line.fontName}`);
+      parts.push(`অবস্থান: ${line.alignBn || "বাম"}`);
+      meta.textContent = parts.join(" • ");
+      li.appendChild(text);
+      li.appendChild(meta);
+      designCapturedList.appendChild(li);
+    });
+    if (designCaptureWrap) {
+      designCaptureWrap.classList.toggle(
+        "hidden",
+        !(designUploadState.pdfFile || designUploadState.captured.length)
+      );
+    }
+  }
+
+  // Groups pdf.js text items into lines and infers each line's horizontal
+  // alignment — বাম (left) / মাঝখানে (centre) / ডান (right) — from the
+  // line's span against the page width. item.width is already in page
+  // units (verified against pdf.js 3.11.174).
+  function extractCapturedLines(textContent, pageWidth) {
+    const items = ((textContent && textContent.items) || []).filter(
+      (it) => it && typeof it.str === "string" && it.str.trim()
+    );
+    const raw = items.map((it) => {
+      const tr = it.transform || [1, 0, 0, 1, 0, 0];
+      return {
+        text: it.str,
+        x: tr[4] || 0,
+        y: tr[5] || 0,
+        w: typeof it.width === "number" ? it.width : 0,
+        fontSize: Math.round(Math.hypot(tr[2] || 0, tr[3] || 0) * 10) / 10,
+        fontName: it.fontName || "",
+      };
+    });
+    raw.sort((a, b) => b.y - a.y || a.x - b.x);
+    const grouped = [];
+    raw.forEach((it) => {
+      const line = grouped.find(
+        (l) => Math.abs(l.y - it.y) <= Math.max(3, (it.fontSize || 12) * 0.45)
+      );
+      if (line) line.items.push(it);
+      else grouped.push({ y: it.y, items: [it] });
+    });
+    return grouped
+      .map((l) => {
+        const sorted = l.items.slice().sort((a, b) => a.x - b.x);
+        const text = sorted
+          .map((i) => i.text)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const x0 = Math.min(...sorted.map((i) => i.x));
+        const x1 = Math.max(...sorted.map((i) => i.x + (i.w || 0)));
+        const dom = sorted.reduce(
+          (a, b) => (b.text.length > a.text.length ? b : a),
+          sorted[0]
+        );
+        let align = "left";
+        let alignBn = "বাম";
+        if (pageWidth > 0) {
+          const leftGap = x0;
+          const rightGap = pageWidth - x1;
+          const centreOff = Math.abs((x0 + x1) / 2 - pageWidth / 2);
+          if (x1 - x0 >= pageWidth * 0.85) {
+            align = "left";
+            alignBn = "বাম";
+          } else if (
+            centreOff <= pageWidth * 0.06 &&
+            Math.abs(leftGap - rightGap) <= pageWidth * 0.12
+          ) {
+            align = "center";
+            alignBn = "মাঝখানে";
+          } else if (rightGap <= pageWidth * 0.1 && leftGap > rightGap * 2) {
+            align = "right";
+            alignBn = "ডান";
+          }
+        }
+        return {
+          text,
+          fontSize: dom.fontSize,
+          fontName: dom.fontName,
+          align,
+          alignBn,
+          x: Math.round(x0),
+          y: Math.round(l.y),
+        };
+      })
+      .filter((l) => l.text);
+  }
+
+  let pdfJsLoadPromise = null;
+  function loadPdfJs() {
+    if (typeof window !== "undefined" && window.pdfjsLib) {
+      return Promise.resolve(window.pdfjsLib);
+    }
+    if (pdfJsLoadPromise) return pdfJsLoadPromise;
+    pdfJsLoadPromise = new Promise((resolve, reject) => {
+      let settled = false;
+      const done = (fn, val) => {
+        if (!settled) {
+          settled = true;
+          fn(val);
+        }
+      };
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      script.onload = () => {
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          done(resolve, window.pdfjsLib);
+        } catch (err) {
+          done(reject, err);
+        }
+      };
+      script.onerror = () => done(reject, new Error("pdf.js failed to load"));
+      document.head.appendChild(script);
+      setTimeout(() => done(reject, new Error("pdf.js load timed out")), 15000);
+    });
+    return pdfJsLoadPromise;
+  }
+
+  async function handleDesignPdf(file) {
+    designUploadState.pdfFile = file;
+    designUploadState.captured = [];
+    let note = "";
+    try {
+      const pdfjsLib = await loadPdfJs();
+      const data = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const page = await pdf.getPage(1);
+      const baseViewport = page.getViewport({ scale: 1 });
+      if (designPdfCanvas) {
+        const viewport = page.getViewport({ scale: 660 / baseViewport.width });
+        designPdfCanvas.width = Math.round(viewport.width);
+        designPdfCanvas.height = Math.round(viewport.height);
+        const ctx = designPdfCanvas.getContext("2d");
+        if (ctx) await page.render({ canvasContext: ctx, viewport }).promise;
+      }
+      const textContent = await page.getTextContent();
+      designUploadState.captured = extractCapturedLines(textContent, baseViewport.width);
+      if (!designUploadState.captured.length) {
+        note =
+          "এই PDF-তে লাইভ টেক্সট পাওয়া যায়নি — ফাইল সেভ হয়েছে, ক্যাপচার ফাইল থেকেই করা হবে।";
+      }
+    } catch (err) {
+      pdfJsLoadPromise = null;
+      note = "PDF পড়া যায়নি — ফাইল সেভ হয়েছে, ক্যাপচার ফাইল থেকেই করা হবে।";
+    }
+    renderCapturedList();
+    if (designCaptureNote) {
+      designCaptureNote.textContent = note;
+      designCaptureNote.classList.toggle("hidden", !note);
+    }
+    await persistDesignUpload();
+  }
+
+  async function handleDesignFonts(files) {
+    designUploadState.fontFiles = Array.from(files || []);
+    designUploadState.fontFamilies = new Map();
+    for (const file of designUploadState.fontFiles) {
+      const base = file.name.replace(/\.[^.]+$/, "");
+      const family = base
+        .replace(/[-_]+/g, " ")
+        .replace(
+          /\s+(regular|normal|roman|book|medium|semibold|bold|italic|oblique|light)$/i,
+          ""
+        )
+        .trim();
+      if (!family) continue;
+      designUploadState.fontFamilies.set(normalizeFontKey(family), family);
+      designUploadState.fontFamilies.set(normalizeFontKey(base), family);
+      try {
+        if (
+          typeof FontFace !== "undefined" &&
+          document.fonts &&
+          document.fonts.add
+        ) {
+          const face = new FontFace(family, await file.arrayBuffer());
+          await face.load();
+          document.fonts.add(face);
+        }
+      } catch (err) {
+        // best effort only — the file itself is still saved below
+      }
+    }
+    renderCapturedList();
+    await persistDesignUpload();
+  }
+
+  async function persistDesignUpload() {
+    const templateId = state.activeTemplateId;
+    if (!templateId) return;
+    try {
+      const existing = (await designUploadLoad(templateId)) || {};
+      const record = {
+        templateId,
+        savedAt: Date.now(),
+        pdfName: existing.pdfName || "",
+        pdfBlob: existing.pdfBlob || null,
+        fonts: existing.fonts || [],
+        captured: existing.captured || [],
+      };
+      if (designUploadState.pdfFile) {
+        record.pdfName = designUploadState.pdfFile.name;
+        record.pdfBlob = designUploadState.pdfFile;
+      }
+      if (designUploadState.fontFiles.length) {
+        record.fonts = designUploadState.fontFiles.map((f) => ({
+          name: f.name,
+          blob: f,
+        }));
+      }
+      if (designUploadState.captured.length) {
+        record.captured = designUploadState.captured;
+      }
+      await designUploadSave(record);
+      showDesignUploadStatus(record);
+    } catch (err) {
+      if (designUploadStatus) {
+        designUploadStatus.textContent =
+          "সেভ করা যায়নি — এই ব্রাউজারে লোকাল স্টোরেজ (IndexedDB) পাওয়া যাচ্ছে না।";
+        designUploadStatus.classList.remove("hidden");
+      }
+    }
+  }
+
+  function showDesignUploadStatus(record) {
+    if (!designUploadStatus || !record) return;
+    const when = new Date(record.savedAt || Date.now());
+    const parts = ["সেভ হয়েছে"];
+    if (record.pdfName) parts.push(`PDF: ${record.pdfName}`);
+    const fontCount = (record.fonts || []).length;
+    if (fontCount) parts.push(`${toBanglaNumber(fontCount)}টি ফন্ট`);
+    parts.push(toBanglaNumber(when.toLocaleDateString("en-GB")));
+    designUploadStatus.textContent = parts.join(" • ");
+    designUploadStatus.classList.remove("hidden");
+  }
+
+  async function refreshDesignUploadStatus() {
+    const templateId = state.activeTemplateId;
+    if (!templateId) return;
+    if (designUploadState.templateId !== templateId) {
+      designUploadState.templateId = templateId;
+      designUploadState.pdfFile = null;
+      designUploadState.fontFiles = [];
+      designUploadState.captured = [];
+      designUploadState.fontFamilies = new Map();
+      if (designPdfInput) designPdfInput.value = "";
+      if (designFontInput) designFontInput.value = "";
+      if (designCaptureNote) designCaptureNote.classList.add("hidden");
+      renderCapturedList();
+    }
+    try {
+      const record = await designUploadLoad(templateId);
+      if (!record) {
+        if (designUploadStatus) designUploadStatus.classList.add("hidden");
+        return;
+      }
+      showDesignUploadStatus(record);
+      if (
+        !designUploadState.pdfFile &&
+        !designUploadState.captured.length &&
+        (record.captured || []).length
+      ) {
+        designUploadState.captured = record.captured;
+        renderCapturedList();
+      }
+    } catch (err) {
+      // storage unavailable — the panel still works for this session
+    }
   }
 
   function updateSwatchButtons() {
@@ -5771,18 +6194,45 @@
       });
     }
 
-    // "ছবি দেখুন" — design-only view toggle (eye icon in the preview header)
-    if (designViewToggle && editorLayout) {
-      designViewToggle.addEventListener("click", () => {
-        const active = editorLayout.classList.toggle("design-only");
-        designViewToggle.classList.toggle("is-active", active);
-        designViewToggle.setAttribute("aria-pressed", String(active));
+    // "ছবি দেখুন" — opens the full design in a popup (eye icon in the
+    // preview header); the old design-only layout toggle is gone.
+    if (designViewToggle) {
+      designViewToggle.addEventListener("click", openDesignView);
+    }
+    if (closeDesignViewBtn) {
+      closeDesignViewBtn.addEventListener("click", closeDesignView);
+    }
+    if (designViewModal) {
+      designViewModal.addEventListener("click", (e) => {
+        if (e.target === designViewModal) closeDesignView();
+      });
+    }
+
+    // Admin design upload (frame editor, সাজানো mode) — capture + local save
+    if (designPdfInput) {
+      designPdfInput.addEventListener("change", () => {
+        const file = designPdfInput.files && designPdfInput.files[0];
+        if (file) handleDesignPdf(file).catch(() => {});
+      });
+    }
+    if (designFontInput) {
+      designFontInput.addEventListener("change", () => {
+        if (designFontInput.files && designFontInput.files.length) {
+          handleDesignFonts(designFontInput.files).catch(() => {});
+        }
       });
     }
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !pdfModal.classList.contains("hidden")) {
         closePdfModal();
+      }
+      if (
+        e.key === "Escape" &&
+        designViewModal &&
+        !designViewModal.classList.contains("hidden")
+      ) {
+        closeDesignView();
       }
     });
 
