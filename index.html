@@ -38,7 +38,6 @@
       </a>
 
       <nav class="header-nav" aria-label="প্রধান নেভিগেশন">
-        <a href="#home" class="nav-link active" data-nav="home">হোম</a>
         <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ফটো ফ্রেম</a>
         <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">উইশ ও ইনভাইটেশন</a>
       </nav>
@@ -113,7 +112,7 @@
                 <div class="landing-cat-visual" id="landingWishVisual"></div>
                 <div class="landing-cat-body">
                   <h2>উইশ ও ইনভাইটেশন</h2>
-                  <p>জন্মদিন, বিয়ে, আকিকা, ঈদ ও সব উপলক্ষের কার্ড</p>
+                  <p>জন্মদিন, বিয়ে, আকিকা, ঈদ ও বিশেষ দিনের কার্ড</p>
                   <button type="button" class="btn btn-primary" data-go-page="wishes-invites">
                     উইশ ও ইনভাইটেশন দেখুন →
                   </button>
@@ -165,22 +164,18 @@
         <div class="section-head">
           <div>
             <h2>ফটো ফ্রেম</h2>
-            <p>প্রিন্ট সাইজ ও ক্যাটাগরি বেছে নিয়ে নিজের ছবি দিয়ে প্রিন্ট-রেডি ফ্রেম তৈরি করুন।</p>
+            <p>পছন্দের প্রিন্ট সাইজ বেছে নিয়ে নিজের ছবি দিয়ে ফ্রেম সাজান।</p>
           </div>
           <span class="section-price-note">প্রতিটি ডেমো মূল্য: <strong>৳৩০০</strong></span>
         </div>
 
-        <!-- Size & Category Filters -->
-        <div class="frame-filters-top">
-          <div class="bare-size-bar" id="frameSizePicker" role="tablist" aria-label="ফটো প্রিন্ট সাইজ বাছাই করুন"></div>
-          <div class="category-tabs frame-category-tabs" id="frameCategoryFilter" role="tablist" aria-label="ফ্রেম ক্যাটাগরি ফিল্টার"></div>
-        </div>
+        <!-- Size Chips: 3R, 4R, 5R, 6R, 8R, 10R, A4 -->
+        <div class="size-chips-bar" id="frameSizePicker" role="tablist" aria-label="ফটো প্রিন্ট সাইজ বাছাই করুন"></div>
 
-        <!-- Bar: START = size text, MIDDLE = category/occasion name, END = bare Vertical/Landscape icons -->
-        <div class="active-size-header occasion-bar" id="activeSizeHeader">
-          <span class="active-size-title bar-start" id="activeSizeTitle">8R (৮×১০ ইঞ্চি)</span>
-          <span class="active-size-title bar-middle" id="activeSizeSpec">সব</span>
-          <div class="bare-orientation-bar bar-end" id="frameOrientationPicker" role="tablist" aria-label="ফ্রেম ওরিয়েন্টেশন বাছাই করুন"></div>
+        <!-- Full-Width Bar: LEFT = selected size name, RIGHT = bare Vertical/Landscape icons -->
+        <div class="active-size-header frame-size-bar" id="activeSizeHeader">
+          <span class="active-size-title" id="activeSizeTitle">8R (৮×১০ ইঞ্চি)</span>
+          <div class="bare-orientation-bar" id="frameOrientationPicker" role="tablist" aria-label="ফ্রেম ওরিয়েন্টেশন বাছাই করুন"></div>
         </div>
 
         <div id="frameGalleryGrid" class="template-grid"></div>
@@ -191,25 +186,18 @@
         <div class="section-head">
           <div>
             <h2>উইশ ও ইনভাইটেশন</h2>
-            <p>উপলক্ষ ও ওরিয়েন্টেশন বেছে নিয়ে নিজের ছবি, ভিডিও ও বার্তা দিয়ে কার্ড সাজান।</p>
+            <p>পছন্দের ডিজাইন ও ওরিয়েন্টেশন বেছে নিয়ে নিজের ছবি, ভিডিও ও বার্তা দিয়ে কার্ড সাজান।</p>
           </div>
           <span class="section-price-note">প্রতিটি ডেমো মূল্য: <strong>৳৩০০</strong></span>
         </div>
 
-        <!-- Occasion Tabs (centered) -->
-        <div class="occasion-tabs-wrap">
-          <div class="category-tabs occasion-tabs" id="wishOccasionTabs" role="tablist" aria-label="উপলক্ষ বাছাই করুন"></div>
+        <!-- Full-Width Bar: START = ছবি / ভিডিও স্লাইডশো switch, END = bare Vertical/Landscape icons -->
+        <div class="active-size-header frame-size-bar" id="activeOrientationHeader">
+          <div class="category-tabs wish-media-tabs" id="wishMediaTabs" role="tablist" aria-label="কার্ডের ধরন বাছাই করুন"></div>
+          <div class="bare-orientation-bar" id="wishOrientationPicker" role="tablist" aria-label="ওরিয়েন্টেশন বাছাই করুন"></div>
         </div>
 
-        <!-- Bar: START = ছবি / ভিডিও স্লাইডশো switch, MIDDLE = occasion name, END = bare Vertical/Landscape icons -->
-        <div class="active-size-header occasion-bar" id="activeOrientationHeader">
-          <div class="category-tabs wish-media-tabs bar-start" id="wishMediaTabs" role="tablist" aria-label="কার্ডের ধরন বাছাই করুন"></div>
-          <span class="active-size-title bar-middle" id="activeOrientationTitle">🎂 জন্মদিন</span>
-          <div class="bare-orientation-bar bar-end" id="wishOrientationPicker" role="tablist" aria-label="ওরিয়েন্টেশন বাছাই করুন"></div>
-        </div>
-
-        <!-- Selected Occasion's Templates (all in chosen orientation) -->
-        <div id="wishTemplatesGrid" class="template-grid wish-templates-grid"></div>
+        <div id="wishTemplatesGrid" class="template-grid"></div>
       </section>
 
       <!-- Affiliate Page (Demo, linked from footer only) -->
