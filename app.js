@@ -33,82 +33,6 @@
     navy: { bg: "#0f172a", border: "#334155", accent: "#f59e0b", text: "#f8fafc", sub: "#cbd5e1" },
   };
 
-  const FRAME_CATEGORIES = [
-    { id: "all", label: "সব" },
-    { id: "baby", label: "শিশু" },
-    { id: "family", label: "পরিবার" },
-    { id: "couple", label: "দম্পতি" },
-    { id: "travel", label: "ভ্রমণ" },
-    { id: "birthday", label: "জন্মদিন" },
-    { id: "wedding", label: "বিবাহ" },
-  ];
-
-  const OCCASIONS = [
-    {
-      id: "birthday",
-      title: "জন্মদিন (Birthday)",
-      shortLabel: "জন্মদিন",
-      icon: "🎂",
-      lockedHeadline: "শুভ জন্মদিন",
-    },
-    {
-      id: "wedding",
-      title: "বিয়ে ও ওয়ালিমা (Wedding)",
-      shortLabel: "বিয়ে",
-      icon: "💍",
-      lockedHeadline: "শুভ বিবাহ আমন্ত্রণ",
-    },
-    {
-      id: "akika",
-      title: "আকিকা (Akika)",
-      shortLabel: "আকিকা",
-      icon: "🌙",
-      lockedHeadline: "আকিকা ও দোয়া মাহফিলের সাদর আমন্ত্রণ",
-    },
-    {
-      id: "anniversary",
-      title: "বিবাহবার্ষিকী (Anniversary)",
-      shortLabel: "বিবাহবার্ষিকী",
-      icon: "💐",
-      lockedHeadline: "শুভ বিবাহবার্ষিকী",
-    },
-    {
-      id: "mukhe-bhaat",
-      title: "মুখে ভাত (First Rice)",
-      shortLabel: "মুখে ভাত",
-      icon: "🍚",
-      lockedHeadline: "শুভ অন্নপ্রাশন ও মুখে ভাত আমন্ত্রণ",
-    },
-    {
-      id: "eid",
-      title: "ঈদ শুভেচ্ছা (Eid)",
-      shortLabel: "ঈদ শুভেচ্ছা",
-      icon: "✨",
-      lockedHeadline: "ঈদ মোবারক",
-    },
-    {
-      id: "shop-opening",
-      title: "দোকান উদ্বোধন (Shop Opening)",
-      shortLabel: "দোকান উদ্বোধন",
-      icon: "🏪",
-      lockedHeadline: "শুভ উদ্বোধন",
-    },
-    {
-      id: "congratulations",
-      title: "অভিনন্দন (Congratulations)",
-      shortLabel: "অভিনন্দন",
-      icon: "🎉",
-      lockedHeadline: "আন্তরিক অভিনন্দন",
-    },
-    {
-      id: "thank-you",
-      title: "ধন্যবাদ (Thank You)",
-      shortLabel: "ধন্যবাদ",
-      icon: "🙏",
-      lockedHeadline: "আন্তরিক ধন্যবাদ ও কৃতজ্ঞতা",
-    },
-  ];
-
   const FRAME_MESSAGE_PRESETS = [
     "আমাদের প্রিয় মুহূর্তের অমূল্য স্মৃতি।",
     "সময়ের ফ্রেমে বাঁধা একটি সুন্দর গল্প।",
@@ -1551,7 +1475,7 @@
       slots: 3,
       price: "৳৩০০",
       sizeTag: "ধন্যবাদ",
-      labels: { name: "প্রেরকের নাম / পরিবার", date: "তারিখ বা উপলক্ষ", message: "কৃতজ্ঞতা বার্তা" },
+      labels: { name: "প্রেরকের নাম / পরিবার", date: "তারিখ বা শিরোনাম", message: "কৃতজ্ঞতা বার্তা" },
       defaults: {
         name: "আহমেদ পরিবার",
         date: "সবার প্রতি আন্তরিক কৃতজ্ঞতা",
@@ -1591,10 +1515,8 @@
     viewMode: loadSavedViewMode(),
     activePage: persisted.activePage || "home",
     activeFrameSize: persisted.activeFrameSize || "8R",
-    activeFrameCategory: persisted.activeFrameCategory || "all",
     activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
-    activeWishOccasion: persisted.activeWishOccasion || "birthday",
     activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
     selectedIds: Array.isArray(persisted.selectedIds) ? persisted.selectedIds : [],
     editorQueueIds: [],
@@ -1635,10 +1557,8 @@
         JSON.stringify({
           activePage: state.activePage,
           activeFrameSize: state.activeFrameSize,
-          activeFrameCategory: state.activeFrameCategory,
           activeFrameOrientation: state.activeFrameOrientation,
           activeWishOrientation: state.activeWishOrientation,
-          activeWishOccasion: state.activeWishOccasion,
           activeWishMediaType: state.activeWishMediaType,
           selectedIds: state.selectedIds,
           drafts: serializableDrafts,
@@ -1774,15 +1694,11 @@
   const goPageButtons = document.querySelectorAll("[data-go-page]");
 
   const frameSizePicker = document.getElementById("frameSizePicker");
-  const frameCategoryFilter = document.getElementById("frameCategoryFilter");
   const frameOrientationPicker = document.getElementById("frameOrientationPicker");
   const activeSizeTitle = document.getElementById("activeSizeTitle");
-  const activeSizeSpec = document.getElementById("activeSizeSpec");
   const frameGalleryGrid = document.getElementById("frameGalleryGrid");
   const wishOrientationPicker = document.getElementById("wishOrientationPicker");
-  const wishOccasionTabs = document.getElementById("wishOccasionTabs");
   const wishMediaTabs = document.getElementById("wishMediaTabs");
-  const activeOrientationTitle = document.getElementById("activeOrientationTitle");
   const wishTemplatesGrid = document.getElementById("wishTemplatesGrid");
 
   const selectionBar = document.getElementById("selectionBar");
@@ -2562,15 +2478,9 @@
 
     const activeSize = getPrintSizeById(state.activeFrameSize);
     state.activeFrameSize = activeSize.id;
-    const activeCatObj =
-      FRAME_CATEGORIES.find((c) => c.id === state.activeFrameCategory) || FRAME_CATEGORIES[0];
-    state.activeFrameCategory = activeCatObj.id;
 
     if (activeSizeTitle) {
       activeSizeTitle.textContent = activeSize.label;
-    }
-    if (activeSizeSpec) {
-      activeSizeSpec.textContent = activeCatObj.label;
     }
 
     PRINT_SIZES.forEach((size) => {
@@ -2579,7 +2489,7 @@
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "bare-size-btn" + (isActive ? " active" : "");
+      btn.className = "size-chip-btn" + (isActive ? " active" : "");
       btn.setAttribute("role", "tab");
       btn.setAttribute("aria-selected", String(isActive));
       btn.setAttribute("aria-label", `${size.label} (${toBanglaNumber(count)}টি ডিজাইন)`);
@@ -2598,45 +2508,8 @@
     });
   }
 
-  function renderFrameCategoryFilter() {
-    if (!frameCategoryFilter) return;
-    frameCategoryFilter.innerHTML = "";
-
-    const activeCatObj =
-      FRAME_CATEGORIES.find((c) => c.id === state.activeFrameCategory) || FRAME_CATEGORIES[0];
-    state.activeFrameCategory = activeCatObj.id;
-
-    FRAME_CATEGORIES.forEach((cat) => {
-      const countInSize = TEMPLATES.filter(
-        (t) =>
-          t.category === "frame" &&
-          t.sizeId === state.activeFrameSize &&
-          (cat.id === "all" || t.frameCategory === cat.id)
-      ).length;
-      const active = cat.id === state.activeFrameCategory;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab-btn" + (active ? " active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(active));
-      btn.textContent = `${cat.label} (${toBanglaNumber(countInSize)})`;
-
-      btn.addEventListener("click", () => {
-        if (state.activeFrameCategory === cat.id) return;
-        state.activeFrameCategory = cat.id;
-        saveStateToStorage();
-        renderFrameGallery();
-        syncViewModeUI();
-      });
-
-      frameCategoryFilter.appendChild(btn);
-    });
-  }
-
   function renderFrameGallery() {
     renderFrameSizePicker();
-    renderFrameCategoryFilter();
     renderBareOrientationPicker(frameOrientationPicker, state.activeFrameOrientation, (nextOrient) => {
       if (state.activeFrameOrientation === nextOrient) return;
       state.activeFrameOrientation = nextOrient;
@@ -2646,66 +2519,13 @@
     });
     frameGalleryGrid.innerHTML = "";
 
-    const filtered = TEMPLATES.filter(
-      (tpl) =>
-        tpl.category === "frame" &&
-        tpl.sizeId === state.activeFrameSize &&
-        (state.activeFrameCategory === "all" || tpl.frameCategory === state.activeFrameCategory)
-    );
-
-    if (filtered.length === 0) {
-      const activeCatObj =
-        FRAME_CATEGORIES.find((c) => c.id === state.activeFrameCategory) || FRAME_CATEGORIES[0];
-      const emptyBox = document.createElement("div");
-      emptyBox.className = "empty-category-state";
-
-      const msg = document.createElement("p");
-      msg.textContent = `${state.activeFrameSize} সাইজে "${activeCatObj.label}" ক্যাটাগরির কোনো ডিজাইন এখনও যোগ করা হয়নি।`;
-      emptyBox.appendChild(msg);
-
-      const actions = document.createElement("div");
-      actions.className = "empty-category-actions";
-
-      const matchingSizes = PRINT_SIZES.filter((s) =>
-        TEMPLATES.some(
-          (t) => t.category === "frame" && t.sizeId === s.id && t.frameCategory === activeCatObj.id
-        )
+    TEMPLATES.filter(
+      (tpl) => tpl.category === "frame" && tpl.sizeId === state.activeFrameSize
+    ).forEach((tpl) => {
+      frameGalleryGrid.appendChild(
+        createTemplateCard(tpl, { orientationOverride: state.activeFrameOrientation })
       );
-      matchingSizes.forEach((s) => {
-        const jumpBtn = document.createElement("button");
-        jumpBtn.type = "button";
-        jumpBtn.className = "btn btn-secondary";
-        jumpBtn.textContent = `${s.code} সাইজে দেখুন`;
-        jumpBtn.addEventListener("click", () => {
-          state.activeFrameSize = s.id;
-          saveStateToStorage();
-          renderFrameGallery();
-          syncViewModeUI();
-        });
-        actions.appendChild(jumpBtn);
-      });
-
-      const resetBtn = document.createElement("button");
-      resetBtn.type = "button";
-      resetBtn.className = "btn btn-primary";
-      resetBtn.textContent = `${state.activeFrameSize}-এর সব ডিজাইন দেখুন`;
-      resetBtn.addEventListener("click", () => {
-        state.activeFrameCategory = "all";
-        saveStateToStorage();
-        renderFrameGallery();
-        syncViewModeUI();
-      });
-      actions.appendChild(resetBtn);
-
-      emptyBox.appendChild(actions);
-      frameGalleryGrid.appendChild(emptyBox);
-    } else {
-      filtered.forEach((tpl) => {
-        frameGalleryGrid.appendChild(
-          createTemplateCard(tpl, { orientationOverride: state.activeFrameOrientation })
-        );
-      });
-    }
+    });
 
     syncSelectionUI();
   }
@@ -2792,31 +2612,8 @@
     });
   }
 
-  function renderWishOccasionTabs() {
-    if (!wishOccasionTabs) return;
-    wishOccasionTabs.innerHTML = "";
-
-    OCCASIONS.forEach((occ) => {
-      const active = occ.id === state.activeWishOccasion;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab-btn" + (active ? " active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(active));
-      btn.textContent = `${occ.icon} ${occ.shortLabel}`;
-      btn.addEventListener("click", () => {
-        if (state.activeWishOccasion === occ.id) return;
-        state.activeWishOccasion = occ.id;
-        saveStateToStorage();
-        renderWishGalleryByOccasion();
-        syncViewModeUI();
-      });
-      wishOccasionTabs.appendChild(btn);
-    });
-  }
-
   function renderWishGalleryByOccasion() {
-    renderWishOccasionTabs();
+    renderWishMediaTabs();
     renderBareOrientationPicker(wishOrientationPicker, state.activeWishOrientation, (nextOrient) => {
       if (state.activeWishOrientation === nextOrient) return;
       state.activeWishOrientation = nextOrient;
@@ -2824,18 +2621,10 @@
       renderWishGalleryByOccasion();
       syncViewModeUI();
     });
-    renderWishMediaTabs();
     if (!wishTemplatesGrid) return;
 
-    const activeOcc = OCCASIONS.find((o) => o.id === state.activeWishOccasion) || OCCASIONS[0];
-    state.activeWishOccasion = activeOcc.id;
-
-    if (activeOrientationTitle) {
-      activeOrientationTitle.textContent = `${activeOcc.icon} ${activeOcc.shortLabel}`;
-    }
-
     wishTemplatesGrid.innerHTML = "";
-    TEMPLATES.filter((tpl) => tpl.category === "wish" && tpl.occasion === activeOcc.id).forEach((tpl) => {
+    TEMPLATES.filter((tpl) => tpl.category === "wish").forEach((tpl) => {
       wishTemplatesGrid.appendChild(
         createTemplateCard(tpl, {
           orientationOverride: state.activeWishOrientation,
