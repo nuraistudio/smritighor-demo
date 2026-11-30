@@ -2195,6 +2195,22 @@ body.mode-arrange .section-price-note {
   --sheet-sub: #cbd5e1;
 }
 
+.artwork-sheet.theme-baby-blue {
+  --sheet-bg: #eef6ff;
+  --sheet-border: #bfdbfe;
+  --sheet-accent: #3b82f6;
+  --sheet-text: #1e3a5f;
+  --sheet-sub: #52677d;
+}
+
+.artwork-sheet.theme-baby-pink {
+  --sheet-bg: #fff5f8;
+  --sheet-border: #fbcfe8;
+  --sheet-accent: #db2777;
+  --sheet-text: #571233;
+  --sheet-sub: #6d5462;
+}
+
 .swatch-mint {
   background: #d1fae5;
 }
@@ -2211,6 +2227,14 @@ body.mode-arrange .section-price-note {
   background: #0f172a;
 }
 
+.swatch-baby-blue {
+  background: #bfdbfe;
+}
+
+.swatch-baby-pink {
+  background: #fbcfe8;
+}
+
 .artwork-sheet.font-hind {
   font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
 }
@@ -2223,10 +2247,397 @@ body.mode-arrange .section-price-note {
   font-family: "Noto Serif Bengali", "Hind Siliguri", serif;
 }
 
+/* =========================================================
+   NEW DESIGN FAMILIES (birth-info / first-year / birthday-calendar)
+   ========================================================= */
+.artwork-headline {
+  font-family: "Fredoka", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--sheet-accent);
+  position: relative;
+  z-index: 1;
+}
+
+.is-thumb .artwork-headline {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+/* --- তথ্য সারি (details) icon row --- */
+.details-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.details-icon-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+  max-width: 96px;
+}
+
+.details-icon {
+  display: inline-flex;
+  color: var(--sheet-accent);
+}
+
+.details-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.details-icon-value {
+  font-family: "Poppins", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sheet-text);
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.is-thumb .details-icon-row {
+  gap: 3px 6px;
+}
+
+.is-thumb .details-icon-item {
+  min-width: 24px;
+  max-width: 52px;
+}
+
+.is-thumb .details-icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.is-thumb .details-icon-value {
+  font-size: 0.44rem;
+}
+
+/* --- Family 1: birth-info --- */
+.artwork-sheet.is-birth-info {
+  position: relative;
+  align-items: center;
+  overflow: hidden;
+}
+
+.birth-decor {
+  position: absolute;
+  inset: 0;
+  color: var(--sheet-accent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.birth-decor svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.birth-photo-wrap {
+  width: 62%;
+  position: relative;
+  z-index: 1;
+}
+
+.birth-photo-circle.photo-slot-box {
+  border-radius: 50%;
+  border: 3px solid var(--sheet-border);
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  height: auto;
+}
+
+.artwork-sheet.has-print-size .birth-photo-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.artwork-sheet.has-print-size .birth-photo-circle.photo-slot-box {
+  height: 100%;
+  width: auto;
+  max-width: 78%;
+  aspect-ratio: 1 / 1;
+}
+
+.birth-name {
+  font-family: "Great Vibes", "Noto Serif Bengali", "Hind Siliguri", cursive;
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--sheet-text);
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  overflow-wrap: break-word;
+}
+
+.is-thumb .birth-name {
+  font-size: 1.3rem;
+}
+
+.birth-parents {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--sheet-sub);
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  overflow-wrap: break-word;
+}
+
+.is-thumb .birth-parents {
+  font-size: 0.54rem;
+}
+
+.artwork-sheet.is-birth-info .artwork-message,
+.artwork-sheet.is-birth-info .artwork-divider,
+.artwork-sheet.is-birth-info .details-icon-row {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Family 2: first-year grid-12 --- */
+.collage-grid-12 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  width: 100%;
+}
+
+.is-thumb .collage-grid-12 {
+  gap: 5px;
+}
+
+.month-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+}
+
+.month-cell .photo-slot-box {
+  aspect-ratio: 1 / 1;
+}
+
+.month-label {
+  font-family: "Poppins", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--sheet-sub);
+  line-height: 1.2;
+}
+
+.is-thumb .month-label {
+  font-size: 0.46rem;
+}
+
+.artwork-sheet.has-print-size .collage-grid-12 {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+.artwork-sheet.has-print-size .collage-grid-12 .month-cell .photo-slot-box {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.first-year-name {
+  text-align: center;
+}
+
+/* --- Family 3: birthday hero + calendar --- */
+.collage-hero-grid {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.collage-hero-grid .photo-slot-box {
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.collage-hero-grid .photo-slot-box.is-hero {
+  grid-row: span 2;
+}
+
+.is-thumb .collage-hero-grid {
+  gap: 6px;
+}
+
+.artwork-sheet.has-print-size .collage-hero-grid {
+  flex: 1;
+  min-height: 0;
+}
+
+.bday-script {
+  font-family: "Pacifico", "Noto Serif Bengali", "Hind Siliguri", cursive;
+  text-align: center;
+  font-size: 1.65rem;
+  line-height: 1.25;
+  color: var(--sheet-accent);
+  position: relative;
+  z-index: 1;
+}
+
+.is-thumb .bday-script {
+  font-size: 1.05rem;
+}
+
+.bday-bottom {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+}
+
+.bday-calendar {
+  border: 1px solid var(--sheet-border);
+  border-radius: 12px;
+  padding: 9px 10px 10px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.bday-calendar.is-empty {
+  font-size: 0.72rem;
+  color: var(--sheet-sub);
+  text-align: center;
+}
+
+.bday-cal-title {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--sheet-accent);
+  margin-bottom: 5px;
+}
+
+.bday-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.bday-cal-wd {
+  text-align: center;
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--sheet-sub);
+  padding: 1px 0;
+}
+
+.bday-cal-day {
+  position: relative;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--sheet-text);
+  padding: 2px 0;
+  border-radius: 50%;
+}
+
+.bday-cal-day.is-marked {
+  font-weight: 700;
+  color: var(--sheet-accent);
+  box-shadow: inset 0 0 0 1.5px var(--sheet-accent);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.bday-cal-day .cal-heart {
+  position: absolute;
+  top: -7px;
+  right: -1px;
+  font-size: 0.58rem;
+  line-height: 1;
+  color: var(--sheet-accent);
+}
+
+.is-thumb .bday-calendar {
+  padding: 5px 6px 6px;
+  border-radius: 8px;
+}
+
+.is-thumb .bday-cal-title {
+  font-size: 0.52rem;
+  margin-bottom: 2px;
+}
+
+.is-thumb .bday-cal-wd {
+  font-size: 0.36rem;
+}
+
+.is-thumb .bday-cal-day {
+  font-size: 0.44rem;
+  padding: 1px 0;
+}
+
+.is-thumb .bday-cal-day .cal-heart {
+  font-size: 0.34rem;
+  top: -4px;
+}
+
+/* Editor: details (তথ্য সারি) generated fields */
+.detail-fields-wrap {
+  margin-top: 12px;
+}
+
+.detail-fields-wrap .field {
+  margin-top: 10px;
+}
+
 .font-options-list {
   display: grid;
   grid-template-columns: 1fr;
   gap: 7px;
+}
+
+/* Admin-only per-role font replacement controls */
+.font-role-row {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.font-role-row label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.font-role-select {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
 
 .font-btn {

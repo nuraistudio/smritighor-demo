@@ -31,7 +31,175 @@
     rose: { bg: "#fff1f2", border: "#fecdd3", accent: "#be123c", text: "#4c0519", sub: "#57534e" },
     gold: { bg: "#fefce8", border: "#eab308", accent: "#a16207", text: "#422006", sub: "#57534e" },
     navy: { bg: "#0f172a", border: "#334155", accent: "#f59e0b", text: "#f8fafc", sub: "#cbd5e1" },
+    "baby-blue": { bg: "#eef6ff", border: "#bfdbfe", accent: "#3b82f6", text: "#1e3a5f", sub: "#52677d" },
+    "baby-pink": { bg: "#fff5f8", border: "#fbcfe8", accent: "#db2777", text: "#571233", sub: "#6d5462" },
   };
+
+  // Font roles for the new design families. All fonts are Google Fonts
+  // (SIL Open Font License 1.1 — free for commercial use), chosen to match
+  // the reference frames' lettering: flowing calligraphy for the big names,
+  // soft rounded caps for headlines ("OUR LIL PRINCE"), clean light text
+  // for info/icon rows, and a playful script for the birthday frame.
+  // Templates declare per-role defaults (fontRoles); in admin (সাজানো)
+  // mode the owner can replace a role font per template — the choice is
+  // saved (localStorage) as that template's default look and is used by
+  // both the on-screen artwork and the HD export. Bangla glyphs keep
+  // falling back to the Bengali fonts inside each stack.
+  const FONT_ROLE_STACKS = {
+    "Great Vibes": '"Great Vibes", "Noto Serif Bengali", "Hind Siliguri", cursive',
+    Allura: '"Allura", "Noto Serif Bengali", "Hind Siliguri", cursive',
+    "Dancing Script": '"Dancing Script", "Noto Serif Bengali", "Hind Siliguri", cursive',
+    Pacifico: '"Pacifico", "Noto Serif Bengali", "Hind Siliguri", cursive',
+    Fredoka: '"Fredoka", "Quicksand", "Hind Siliguri", sans-serif',
+    "Baloo 2": '"Baloo 2", "Quicksand", "Hind Siliguri", sans-serif',
+    Poppins: '"Poppins", "Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif',
+    Quicksand: '"Quicksand", "Hind Siliguri", "Noto Sans Bengali", sans-serif',
+    "Hind Siliguri": '"Hind Siliguri", "Noto Sans Bengali", sans-serif',
+  };
+  const FONT_ROLE_CHOICES = {
+    script: ["Great Vibes", "Allura", "Dancing Script", "Pacifico"],
+    display: ["Fredoka", "Baloo 2", "Quicksand", "Poppins"],
+    info: ["Poppins", "Quicksand", "Hind Siliguri"],
+  };
+  const DEFAULT_FONT_ROLES = { script: "Great Vibes", display: "Fredoka", info: "Poppins" };
+  const FONT_OVERRIDES_STORAGE_KEY = "smritighor_font_overrides";
+
+  function loadFontOverrides() {
+    try {
+      const raw = localStorage.getItem(FONT_OVERRIDES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  const fontOverrides = loadFontOverrides();
+
+  function saveFontOverrides() {
+    try {
+      localStorage.setItem(FONT_OVERRIDES_STORAGE_KEY, JSON.stringify(fontOverrides));
+    } catch (e) {
+      // Overrides simply will not persist in this browser.
+    }
+  }
+
+  // Resolved font family name for one role of one template:
+  // admin override → template-declared default → global default.
+  function resolveFontRoleName(template, role) {
+    const override = template ? fontOverrides[template.id] : null;
+    if (override && override[role] && FONT_ROLE_STACKS[override[role]]) return override[role];
+    const declared = template && template.fontRoles ? template.fontRoles[role] : null;
+    if (declared && FONT_ROLE_STACKS[declared]) return declared;
+    return DEFAULT_FONT_ROLES[role];
+  }
+
+  function fontRoleStack(template, role) {
+    return FONT_ROLE_STACKS[resolveFontRoleName(template, role)] || FONT_ROLE_STACKS["Hind Siliguri"];
+  }
+
+  // ---------------------------------------------------------------------
+  // Details (তথ্য সারি) system: optional extra editable fields a template
+  // can declare via `detailsFields`. Values live in data.details and render
+  // as an icon row along the bottom of the artwork. The key "date" is
+  // special: it puts the main date field into the icon row (calendar icon)
+  // and has no separate editor input. "parents" has no icon — templates
+  // render it as a text line.
+  // ---------------------------------------------------------------------
+  const DETAIL_FIELD_DEFS = {
+    birthTime: { label: "জন্ম সময়", icon: "clock", placeholder: "যেমন: রাত ৯:৩০" },
+    weight: { label: "ওজন", icon: "scale", placeholder: "যেমন: ৩.২ কেজি" },
+    height: { label: "উচ্চতা", icon: "ruler", placeholder: "যেমন: ৫০ সেমি" },
+    bloodGroup: { label: "রক্তের গ্রুপ", icon: "blood", placeholder: "যেমন: B+" },
+    hospital: { label: "হাসপাতাল", icon: "hospital", placeholder: "যেমন: ঢাকা মেডিকেল কলেজ হাসপাতাল" },
+    doctor: { label: "ডাক্তার", icon: "doctor", placeholder: "যেমন: ডা. ফারহানা আহমেদ" },
+    parents: { label: "বাবা-মায়ের নাম", icon: null, placeholder: "যেমন: বাবা মোঃ রফিকুল ইসলাম ও মা শারমিন আক্তার" },
+  };
+
+  const DETAIL_ICON_PATHS = {
+    calendar:
+      '<rect x="3" y="4.5" width="18" height="17" rx="2"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+    scale:
+      '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 10a3.5 3.5 0 0 1 7 0"/><line x1="12" y1="10" x2="13.8" y2="7.6"/>',
+    ruler:
+      '<rect x="2" y="9" width="20" height="6.5" rx="1.5"/><line x1="6.5" y1="9" x2="6.5" y2="12.5"/><line x1="11" y1="9" x2="11" y2="12.5"/><line x1="15.5" y1="9" x2="15.5" y2="12.5"/>',
+    blood: '<path d="M12 3s6.6 6.8 6.6 11a6.6 6.6 0 0 1-13.2 0C5.4 9.8 12 3 12 3z"/>',
+    hospital:
+      '<rect x="4" y="4" width="16" height="17" rx="1.5"/><path d="M12 8v6M9 11h6"/><line x1="10" y1="21" x2="10" y2="17.5"/><line x1="14" y1="21" x2="14" y2="17.5"/>',
+    doctor:
+      '<path d="M5.5 3v5a4 4 0 0 0 8 0V3"/><path d="M9.5 15.5v1a5 5 0 0 0 10 0V13"/><circle cx="19.5" cy="10" r="2.4"/><line x1="3.5" y1="3" x2="7" y2="3"/><line x1="12" y1="3" x2="15.5" y2="3"/>',
+  };
+
+  function detailIconSvg(icon, color) {
+    const inner = DETAIL_ICON_PATHS[icon];
+    if (!inner) return "";
+    const stroke = color || "currentColor";
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  }
+
+  // Ordered items for the artwork icon row: the main date first (when the
+  // template declares "date"), then the declared detail fields in def order.
+  function collectDetailItems(template, data) {
+    const declared = Array.isArray(template.detailsFields) ? template.detailsFields : [];
+    const items = [];
+    if (declared.includes("date")) {
+      const v = (data.date || "").trim();
+      if (v) items.push({ key: "date", icon: "calendar", value: v });
+    }
+    const det = data.details || {};
+    Object.keys(DETAIL_FIELD_DEFS).forEach((key) => {
+      if (key === "parents" || !declared.includes(key)) return;
+      const v = (det[key] || "").trim();
+      if (v) items.push({ key, icon: DETAIL_FIELD_DEFS[key].icon, value: v });
+    });
+    return items;
+  }
+
+  const MONTH_LABELS_12 = [
+    "১ম মাস", "২য় মাস", "৩য় মাস", "৪র্থ মাস", "৫ম মাস", "৬ষ্ঠ মাস",
+    "৭ম মাস", "৮ম মাস", "৯ম মাস", "১০ম মাস", "১১শ মাস", "১২শ মাস",
+  ];
+
+  const BANGLA_MONTHS = [
+    "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+    "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
+  ];
+  const ENGLISH_MONTHS = [
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+  ];
+  const BANGLA_WEEKDAYS_SHORT = ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"];
+
+  function banglaDigitsToEnglish(str) {
+    const bn = "০১২৩৪৫৬৭৮৯";
+    return String(str).replace(/[০-৯]/g, (d) => String(bn.indexOf(d)));
+  }
+
+  // Parse a free-text Bangla/English date ("২১ এপ্রিল ২০২৬", "21 April 2026")
+  // into { year, month (0-based), day } for the calendar templates. Returns
+  // null when the text has no recognisable month name + year.
+  function parseDateParts(text) {
+    if (!text) return null;
+    const t = banglaDigitsToEnglish(String(text)).toLowerCase();
+    let month = -1;
+    BANGLA_MONTHS.forEach((m, i) => {
+      if (month < 0 && t.includes(banglaDigitsToEnglish(m))) month = i;
+    });
+    if (month < 0) {
+      ENGLISH_MONTHS.forEach((m, i) => {
+        if (month < 0 && t.includes(m)) month = i;
+      });
+    }
+    let year = null;
+    let day = null;
+    (t.match(/\d+/g) || []).forEach((n) => {
+      const v = parseInt(n, 10);
+      if (v >= 1900 && v <= 2100) year = v;
+      else if (v >= 1 && v <= 31 && day === null) day = v;
+    });
+    if (month < 0 || !year) return null;
+    return { year, month, day };
+  }
 
   const FRAME_MESSAGE_PRESETS = [
     "আমাদের প্রিয় মুহূর্তের অমূল্য স্মৃতি।",
@@ -164,30 +332,30 @@
   }
 
   const SAMPLES = {
-    baby1: makeSampleSvg("#e0f2fe", "#dbeafe", "#0284c7", "ছবি ১ • মিষ্টি হাসি", "baby"),
-    baby2: makeSampleSvg("#fef3c7", "#fde68a", "#d97706", "ছবি ২ • প্রিয় খেলা", "star"),
-    baby3: makeSampleSvg("#fce7f3", "#fbcfe8", "#db2777", "ছবি ৩ • ছোট্ট হাত", "heart"),
-    baby4: makeSampleSvg("#dcfce7", "#bbf7d0", "#059669", "ছবি ৪ • প্রথম ধাপ", "photo"),
-    family1: makeSampleSvg("#e0e7ff", "#c7d2fe", "#4338ca", "পারিবারিক ছবি ১", "photo"),
-    family2: makeSampleSvg("#fef3c7", "#fed7aa", "#b45309", "পারিবারিক ছবি ২", "heart"),
+    baby1: makeSampleSvg("#e0f2fe", "#dbeafe", "#0284c7", "মিষ্টি হাসি", "baby"),
+    baby2: makeSampleSvg("#fef3c7", "#fde68a", "#d97706", "প্রিয় খেলা", "star"),
+    baby3: makeSampleSvg("#fce7f3", "#fbcfe8", "#db2777", "ছোট্ট হাত", "heart"),
+    baby4: makeSampleSvg("#dcfce7", "#bbf7d0", "#059669", "প্রথম ধাপ", "photo"),
+    family1: makeSampleSvg("#e0e7ff", "#c7d2fe", "#4338ca", "পারিবারিক ছবি", "photo"),
+    family2: makeSampleSvg("#fef3c7", "#fed7aa", "#b45309", "পারিবারিক মুহূর্ত", "heart"),
     polaroid1: makeSampleSvg("#f1f5f9", "#e2e8f0", "#334155", "আপনার প্রিয় ছবি", "photo"),
-    travel1: makeSampleSvg("#cffafe", "#a5f3fc", "#0e7490", "ভ্রমণ ১ • পাহাড়", "photo"),
-    travel2: makeSampleSvg("#fef9c3", "#fef08a", "#a16207", "ভ্রমণ ২ • সূর্যাস্ত", "star"),
-    travel3: makeSampleSvg("#dcfce7", "#bbf7d0", "#15803d", "ভ্রমণ ৩ • সবুজ বন", "photo"),
-    travel4: makeSampleSvg("#e0e7ff", "#c7d2fe", "#4f46e5", "ভ্রমণ ৪ • সমুদ্র", "heart"),
-    birthday1: makeSampleSvg("#fae8ff", "#f5d0fe", "#a21caf", "জন্মদিনের ছবি ১", "cake"),
-    birthday2: makeSampleSvg("#fef3c7", "#fde68a", "#d97706", "জন্মদিনের ছবি ২", "star"),
-    birthday3: makeSampleSvg("#e0f2fe", "#bae6fd", "#0284c7", "জন্মদিনের ছবি ৩", "heart"),
-    invite1: makeSampleSvg("#ecfdf5", "#d1fae5", "#047857", "আকিকা স্মৃতি ১", "star"),
-    invite2: makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "আকিকা স্মৃতি ২", "baby"),
-    invite3: makeSampleSvg("#e0e7ff", "#c7d2fe", "#4338ca", "আকিকা স্মৃতি ৩", "heart"),
-    couple1: makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "যুগল ছবি ১", "heart"),
-    couple2: makeSampleSvg("#fff1f2", "#ffe4e6", "#e11d48", "যুগল ছবি ২", "photo"),
-    couple3: makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "যুগল ছবি ৩", "star"),
-    wedding1: makeSampleSvg("#fef3c7", "#fde68a", "#92400e", "বিয়ের ছবি ১", "heart"),
-    wedding2: makeSampleSvg("#fce7f3", "#fbcfe8", "#be185d", "বিয়ের ছবি ২", "star"),
-    wedding3: makeSampleSvg("#ecfdf5", "#d1fae5", "#047857", "বিয়ের ছবি ৩", "photo"),
-    eid1: makeSampleSvg("#ecfdf5", "#d1fae5", "#047857", "ঈদের আনন্দ ১", "star"),
+    travel1: makeSampleSvg("#cffafe", "#a5f3fc", "#0e7490", "পাহাড়", "photo"),
+    travel2: makeSampleSvg("#fef9c3", "#fef08a", "#a16207", "সূর্যাস্ত", "star"),
+    travel3: makeSampleSvg("#dcfce7", "#bbf7d0", "#15803d", "সবুজ বন", "photo"),
+    travel4: makeSampleSvg("#e0e7ff", "#c7d2fe", "#4f46e5", "সমুদ্র", "heart"),
+    birthday1: makeSampleSvg("#fae8ff", "#f5d0fe", "#a21caf", "জন্মদিনের আনন্দ", "cake"),
+    birthday2: makeSampleSvg("#fef3c7", "#fde68a", "#d97706", "জন্মদিনের হাসি", "star"),
+    birthday3: makeSampleSvg("#e0f2fe", "#bae6fd", "#0284c7", "জন্মদিনের ভালোবাসা", "heart"),
+    invite1: makeSampleSvg("#ecfdf5", "#d1fae5", "#047857", "আকিকা স্মৃতি", "star"),
+    invite2: makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "আকিকার আনন্দ", "baby"),
+    invite3: makeSampleSvg("#e0e7ff", "#c7d2fe", "#4338ca", "আকিকার দোয়া", "heart"),
+    couple1: makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ভালোবাসার মুহূর্ত", "heart"),
+    couple2: makeSampleSvg("#fff1f2", "#ffe4e6", "#e11d48", "যুগল মুহূর্ত", "photo"),
+    couple3: makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "যুগল হাসি", "star"),
+    wedding1: makeSampleSvg("#fef3c7", "#fde68a", "#92400e", "বিয়ের মুহূর্ত", "heart"),
+    wedding2: makeSampleSvg("#fce7f3", "#fbcfe8", "#be185d", "বিয়ের আনন্দ", "star"),
+    wedding3: makeSampleSvg("#ecfdf5", "#d1fae5", "#047857", "বিয়ের স্মৃতি", "photo"),
+    eid1: makeSampleSvg("#ecfdf5", "#d1fae5", "#047857", "ঈদের আনন্দ", "star"),
     eid2: makeSampleSvg("#fefce8", "#fef08a", "#a16207", "ঈদের চাঁদ রাত", "star"),
     shop1: makeSampleSvg("#eff6ff", "#dbeafe", "#1d4ed8", "নতুন শোরুম", "photo"),
     shop2: makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "শুভ উদ্বোধন", "star"),
@@ -209,6 +377,11 @@
     font,
     photos,
     labels,
+    headline,
+    detailsFields,
+    detailDefaults,
+    calendarDefault,
+    fontRoles,
   }) {
     const sizeObj = getPrintSizeById(sizeId);
     return {
@@ -225,7 +398,19 @@
       price: "৳৩০০",
       sizeTag: sizeObj.label,
       labels: labels || { name: "নাম / শিরোনাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
-      defaults: { name, date, message, theme, font, photos },
+      ...(detailsFields ? { detailsFields } : {}),
+      ...(calendarDefault ? { calendarDefault } : {}),
+      ...(fontRoles ? { fontRoles } : {}),
+      defaults: {
+        name,
+        date,
+        message,
+        theme,
+        font,
+        photos,
+        ...(headline !== undefined ? { headline } : {}),
+        ...(detailDefaults ? { details: detailDefaults } : {}),
+      },
     };
   }
 
@@ -1495,6 +1680,99 @@
   ];
 
   // =========================================================================
+  // 2b. New design families (Exposure Art reference) — each design is
+  // registered for every print size, like the rest of the catalog.
+  // =========================================================================
+  const BIRTH_INFO_DETAILS = [
+    "date", "birthTime", "weight", "height", "bloodGroup", "hospital", "doctor", "parents",
+  ];
+  const BIRTH_INFO_DETAIL_DEFAULTS = {
+    birthTime: "রাত ৯:৩০",
+    weight: "৩.২ কেজি",
+    height: "৫০ সেমি",
+    bloodGroup: "B+",
+    hospital: "ঢাকা মেডিকেল কলেজ হাসপাতাল",
+    doctor: "",
+    parents: "বাবা মোঃ রফিকুল ইসলাম ও মা শারমিন আক্তার",
+  };
+  const FIRST_YEAR_PHOTOS = [
+    SAMPLES.baby1, SAMPLES.baby2, SAMPLES.baby3, SAMPLES.baby4,
+    SAMPLES.family1, SAMPLES.family2, SAMPLES.birthday1, SAMPLES.birthday2,
+    SAMPLES.couple1, SAMPLES.couple2, SAMPLES.travel1, SAMPLES.travel2,
+  ];
+
+  PRINT_SIZES.forEach((size) => {
+    const sizeKey = size.id.toLowerCase();
+
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-birth-info`,
+        frameCategory: "baby",
+        sizeId: size.id,
+        title: "জন্ম-তথ্য ফ্রেম (গোল ছবি ও তথ্য সারি)",
+        description:
+          "নবজাতকের ১টি গোল ছবি, বড় নাম আর জন্মের সব তথ্য (তারিখ, সময়, ওজন, উচ্চতা, রক্তের গ্রুপ, হাসপাতাল) আইকন সারিতে — ছেলে/মেয়ে দুই প্যাস্টেল থিমে।",
+        layout: "birth-info",
+        labels: { name: "শিশুর নাম", date: "জন্ম তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "OUR LIL PRINCE",
+        detailsFields: BIRTH_INFO_DETAILS,
+        detailDefaults: { ...BIRTH_INFO_DETAIL_DEFAULTS },
+        name: "Ariyan Rahman",
+        date: "২৩ অক্টোবর ২০২৫",
+        message: "আলহামদুলিল্লাহ — আমাদের ঘরে এলো নতুন অতিথি।",
+        theme: "baby-blue",
+        font: "hind",
+        fontRoles: { script: "Great Vibes", display: "Fredoka", info: "Poppins" },
+        photos: [SAMPLES.baby1],
+      })
+    );
+
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-first-year`,
+        frameCategory: "baby",
+        sizeId: size.id,
+        title: "প্রথম বছর — ১২ মাসের ফ্রেম",
+        description:
+          "প্রথম বছরের ১২টি ছবি মাস অনুযায়ী সাজানো (১ম মাস থেকে ১২শ মাস), নিচে নাম আর জন্মের তথ্য সারি।",
+        layout: "grid-12",
+        labels: { name: "শিশুর নাম", date: "জন্ম তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "FIRST YEAR",
+        detailsFields: BIRTH_INFO_DETAILS,
+        detailDefaults: { ...BIRTH_INFO_DETAIL_DEFAULTS },
+        name: "আরিয়ান রহমান",
+        date: "২৩ অক্টোবর ২০২৫",
+        message: "প্রথম বছরের বারোটি মিষ্টি মুহূর্ত এক ফ্রেমে।",
+        theme: "pastel",
+        font: "hind",
+        fontRoles: { display: "Fredoka", info: "Poppins" },
+        photos: [...FIRST_YEAR_PHOTOS],
+      })
+    );
+
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-birthday-calendar`,
+        frameCategory: "birthday",
+        sizeId: size.id,
+        title: "জন্মদিন ক্যালেন্ডার ফ্রেম (১ বড় + ৪ ছোট ছবি)",
+        description:
+          "১টি বড় ও ৪টি ছোট ছবির সাথে জন্মের মাসের ক্যালেন্ডার — জন্ম তারিখটি হার্ট দিয়ে চিহ্নিত; তারিখ বদলালে ক্যালেন্ডারও বদলে যায়।",
+        layout: "hero-calendar",
+        labels: { name: "যাঁর জন্মদিন", date: "জন্মদিনের তারিখ", message: "শুভেচ্ছা বার্তা" },
+        name: "সাবিহা তাসনিম",
+        date: "২১ এপ্রিল ২০২৬",
+        message: "শুভ জন্মদিন! তোমার প্রতিটি দিন ভরে উঠুক হাসি, সুস্থতা আর ভালোবাসায়।",
+        theme: "rose",
+        font: "hind",
+        fontRoles: { script: "Pacifico", info: "Poppins" },
+        photos: [SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1],
+        calendarDefault: { year: 2026, month: 3, day: 21 },
+      })
+    );
+  });
+
+  // =========================================================================
   // 3. Application State & LocalStorage Persistence
   // =========================================================================
   const memoryHeavyMedia = {}; // Fallback for large uploaded videos that exceed localStorage quota
@@ -1583,6 +1861,8 @@
           name: tpl.defaults.name,
           date: tpl.defaults.date,
           message: tpl.defaults.message,
+          headline: tpl.defaults.headline || "",
+          details: { ...(tpl.defaults.details || {}) },
           theme: tpl.defaults.theme,
           font: tpl.defaults.font || "hind",
           printSize: tpl.sizeId,
@@ -1616,6 +1896,13 @@
         d.photoTransforms = Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 }));
       }
       if (!d.font) d.font = tpl.defaults.font || "hind";
+      // Older saved drafts predate the headline/details fields — hydrate.
+      if (d.headline === undefined) d.headline = tpl.defaults.headline || "";
+      if (tpl.defaults.details) {
+        d.details = { ...tpl.defaults.details, ...(d.details || {}) };
+      } else if (!d.details) {
+        d.details = {};
+      }
       d.photos = d.photos.map((src, idx) =>
         src === "__MEM__" ? memoryHeavyMedia[`${templateId}_photo_${idx}`] || tpl.defaults.photos[idx] : src
       );
@@ -1746,12 +2033,18 @@
   const inputMapUrl = document.getElementById("inputMapUrl");
   const inputMessage = document.getElementById("inputMessage");
   const presetMessageChips = document.getElementById("presetMessageChips");
+  const headlineField = document.getElementById("headlineField");
+  const inputHeadline = document.getElementById("inputHeadline");
+  const detailFieldsWrap = document.getElementById("detailFieldsWrap");
+  const detailFieldsContainer = document.getElementById("detailFieldsContainer");
 
   const printSizeControlGroup = document.getElementById("printSizeControlGroup");
   const editorSizeName = document.getElementById("editorSizeName");
   const sizeDpiInfo = document.getElementById("sizeDpiInfo");
   const fontControlHeading = document.getElementById("fontControlHeading");
   const fontOptions = document.getElementById("fontOptions");
+  const fontRoleControlGroup = document.getElementById("fontRoleControlGroup");
+  const fontRoleSelects = Array.from(document.querySelectorAll(".font-role-select"));
   const themeControlHeading = document.getElementById("themeControlHeading");
   const themeSwatches = document.getElementById("themeSwatches");
 
@@ -1922,6 +2215,323 @@
     if (isThumb) sheet.classList.add("is-thumb");
   }
 
+  // One photo slot box (image + transform + tap-to-edit), mirroring the
+  // per-slot behaviour of the generic frame builder — used by the new
+  // design families below.
+  function buildPhotoBox(template, data, idx, options = {}) {
+    const isThumb = Boolean(options.isThumb);
+    const box = document.createElement("div");
+    box.className = "photo-slot-box";
+
+    const img = document.createElement("img");
+    img.src = (data.photos && data.photos[idx]) || template.defaults.photos[idx];
+    img.alt = `${template.title} - ছবি ${idx + 1}`;
+    img.draggable = false;
+
+    const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
+    const tr = transforms[idx] || { zoom: 1, offsetX: 0, offsetY: 0 };
+    if (!isThumb) {
+      img.style.transform = photoTransformCss(tr);
+    }
+    box.appendChild(img);
+
+    if (options.interactiveDrag && !isThumb) {
+      // Tap-only, same as the generic builder: a tap opens the photo editor.
+      box.classList.add("is-tappable");
+      let startX = 0;
+      let startY = 0;
+      let maxMove = 0;
+      let pressed = false;
+      box.addEventListener("pointerdown", (e) => {
+        pressed = true;
+        maxMove = 0;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      box.addEventListener("pointermove", (e) => {
+        if (!pressed) return;
+        maxMove = Math.max(maxMove, Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY));
+      });
+      box.addEventListener("pointerup", () => {
+        if (!pressed) return;
+        pressed = false;
+        if (maxMove < 6 && typeof options.onPhotoTap === "function") {
+          options.onPhotoTap(idx);
+        }
+      });
+      box.addEventListener("pointercancel", () => {
+        pressed = false;
+      });
+    }
+
+    return box;
+  }
+
+  function buildHeadlineElement(template, data) {
+    const el = document.createElement("div");
+    el.className = "artwork-headline";
+    el.textContent = (data.headline || "").trim() || template.defaults.headline || "";
+    el.style.fontFamily = fontRoleStack(template, "display");
+    return el;
+  }
+
+  // The তথ্য সারি (details) icon row shared by the new design families.
+  function buildDetailsRowElement(template, data) {
+    const items = collectDetailItems(template, data);
+    if (!items.length) return null;
+    const row = document.createElement("div");
+    row.className = "details-icon-row";
+    items.forEach((item) => {
+      const cell = document.createElement("div");
+      cell.className = "details-icon-item";
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "details-icon";
+      iconWrap.innerHTML = detailIconSvg(item.icon);
+      const val = document.createElement("span");
+      val.className = "details-icon-value";
+      val.textContent = item.value;
+      val.style.fontFamily = fontRoleStack(template, "info");
+      cell.appendChild(iconWrap);
+      cell.appendChild(val);
+      row.appendChild(cell);
+    });
+    return row;
+  }
+
+  // Soft pastel decoration (clouds, stars, balloons) drawn in code — no
+  // external images. Colour comes from the sheet accent via currentColor.
+  function buildBirthDecorElement() {
+    const decor = document.createElement("div");
+    decor.className = "birth-decor";
+    decor.setAttribute("aria-hidden", "true");
+    decor.innerHTML = `
+      <svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">
+        <g fill="currentColor">
+          <g opacity="0.10">
+            <ellipse cx="54" cy="58" rx="48" ry="20"/>
+            <ellipse cx="88" cy="46" rx="30" ry="15"/>
+            <ellipse cx="338" cy="96" rx="54" ry="22"/>
+            <ellipse cx="304" cy="82" rx="28" ry="14"/>
+          </g>
+          <g opacity="0.08">
+            <ellipse cx="58" cy="452" rx="58" ry="24"/>
+            <ellipse cx="348" cy="428" rx="50" ry="20"/>
+          </g>
+          <path opacity="0.4" d="M74 148l3.4 7.4 7.4 3.4-7.4 3.4L74 169.6l-3.4-7.4-7.4-3.4 7.4-3.4z"/>
+          <path opacity="0.3" d="M322 190l2.8 6 6 2.8-6 2.8-2.8 6-2.8-6-6-2.8 6-2.8z"/>
+          <path opacity="0.3" d="M52 268l2.6 5.6 5.6 2.6-5.6 2.6-2.6 5.6-2.6-5.6-5.6-2.6 5.6-2.6z"/>
+          <path opacity="0.35" d="M352 300l2.6 5.6 5.6 2.6-5.6 2.6-2.6 5.6-2.6-5.6-5.6-2.6 5.6-2.6z"/>
+          <g opacity="0.20">
+            <circle cx="356" cy="34" r="15"/>
+            <path d="M356 49l-4 8h8z"/>
+            <path d="M356 57c0 10-6 12-6 20" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </g>
+          <g opacity="0.16">
+            <circle cx="40" cy="330" r="12"/>
+            <path d="M40 342l-3.4 6.8h6.8z"/>
+            <path d="M40 349c0 8-5 10-5 16" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          </g>
+        </g>
+      </svg>`;
+    return decor;
+  }
+
+  // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) -------------------
+  // Reference composition: headline top → one large circular photo centre
+  // → big script name → parents line → message → details icon row bottom.
+  function buildBirthInfoSheet(sheet, template, data, options = {}) {
+    const isThumb = Boolean(options.isThumb);
+    sheet.classList.add("is-birth-info");
+    sheet.appendChild(buildBirthDecorElement());
+    sheet.appendChild(buildHeadlineElement(template, data));
+
+    const photoWrap = document.createElement("div");
+    photoWrap.className = "birth-photo-wrap";
+    const circle = buildPhotoBox(template, data, 0, options);
+    circle.classList.add("birth-photo-circle");
+    photoWrap.appendChild(circle);
+    sheet.appendChild(photoWrap);
+
+    const nameEl = document.createElement("h3");
+    nameEl.className = "birth-name";
+    nameEl.textContent = (data.name || "").trim() || "নাম লিখুন";
+    nameEl.style.fontFamily = fontRoleStack(template, "script");
+    sheet.appendChild(nameEl);
+
+    const parents = ((data.details || {}).parents || "").trim();
+    if (parents) {
+      const parentsEl = document.createElement("p");
+      parentsEl.className = "birth-parents";
+      parentsEl.textContent = parents;
+      sheet.appendChild(parentsEl);
+    }
+
+    const msg = (data.message || "").trim();
+    if (msg) {
+      const msgEl = document.createElement("p");
+      msgEl.className = "artwork-message";
+      msgEl.textContent = msg;
+      sheet.appendChild(msgEl);
+    }
+
+    const row = buildDetailsRowElement(template, data);
+    if (row) {
+      const divider = document.createElement("div");
+      divider.className = "artwork-divider";
+      sheet.appendChild(divider);
+      sheet.appendChild(row);
+    }
+
+    if (isThumb) sheet.classList.add("is-thumb");
+    return sheet;
+  }
+
+  // --- Design family 2: প্রথম বছর — ১২ মাসের ফ্রেম (grid-12) ----------
+  // Reference composition: headline top → 3×4 photo grid, each photo with
+  // its fixed month label → big name → birth details icon row at bottom.
+  function buildFirstYearSheet(sheet, template, data, options = {}) {
+    sheet.classList.add("is-first-year");
+    sheet.appendChild(buildHeadlineElement(template, data));
+
+    const grid = document.createElement("div");
+    grid.className = "collage-grid-12";
+    for (let i = 0; i < 12; i += 1) {
+      const cell = document.createElement("div");
+      cell.className = "month-cell";
+      cell.appendChild(buildPhotoBox(template, data, i, options));
+      const lab = document.createElement("span");
+      lab.className = "month-label";
+      lab.textContent = MONTH_LABELS_12[i];
+      lab.style.fontFamily = fontRoleStack(template, "info");
+      cell.appendChild(lab);
+      grid.appendChild(cell);
+    }
+    sheet.appendChild(grid);
+
+    const nameEl = document.createElement("h3");
+    nameEl.className = "artwork-name first-year-name";
+    nameEl.textContent = (data.name || "").trim() || "নাম লিখুন";
+    sheet.appendChild(nameEl);
+
+    const row = buildDetailsRowElement(template, data);
+    if (row) sheet.appendChild(row);
+
+    const parents = ((data.details || {}).parents || "").trim();
+    if (parents) {
+      const parentsEl = document.createElement("p");
+      parentsEl.className = "birth-parents";
+      parentsEl.textContent = parents;
+      sheet.appendChild(parentsEl);
+    }
+
+    return sheet;
+  }
+
+  // Month calendar drawn in code from { year, month (0-based), day } —
+  // the birth day cell is marked with a heart. Shared by DOM artwork.
+  function buildCalendarElement(template, parts) {
+    const wrap = document.createElement("div");
+    wrap.className = "bday-calendar";
+    wrap.style.fontFamily = fontRoleStack(template, "info");
+
+    const title = document.createElement("div");
+    title.className = "bday-cal-title";
+    title.textContent = `${BANGLA_MONTHS[parts.month]} ${toBanglaNumber(parts.year)}`;
+    wrap.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "bday-cal-grid";
+
+    BANGLA_WEEKDAYS_SHORT.forEach((wd) => {
+      const c = document.createElement("span");
+      c.className = "bday-cal-wd";
+      c.textContent = wd;
+      grid.appendChild(c);
+    });
+
+    const startDay = new Date(parts.year, parts.month, 1).getDay();
+    const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+    for (let i = 0; i < startDay; i += 1) {
+      const blank = document.createElement("span");
+      blank.className = "bday-cal-day is-blank";
+      grid.appendChild(blank);
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const c = document.createElement("span");
+      c.className = "bday-cal-day" + (parts.day === d ? " is-marked" : "");
+      c.textContent = toBanglaNumber(d);
+      if (parts.day === d) {
+        const heart = document.createElement("span");
+        heart.className = "cal-heart";
+        heart.textContent = "♥";
+        c.appendChild(heart);
+      }
+      grid.appendChild(c);
+    }
+
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
+  function resolveCalendarParts(template, data) {
+    return parseDateParts(data.date) || template.calendarDefault || null;
+  }
+
+  // --- Design family 3: জন্মদিন ক্যালেন্ডার ফ্রেম (hero-calendar) ------
+  // Reference composition: 1 large photo + 4 small photos on top → below,
+  // the birth-month calendar (date heart-marked) beside name/date/message.
+  function buildBirthdayCalendarSheet(sheet, template, data, options = {}) {
+    sheet.classList.add("is-bday-calendar");
+
+    // Playful script line at the top, as in the reference frames.
+    const scriptEl = document.createElement("div");
+    scriptEl.className = "bday-script";
+    scriptEl.textContent = "Happy Birthday";
+    scriptEl.style.fontFamily = fontRoleStack(template, "script");
+    sheet.appendChild(scriptEl);
+
+    const grid = document.createElement("div");
+    grid.className = "collage-hero-grid";
+    for (let i = 0; i < template.slots; i += 1) {
+      const box = buildPhotoBox(template, data, i, options);
+      if (i === 0) box.classList.add("is-hero");
+      grid.appendChild(box);
+    }
+    sheet.appendChild(grid);
+
+    const bottom = document.createElement("div");
+    bottom.className = "bday-bottom";
+
+    const parts = resolveCalendarParts(template, data);
+    if (parts) {
+      bottom.appendChild(buildCalendarElement(template, parts));
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "bday-calendar is-empty";
+      placeholder.textContent = "তারিখে মাসের নাম ও সাল থাকলে এখানে ক্যালেন্ডার দেখাবে";
+      bottom.appendChild(placeholder);
+    }
+
+    const caption = document.createElement("div");
+    caption.className = "artwork-caption";
+    const nameEl = document.createElement("h3");
+    nameEl.className = "artwork-name";
+    nameEl.textContent = (data.name || "").trim() || "নাম লিখুন";
+    const dateEl = document.createElement("p");
+    dateEl.className = "artwork-date";
+    dateEl.textContent = (data.date || "").trim() || "তারিখ লিখুন";
+    const msgEl = document.createElement("p");
+    msgEl.className = "artwork-message";
+    msgEl.textContent = (data.message || "").trim() || "এখানে আপনার সংক্ষিপ্ত বার্তা দেখাবে।";
+    caption.appendChild(nameEl);
+    caption.appendChild(dateEl);
+    caption.appendChild(msgEl);
+    bottom.appendChild(caption);
+
+    sheet.appendChild(bottom);
+    return sheet;
+  }
+
   function buildFrameArtworkElement(template, data, options = {}) {
     const isThumb = Boolean(options.isThumb);
     const interactiveDrag = Boolean(options.interactiveDrag);
@@ -1934,6 +2544,17 @@
       const sizeObj = getOrientedFrameSize(template.sizeId, orientation);
       sheet.classList.add("has-print-size");
       sheet.style.setProperty("--frame-aspect", `${sizeObj.widthIn} / ${sizeObj.heightIn}`);
+    }
+
+    // New design families have their own compositions.
+    if (template.layout === "birth-info") {
+      return buildBirthInfoSheet(sheet, template, data, options);
+    }
+    if (template.layout === "grid-12") {
+      return buildFirstYearSheet(sheet, template, data, options);
+    }
+    if (template.layout === "hero-calendar") {
+      return buildBirthdayCalendarSheet(sheet, template, data, options);
     }
 
     const grid = document.createElement("div");
@@ -2386,6 +3007,7 @@
     });
 
     syncSelectionUI();
+    syncFontRoleControls();
     if (state.activeTemplateId && !editorView.classList.contains("hidden")) {
       updateCheckoutBox();
       renderLivePreview();
@@ -2832,6 +3454,51 @@
     });
   }
 
+  // Builds the তথ্য সারি (details) editor inputs for templates that declare
+  // detailsFields — only those fields appear, and each saves straight into
+  // draft.details like name/date/message save into the draft.
+  function renderDetailFields(tpl, draft) {
+    if (!detailFieldsContainer || !detailFieldsWrap) return;
+    detailFieldsContainer.innerHTML = "";
+    const fields = (tpl.detailsFields || []).filter(
+      (key) => key !== "date" && DETAIL_FIELD_DEFS[key]
+    );
+    detailFieldsWrap.classList.toggle("hidden", fields.length === 0);
+    if (!draft.details) draft.details = {};
+
+    fields.forEach((key) => {
+      const def = DETAIL_FIELD_DEFS[key];
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+
+      const lab = document.createElement("label");
+      lab.textContent = def.label;
+      lab.setAttribute("for", `inputDetail_${key}`);
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.id = `inputDetail_${key}`;
+      inp.maxLength = 90;
+      inp.placeholder = def.placeholder || "";
+      inp.value = draft.details[key] || "";
+
+      inp.addEventListener("input", () => {
+        const d = getOrCreateDraft(state.activeTemplateId);
+        if (!d) return;
+        if (!d.details) d.details = {};
+        d.details[key] = inp.value;
+        d.touched = true;
+        saveStateToStorage();
+        renderLivePreview();
+        renderBatchControls();
+      });
+
+      wrap.appendChild(lab);
+      wrap.appendChild(inp);
+      detailFieldsContainer.appendChild(wrap);
+    });
+  }
+
   function renderGuestWishes(templateId) {
     const list = getGuestWishes(templateId);
     guestWishCountBadge.textContent = `${toBanglaNumber(list.length)}টি`;
@@ -2869,6 +3536,15 @@
     inputDate.value = draft.date;
     inputMessage.value = draft.message;
 
+    // Optional headline + তথ্য সারি (details) fields — only for templates
+    // that declare them.
+    if (headlineField && inputHeadline) {
+      const hasHeadline = tpl.category === "frame" && tpl.defaults.headline !== undefined;
+      headlineField.classList.toggle("hidden", !hasHeadline);
+      if (hasHeadline) inputHeadline.value = draft.headline || "";
+    }
+    renderDetailFields(tpl, draft);
+
     if (tpl.category === "wish") {
       inputEventDateTime.value = draft.eventDateTime || "";
       inputVenue.value = draft.venue || "";
@@ -2880,6 +3556,7 @@
     renderEditorSectionVisibility(tpl, draft);
     renderPresetMessageChips(tpl, draft);
     updateFontButtons();
+    syncFontRoleControls();
     updateSwatchButtons();
     renderPhotoSlotControls();
     renderLivePreview();
@@ -3223,6 +3900,39 @@
     });
   }
 
+  // Admin-only per-role font replacement. Visible only in সাজানো (arrange)
+  // mode and only for templates that declare fontRoles; each role row is
+  // shown only when the template actually uses that role. A change is
+  // stored as the template's override (its saved default look) and the
+  // preview + gallery re-render immediately. Public/দেখা mode never
+  // sees these controls.
+  function syncFontRoleControls() {
+    if (!fontRoleControlGroup) return;
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    const show = state.viewMode === "arrange" && Boolean(tpl && tpl.fontRoles);
+    fontRoleControlGroup.classList.toggle("hidden", !show);
+    if (!show) return;
+    fontRoleSelects.forEach((select) => {
+      const role = select.dataset.role;
+      const row = select.closest(".font-role-row");
+      const used = Boolean(tpl.fontRoles[role]);
+      if (row) row.classList.toggle("hidden", !used);
+      if (!used) return;
+      if (select.dataset.forTemplate !== tpl.id) {
+        select.innerHTML = "";
+        (FONT_ROLE_CHOICES[role] || []).forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          opt.style.fontFamily = FONT_ROLE_STACKS[name];
+          select.appendChild(opt);
+        });
+        select.dataset.forTemplate = tpl.id;
+      }
+      select.value = resolveFontRoleName(tpl, role);
+    });
+  }
+
   function updateSwatchButtons() {
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!draft) return;
@@ -3407,6 +4117,30 @@
     const fontInfo = FONT_CHOICES[data.font || tpl.defaults.font || "hind"] || FONT_CHOICES.hind;
     const fontFamily = fontInfo.canvasFamily;
 
+    // Ensure the webfonts are actually loaded before drawing — otherwise
+    // the export silently falls back to system fonts. The role fonts are
+    // loaded under the template's resolved names (admin overrides count).
+    if (typeof document !== "undefined" && document.fonts && document.fonts.load) {
+      try {
+        const loads = [
+          document.fonts.load(`700 50px ${fontFamily}`),
+          document.fonts.load(`600 30px ${fontFamily}`),
+          document.fonts.load(`400 30px ${fontFamily}`),
+        ];
+        if (tpl.fontRoles) {
+          Object.keys(tpl.fontRoles).forEach((role) => {
+            const name = resolveFontRoleName(tpl, role);
+            loads.push(document.fonts.load(`400 60px "${name}"`));
+            loads.push(document.fonts.load(`600 60px "${name}"`));
+            loads.push(document.fonts.load(`700 60px "${name}"`));
+          });
+        }
+        await Promise.all(loads);
+      } catch (e) {
+        // Export continues with whatever fonts are available.
+      }
+    }
+
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
 
@@ -3527,6 +4261,416 @@
     }
 
     // Frame Template Rendering (300 DPI at tpl.sizeId)
+
+    // --- Shared helpers for the new design families (canvas) ---
+    const drawHeartPath = (cx, cy, s) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + s * 0.85);
+      ctx.bezierCurveTo(cx - s * 1.15, cy + s * 0.1, cx - s * 0.72, cy - s * 0.85, cx, cy - s * 0.28);
+      ctx.bezierCurveTo(cx + s * 0.72, cy - s * 0.85, cx + s * 1.15, cy + s * 0.1, cx, cy + s * 0.85);
+      ctx.closePath();
+    };
+
+    const drawDetailsRowCanvas = async (items, rowTopY) => {
+      if (!items.length) return;
+      const iconSize = Math.round(40 * u);
+      const colW = contentW / items.length;
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        const cx = contentX + colW * (i + 0.5);
+        try {
+          const svg = detailIconSvg(item.icon, themeColors.accent);
+          const img = await loadImage(
+            "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)
+          );
+          ctx.drawImage(img, cx - iconSize / 2, rowTopY, iconSize, iconSize);
+        } catch (e) {
+          // Icon is decorative in the export; the value text still renders.
+        }
+        ctx.fillStyle = themeColors.text;
+        ctx.textAlign = "center";
+        let fs = Math.round(23 * u);
+        const infoStack = fontRoleStack(tpl, "info");
+        ctx.font = `600 ${fs}px ${infoStack}`;
+        while (
+          ctx.measureText(item.value).width > colW - Math.round(10 * u) &&
+          fs > Math.round(13 * u)
+        ) {
+          fs -= Math.round(2 * u);
+          ctx.font = `600 ${fs}px ${infoStack}`;
+        }
+        ctx.fillText(item.value, cx, rowTopY + iconSize + Math.round(30 * u));
+      }
+    };
+
+    const drawFrameWatermark = () => {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `500 ${Math.round(18 * u)}px ${fontFamily}`;
+      ctx.textAlign = "center";
+      ctx.fillText(
+        `স্মৃতিঘর • ডেমো প্রিন্ট প্রিভিউ • ${sizeObj.code} (${PRINT_DPI} DPI) • মূল্য ৳৩০০`,
+        width / 2,
+        sheetY + sheetH - Math.round(32 * u)
+      );
+    };
+
+    const drawCirclePhoto = async (src, cx, cy, diameter, transform) => {
+      const img = await loadImage(src);
+      if (!img) return;
+      const zoom = transform && transform.zoom ? transform.zoom : 1;
+      const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
+      const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
+      const rotation = transform && transform.rotation ? normalizeRotation(transform.rotation) : 0;
+      const r = diameter / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      const imgRatio = img.width / img.height;
+      let baseW = diameter;
+      let baseH = diameter;
+      if (imgRatio > 1) {
+        baseH = diameter;
+        baseW = diameter * imgRatio;
+      } else {
+        baseW = diameter;
+        baseH = diameter / imgRatio;
+      }
+      const drawW = baseW * zoom;
+      const drawH = baseH * zoom;
+
+      if (rotation) {
+        ctx.translate(cx + (offsetX / 100) * diameter, cy + (offsetY / 100) * diameter);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        ctx.drawImage(
+          img,
+          cx - drawW / 2 + (offsetX / 100) * diameter,
+          cy - drawH / 2 + (offsetY / 100) * diameter,
+          drawW,
+          drawH
+        );
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = themeColors.border;
+      ctx.lineWidth = Math.max(2, Math.round(5 * u));
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) ---
+    if (tpl.layout === "birth-info") {
+      const centerX = width / 2;
+
+      // Soft pastel decor: translucent blobs + tiny 4-point stars.
+      ctx.save();
+      ctx.fillStyle = themeColors.accent;
+      [
+        [sheetX + sheetW * 0.1, sheetY + sheetH * 0.08, 90],
+        [sheetX + sheetW * 0.88, sheetY + sheetH * 0.14, 110],
+        [sheetX + sheetW * 0.08, sheetY + sheetH * 0.86, 120],
+        [sheetX + sheetW * 0.9, sheetY + sheetH * 0.8, 95],
+      ].forEach(([bx, by, br]) => {
+        ctx.globalAlpha = 0.07;
+        ctx.beginPath();
+        ctx.arc(bx, by, br * u, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 0.3;
+      const star4 = (sx, sy, s) => {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - s);
+        ctx.quadraticCurveTo(sx, sy, sx + s, sy);
+        ctx.quadraticCurveTo(sx, sy, sx, sy + s);
+        ctx.quadraticCurveTo(sx, sy, sx - s, sy);
+        ctx.quadraticCurveTo(sx, sy, sx, sy - s);
+        ctx.fill();
+      };
+      star4(sheetX + sheetW * 0.16, sheetY + sheetH * 0.3, 16 * u);
+      star4(sheetX + sheetW * 0.84, sheetY + sheetH * 0.36, 13 * u);
+      star4(sheetX + sheetW * 0.12, sheetY + sheetH * 0.55, 12 * u);
+      star4(sheetX + sheetW * 0.88, sheetY + sheetH * 0.6, 15 * u);
+      ctx.restore();
+
+      let cy = sheetY + Math.round(58 * u);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = themeColors.accent;
+      ctx.font = `600 ${Math.round(46 * u)}px ${fontRoleStack(tpl, "display")}`;
+      cy += Math.round(46 * u);
+      ctx.fillText((data.headline || "").trim() || tpl.defaults.headline || "", centerX, cy);
+      cy += Math.round(40 * u);
+
+      const detailItems = collectDetailItems(tpl, data);
+      const bottomReserve = Math.round((detailItems.length ? 190 : 90) * u);
+      const availH = sheetY + sheetH - bottomReserve - cy;
+      const diameter = Math.max(
+        Math.round(200 * u),
+        Math.min(Math.round(contentW * 0.6), Math.round(availH * 0.92))
+      );
+      const photoCy = cy + diameter / 2;
+      const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
+      await drawCirclePhoto(
+        (data.photos || tpl.defaults.photos)[0],
+        centerX,
+        photoCy,
+        diameter,
+        transforms[0]
+      );
+      cy = photoCy + diameter / 2 + Math.round(30 * u);
+
+      ctx.fillStyle = themeColors.text;
+      ctx.font = `400 ${Math.round(84 * u)}px ${fontRoleStack(tpl, "script")}`;
+      cy += Math.round(72 * u);
+      ctx.fillText((data.name || "").trim() || "নাম", centerX, cy);
+      cy += Math.round(24 * u);
+
+      const parentsLine = ((data.details || {}).parents || "").trim();
+      if (parentsLine) {
+        ctx.fillStyle = themeColors.sub;
+        ctx.font = `500 ${Math.round(27 * u)}px ${fontFamily}`;
+        cy += Math.round(32 * u);
+        ctx.fillText(parentsLine, centerX, cy);
+        cy += Math.round(12 * u);
+      }
+
+      const msgText = (data.message || "").trim();
+      if (msgText) {
+        ctx.fillStyle = themeColors.sub;
+        ctx.font = `400 ${Math.round(26 * u)}px ${fontFamily}`;
+        wrapCanvasText(ctx, msgText, contentW - Math.round(40 * u))
+          .slice(0, 2)
+          .forEach((line) => {
+            cy += Math.round(36 * u);
+            ctx.fillText(line, centerX, cy);
+          });
+      }
+
+      if (detailItems.length) {
+        const rowTop = sheetY + sheetH - Math.round(150 * u);
+        ctx.fillStyle = themeColors.accent;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.roundRect(
+          centerX - Math.round(52 * u),
+          rowTop - Math.round(36 * u),
+          Math.round(104 * u),
+          Math.max(3, Math.round(5 * u)),
+          3
+        );
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        await drawDetailsRowCanvas(detailItems, rowTop);
+      }
+
+      drawFrameWatermark();
+      return { canvas, pageW, pageH };
+    }
+
+    // --- Design family 2: প্রথম বছর — ১২ মাসের ফ্রেম (grid-12) ---
+    if (tpl.layout === "grid-12") {
+      const centerX = width / 2;
+      let cy = sheetY + Math.round(54 * u);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = themeColors.accent;
+      ctx.font = `600 ${Math.round(44 * u)}px ${fontRoleStack(tpl, "display")}`;
+      cy += Math.round(44 * u);
+      ctx.fillText((data.headline || "").trim() || tpl.defaults.headline || "", centerX, cy);
+      cy += Math.round(34 * u);
+
+      const detailItems = collectDetailItems(tpl, data);
+      const gridTop = cy;
+      const gridBottom = sheetY + sheetH - Math.round(300 * u);
+      const gap = Math.round(18 * u);
+      const labelH = Math.round(30 * u);
+      const cellW = (contentW - gap * 2) / 3;
+      const blockH = (gridBottom - gridTop - gap * 3) / 4;
+      const photoH = Math.max(Math.round(80 * u), blockH - labelH);
+
+      const loaded12 = await Promise.all(
+        (data.photos || tpl.defaults.photos).slice(0, 12).map((src) => loadImage(src))
+      );
+      const transforms12 = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
+      for (let i = 0; i < 12; i += 1) {
+        const col = i % 3;
+        const rowIdx = Math.floor(i / 3);
+        const x = contentX + col * (cellW + gap);
+        const y = gridTop + rowIdx * (blockH + gap);
+        if (loaded12[i]) {
+          drawRoundedImageCover(ctx, loaded12[i], x, y, cellW, photoH, Math.round(16 * u), transforms12[i]);
+        }
+        ctx.fillStyle = themeColors.sub;
+        ctx.font = `600 ${Math.round(22 * u)}px ${fontFamily}`;
+        ctx.fillText(MONTH_LABELS_12[i], x + cellW / 2, y + photoH + Math.round(24 * u));
+      }
+
+      ctx.fillStyle = themeColors.text;
+      ctx.font = `700 ${Math.round(48 * u)}px ${fontFamily}`;
+      ctx.fillText((data.name || "").trim() || "নাম", centerX, gridBottom + Math.round(72 * u));
+
+      const parentsLine = ((data.details || {}).parents || "").trim();
+      if (parentsLine) {
+        ctx.fillStyle = themeColors.sub;
+        ctx.font = `500 ${Math.round(24 * u)}px ${fontFamily}`;
+        ctx.fillText(parentsLine, centerX, gridBottom + Math.round(112 * u));
+      }
+
+      if (detailItems.length) {
+        await drawDetailsRowCanvas(detailItems, sheetY + sheetH - Math.round(150 * u));
+      }
+
+      drawFrameWatermark();
+      return { canvas, pageW, pageH };
+    }
+
+    // --- Design family 3: জন্মদিন ক্যালেন্ডার ফ্রেম (hero-calendar) ---
+    if (tpl.layout === "hero-calendar") {
+      const drawCalendarCanvas = (parts, x, y, maxW, maxH) => {
+        const titleH = Math.round(42 * u);
+        const headH = Math.round(30 * u);
+        const cell = Math.min(maxW / 7, (maxH - titleH - headH - Math.round(14 * u)) / 6);
+        const w = cell * 7;
+        const boxH = titleH + headH + cell * 6 + Math.round(14 * u);
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.strokeStyle = themeColors.border;
+        ctx.lineWidth = Math.max(2, Math.round(2 * u));
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, boxH, Math.round(16 * u));
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = themeColors.accent;
+        ctx.font = `700 ${Math.round(27 * u)}px ${fontFamily}`;
+        ctx.fillText(`${BANGLA_MONTHS[parts.month]} ${toBanglaNumber(parts.year)}`, x + w / 2, y + Math.round(30 * u));
+
+        ctx.fillStyle = themeColors.sub;
+        ctx.font = `600 ${Math.round(19 * u)}px ${fontRoleStack(tpl, "info")}`;
+        BANGLA_WEEKDAYS_SHORT.forEach((wd, i) => {
+          ctx.fillText(wd, x + cell * (i + 0.5), y + titleH + Math.round(20 * u));
+        });
+
+        const startDay = new Date(parts.year, parts.month, 1).getDay();
+        const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d += 1) {
+          const pos = startDay + d - 1;
+          const cx = x + cell * ((pos % 7) + 0.5);
+          const cyy = y + titleH + headH + cell * Math.floor(pos / 7) + cell / 2;
+          if (parts.day === d) {
+            ctx.save();
+            ctx.fillStyle = themeColors.accent;
+            ctx.globalAlpha = 0.2;
+            drawHeartPath(cx, cyy, cell * 0.42);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = themeColors.accent;
+            ctx.lineWidth = Math.max(2, Math.round(2 * u));
+            drawHeartPath(cx, cyy, cell * 0.42);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = themeColors.accent;
+            ctx.font = `700 ${Math.round(21 * u)}px ${fontRoleStack(tpl, "info")}`;
+          } else {
+            ctx.fillStyle = themeColors.text;
+            ctx.font = `500 ${Math.round(21 * u)}px ${fontRoleStack(tpl, "info")}`;
+          }
+          ctx.fillText(toBanglaNumber(d), cx, cyy + Math.round(7 * u));
+        }
+        ctx.restore();
+        return w;
+      };
+
+      // Playful script line at the top, as in the reference frames.
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = themeColors.accent;
+      ctx.font = `400 ${Math.round(54 * u)}px ${fontRoleStack(tpl, "script")}`;
+      ctx.fillText("Happy Birthday", width / 2, sheetY + Math.round(72 * u));
+      ctx.restore();
+
+      const photoTop = sheetY + Math.round(104 * u);
+      const bottomH = Math.round(430 * u);
+      const photoAreaH = Math.max(
+        Math.round(300 * u),
+        sheetY + sheetH - bottomH - photoTop
+      );
+      const gap = Math.round(20 * u);
+      const heroW = Math.round(contentW * 0.52);
+      const rightX = contentX + heroW + gap;
+      const rightW = contentW - heroW - gap;
+      const cellW = (rightW - gap) / 2;
+      const cellH = (photoAreaH - gap) / 2;
+
+      const loadedHero = await Promise.all(
+        (data.photos || tpl.defaults.photos).slice(0, tpl.slots).map((src) => loadImage(src))
+      );
+      const transformsHero = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
+      if (loadedHero[0]) {
+        drawRoundedImageCover(ctx, loadedHero[0], contentX, photoTop, heroW, photoAreaH, Math.round(24 * u), transformsHero[0]);
+      }
+      [
+        [1, rightX, photoTop],
+        [2, rightX + cellW + gap, photoTop],
+        [3, rightX, photoTop + cellH + gap],
+        [4, rightX + cellW + gap, photoTop + cellH + gap],
+      ].forEach(([idx, x, y]) => {
+        if (loadedHero[idx]) {
+          drawRoundedImageCover(ctx, loadedHero[idx], x, y, cellW, cellH, Math.round(18 * u), transformsHero[idx]);
+        }
+      });
+
+      const zoneTop = photoTop + photoAreaH + Math.round(36 * u);
+      const zoneH = sheetY + sheetH - Math.round(58 * u) - zoneTop;
+      const parts = resolveCalendarParts(tpl, data);
+      let calUsedW = 0;
+      if (parts) {
+        calUsedW = drawCalendarCanvas(
+          parts,
+          contentX,
+          zoneTop,
+          Math.round(contentW * 0.44),
+          zoneH
+        );
+      }
+
+      const capX = contentX + calUsedW + Math.round(40 * u);
+      const capW = Math.max(Math.round(200 * u), contentW - calUsedW - Math.round(40 * u));
+      const capCx = capX + capW / 2;
+      let ty = zoneTop + Math.round(58 * u);
+      ctx.textAlign = "center";
+      ctx.fillStyle = themeColors.text;
+      ctx.font = `700 ${Math.round(46 * u)}px ${fontFamily}`;
+      ctx.fillText((data.name || "").trim() || "নাম", capCx, ty);
+      ty += Math.round(52 * u);
+
+      ctx.fillStyle = themeColors.accent;
+      ctx.font = `600 ${Math.round(29 * u)}px ${fontFamily}`;
+      ctx.fillText((data.date || "").trim() || "তারিখ", capCx, ty);
+      ty += Math.round(50 * u);
+
+      ctx.fillStyle = themeColors.sub;
+      ctx.font = `400 ${Math.round(26 * u)}px ${fontFamily}`;
+      wrapCanvasText(ctx, (data.message || "").trim() || "বার্তা", capW - Math.round(16 * u))
+        .slice(0, 4)
+        .forEach((line) => {
+          ctx.fillText(line, capCx, ty);
+          ty += Math.round(38 * u);
+        });
+
+      drawFrameWatermark();
+      return { canvas, pageW, pageH };
+    }
+
     ctx.font = `400 ${Math.round(30 * u)}px ${fontFamily}`;
     const msgLines = wrapCanvasText(
       ctx,
@@ -4212,6 +5356,18 @@
       renderBatchControls();
     });
 
+    if (inputHeadline) {
+      inputHeadline.addEventListener("input", () => {
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft) return;
+        draft.headline = inputHeadline.value;
+        draft.touched = true;
+        saveStateToStorage();
+        renderLivePreview();
+        renderBatchControls();
+      });
+    }
+
     inputEventDateTime.addEventListener("input", () => {
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft) return;
@@ -4262,6 +5418,19 @@
       updateFontButtons();
       renderLivePreview();
       renderBatchControls();
+    });
+
+    fontRoleSelects.forEach((select) => {
+      select.addEventListener("change", () => {
+        const tpl = getTemplateById(state.activeTemplateId);
+        if (!tpl || state.viewMode !== "arrange") return;
+        const role = select.dataset.role;
+        if (!fontOverrides[tpl.id]) fontOverrides[tpl.id] = {};
+        fontOverrides[tpl.id][role] = select.value;
+        saveFontOverrides();
+        renderLivePreview();
+        renderGallery();
+      });
     });
 
     themeSwatches.addEventListener("click", (e) => {
