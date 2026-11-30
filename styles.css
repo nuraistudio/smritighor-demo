@@ -2302,8 +2302,10 @@ body.mode-view .template-card.is-selected {
 /* Wish / Invite Artwork Card (Vertical vs Landscape) */
 .artwork-sheet.is-wish {
   width: 100%;
+  height: auto;
+  flex-shrink: 0;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .artwork-sheet.is-wish.orient-vertical {
