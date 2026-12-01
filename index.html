@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Allura&family=Baloo+2:wght@600;700;800&family=Dancing+Script:wght@700&family=Fredoka:wght@500;600;700&family=Great+Vibes&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;600;700&family=Pacifico&family=Poppins:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -39,18 +39,16 @@
         </a>
       </div>
 
-      <!-- View/Edit switch with text labels: ON (left) = পাবলিক, OFF (right) = অ্যাডমিন -->
+      <!-- Small iPhone-style View/Edit Toggle (no text labels, centred in header) -->
       <button
         type="button"
-        class="ios-toggle-switch has-labels"
+        class="ios-toggle-switch"
         id="viewModeSwitch"
         role="switch"
-        aria-checked="true"
-        aria-label="পাবলিক বা অ্যাডমিন মোড পরিবর্তন করুন"
-        title="পাবলিক / অ্যাডমিন"
+        aria-checked="false"
+        aria-label="দেখা বা সাজানো মোড পরিবর্তন করুন"
+        title="দেখা / সাজানো"
       >
-        <span class="vm-label vm-label-public" aria-hidden="true">পাবলিক</span>
-        <span class="vm-label vm-label-admin" aria-hidden="true">অ্যাডমিন</span>
         <span class="ios-toggle-thumb" aria-hidden="true"></span>
       </button>
 
@@ -268,8 +266,6 @@
               <span class="batch-step-label" id="batchStepLabel">১ / ৩</span>
               <button type="button" id="nextTemplateBtn" class="btn-step">পরবর্তী →</button>
             </div>
-
-            <button type="button" id="editorSelectBtn" class="template-select-btn editor-select-btn" aria-pressed="false">+ বাছাই করুন</button>
           </div>
 
           <div class="editor-meta">
@@ -290,30 +286,6 @@
         <div class="editor-layout">
           <!-- Left: Controls -->
           <div class="editor-controls-card">
-            <!-- Design upload (PDF + fonts) — admin (সাজানো) mode, frame
-                 editor only. Files are captured and stored locally in this
-                 browser (IndexedDB); wired in app.js
-                 (syncDesignUploadPanel / design-upload section). -->
-            <div class="control-group hidden" id="designUploadGroup">
-              <h3>ডিজাইন আপলোড (অ্যাডমিন)</h3>
-              <div class="field">
-                <label for="designPdfInput">ডিজাইন PDF</label>
-                <input type="file" id="designPdfInput" accept=".pdf" />
-              </div>
-              <div class="field">
-                <label for="designFontInput">ফন্ট ফাইল (TTF / OTF / WOFF / WOFF2)</label>
-                <input type="file" id="designFontInput" accept=".ttf,.otf,.woff,.woff2" multiple />
-              </div>
-              <div id="designCaptureWrap" class="design-capture-wrap hidden">
-                <canvas id="designPdfCanvas" class="design-pdf-canvas"></canvas>
-                <span class="preset-label">ধরা পড়া লেখা:</span>
-                <ul id="designCapturedList" class="design-captured-list"></ul>
-                <p id="designCaptureNote" class="control-hint hidden"></p>
-              </div>
-              <p id="designUploadStatus" class="control-hint hidden" role="status"></p>
-              <p class="control-hint">আপলোড এই ব্রাউজারে সেভ থাকে। লাইভ টেমপ্লেট বানাতে একই PDF ও ফন্ট Mini-কে চ্যাটে পাঠান।</p>
-            </div>
-
             <!-- Locked Headline & Orientation Notice (Wish/Invitation only) -->
             <div class="locked-headline-box hidden" id="lockedHeadlineBox">
               <div class="locked-headline-label">
@@ -322,13 +294,23 @@
               <strong class="locked-headline-value" id="lockedHeadlineValue">শুভ জন্মদিন</strong>
             </div>
 
-            <!-- Photo add/adjust lives only in the per-photo popup:
-                 tapping a photo in the preview opens replace/move/zoom/
-                 rotate. There is no separate step-1 photo card. -->
+            <!-- Media / Photo Slots -->
+            <div class="control-group">
+              <div class="control-head">
+                <h3 id="mediaControlHeading">১. ছবি যোগ করুন</h3>
+                <button type="button" id="resetSamplePhotosBtn" class="btn-link-subtle">
+                  স্যাম্পল মিডিয়া ফিরিয়ে আনুন
+                </button>
+              </div>
+              <p class="control-hint" id="mediaControlHint">
+                আপনার ডিভাইস থেকে ছবি আপলোড করুন এবং প্রয়োজনে জুম বা ড্র্যাগ করে ঠিক করুন।
+              </p>
+              <div id="photoSlotsContainer" class="photo-slots-list"></div>
+            </div>
 
             <!-- Text & Event Fields -->
             <div class="control-group">
-              <h3 id="textControlHeading">১. লেখা ও তথ্য সম্পাদনা</h3>
+              <h3 id="textControlHeading">২. লেখা ও তথ্য সম্পাদনা</h3>
               <div class="field">
                 <label for="inputName" id="labelName">নাম / শিরোনাম</label>
                 <input type="text" id="inputName" maxlength="60" placeholder="যেমন: আয়ান আহমেদ" />
@@ -337,12 +319,6 @@
               <div class="field">
                 <label for="inputDate" id="labelDate">তারিখ</label>
                 <input type="text" id="inputDate" maxlength="60" placeholder="যেমন: ১২ নভেম্বর ২০২৫" />
-              </div>
-
-              <!-- Only for templates that declare a headline (e.g. birth-info) -->
-              <div class="field hidden" id="headlineField">
-                <label for="inputHeadline">শিরোনাম (হেডলাইন)</label>
-                <input type="text" id="inputHeadline" maxlength="60" placeholder="যেমন: OUR LIL PRINCE" />
               </div>
 
               <!-- Wish/Invitation only fields: Event Countdown target, Venue, Map Link -->
@@ -371,12 +347,6 @@
                 ></textarea>
               </div>
 
-              <!-- তথ্য সারি (details) — only for templates that declare detailsFields; inputs are generated by app.js -->
-              <div id="detailFieldsWrap" class="detail-fields-wrap hidden">
-                <span class="preset-label">তথ্য সারি (ফ্রেমের নিচে আইকনসহ দেখাবে):</span>
-                <div id="detailFieldsContainer"></div>
-              </div>
-
               <!-- Ready-made message suggestions -->
               <div class="preset-messages-wrap">
                 <span class="preset-label">প্রস্তুত বার্তা বেছে নিন:</span>
@@ -387,8 +357,8 @@
             <!-- Read-only Print Size Box (Frame templates only) -->
             <div class="control-group hidden" id="printSizeControlGroup">
               <div class="control-head">
-                <h3>২. নির্ধারিত প্রিন্ট সাইজ</h3>
-                <span class="size-dpi-badge" id="sizeDpiInfo"></span>
+                <h3>৩. নির্ধারিত প্রিন্ট সাইজ</h3>
+                <span class="size-dpi-badge" id="sizeDpiInfo">300 DPI</span>
               </div>
               <div class="fixed-size-box">
                 <strong id="editorSizeName">8R (৮×১০ ইঞ্চি)</strong>
@@ -398,7 +368,7 @@
 
             <!-- Font Selector (Frame templates & also usable for text) -->
             <div class="control-group" id="fontControlGroup">
-              <h3 id="fontControlHeading">৩. বাংলা ফন্ট</h3>
+              <h3 id="fontControlHeading">৪. বাংলা ফন্ট</h3>
               <div class="font-options-list" id="fontOptions" role="radiogroup" aria-label="বাংলা ফন্ট">
                 <button type="button" class="font-btn active" data-font="hind" aria-checked="true">
                   হিন্দ শিলিগুড়ি (আধুনিক)
@@ -412,29 +382,9 @@
               </div>
             </div>
 
-            <!-- Font replacement per text role — admin (সাজানো) mode only.
-                 Wired in app.js (syncFontRoleControls); stays hidden in
-                 public/দেখা mode and for templates without font roles. -->
-            <div class="control-group hidden" id="fontRoleControlGroup">
-              <h3>ফন্ট রিপ্লেস (শুধু অ্যাডমিন)</h3>
-              <p class="control-hint">নাম, হেডলাইন ও ছোট লেখার ফন্ট বদলালে তা এই টেমপ্লেটের ডিফল্ট লুক হিসেবে সেভ হয়ে থাকবে।</p>
-              <div class="font-role-row" data-role-row="script">
-                <label for="fontRoleScript">নামের স্ক্রিপ্ট ফন্ট</label>
-                <select id="fontRoleScript" class="font-role-select" data-role="script"></select>
-              </div>
-              <div class="font-role-row" data-role-row="display">
-                <label for="fontRoleDisplay">হেডলাইন ফন্ট</label>
-                <select id="fontRoleDisplay" class="font-role-select" data-role="display"></select>
-              </div>
-              <div class="font-role-row" data-role-row="info">
-                <label for="fontRoleInfo">তথ্য / ছোট লেখার ফন্ট</label>
-                <select id="fontRoleInfo" class="font-role-select" data-role="info"></select>
-              </div>
-            </div>
-
             <!-- Color Themes (7 Themes) -->
             <div class="control-group">
-              <h3 id="themeControlHeading">৪. ফ্রেম রঙ / থিম</h3>
+              <h3 id="themeControlHeading">৫. ফ্রেম রঙ / থিম</h3>
               <div class="theme-swatches" id="themeSwatches" role="radiogroup" aria-label="ফ্রেম থিম">
                 <button type="button" class="swatch-btn active" data-theme="classic" aria-checked="true">
                   <span class="swatch-dot swatch-classic"></span> সাদা ক্লাসিক
@@ -456,12 +406,6 @@
                 </button>
                 <button type="button" class="swatch-btn" data-theme="navy" aria-checked="false">
                   <span class="swatch-dot swatch-navy"></span> রয়্যাল নেভি
-                </button>
-                <button type="button" class="swatch-btn" data-theme="baby-blue" aria-checked="false">
-                  <span class="swatch-dot swatch-baby-blue"></span> বেবি ব্লু (ছেলে)
-                </button>
-                <button type="button" class="swatch-btn" data-theme="baby-pink" aria-checked="false">
-                  <span class="swatch-dot swatch-baby-pink"></span> বেবি পিংক (মেয়ে)
                 </button>
               </div>
             </div>
@@ -485,9 +429,8 @@
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span id="downloadBtnText">HD JPG ডাউনলোড</span>
+                <span id="downloadBtnText">HD PDF Download</span>
               </button>
-              <p class="download-count-line" id="downloadCountLine">১টি</p>
               <p class="checkout-disclaimer" id="checkoutDisclaimer">
                 ডেমো মোড: ডাউনলোডে ক্লিক করলে প্রিভিউ ও ডেমো PDF এক্সপোর্ট অপশন দেখাবে (কোনো আসল পেমেন্ট কাটা হবে না)।
               </p>
@@ -498,15 +441,7 @@
           <div class="editor-preview-col">
             <div class="preview-card">
               <div class="preview-header">
-                <button type="button" class="live-indicator" id="designViewToggle" aria-haspopup="dialog" title="শুধু ডিজাইনটি বড় করে দেখুন">
-                  <span class="eye-icon" aria-hidden="true">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  </span>
-                  <span id="previewModeLabel">ছবি দেখুন</span>
-                </button>
+                <span class="live-indicator"><span class="live-dot"></span> <span id="previewModeLabel">লাইভ প্রিভিউ</span></span>
                 <span class="preview-size-tag" id="previewSizeTag">8R (৮×১০ ইঞ্চি)</span>
               </div>
 
@@ -515,7 +450,7 @@
               </div>
 
               <p class="drag-hint hidden" id="frameDragHint">
-                টিপস: প্রিভিউর ভেতরে যেকোনো ছবিতে ক্লিক বা ট্যাপ করলে ছবি ঠিক করার পপআপ খুলবে — ওখান থেকে জুম, সরানো বা ঘোরানো যাবে।
+                টিপস: প্রিভিউর ভেতরে যেকোনো ছবিতে মাউস বা আঙুল দিয়ে ড্র্যাগ করে মুখ/বিষয়বস্তু ঠিক জায়গায় আনুন।
               </p>
             </div>
 
@@ -589,28 +524,13 @@
         </div>
         <div class="summary-row">
           <span>ডেমো বিকাশ নম্বর</span>
-          <code>01XXXXXXXXX</code>
+          <code id="modalBkashNumber">01XXXXXXXXX</code>
         </div>
-      </div>
-
-      <!-- bKash Payment Step (Demo) — shown in public mode; download unlocks after confirming -->
-      <div class="modal-payment-step hidden" id="paymentStep">
-        <strong class="payment-step-title">ধাপ ১: বিকাশে পেমেন্ট করুন (Demo)</strong>
-        <p class="payment-step-text">
-          বিকাশ নম্বর <code>01XXXXXXXXXXX</code>-তে <strong id="paymentStepAmount">৳৩০০</strong> পাঠান,
-          তারপর নিচের বাটনে নিশ্চিত করুন। পেমেন্ট নিশ্চিত হলেই ডাউনলোড খুলবে।
-        </p>
-        <button type="button" id="confirmPaymentBtn" class="btn btn-primary btn-full">
-          পেমেন্ট করেছি ✓
-        </button>
-        <p id="paymentConfirmedMsg" class="payment-confirmed hidden" role="status">
-          ✓ পেমেন্ট নিশ্চিত হয়েছে (Demo) — এখন নিচে থেকে ডাউনলোড করুন।
-        </p>
       </div>
 
       <div class="modal-actions">
         <button type="button" id="confirmPdfDownloadBtn" class="btn btn-primary btn-full">
-          HD JPG ডাউনলোড
+          ডেমো HD PDF ফাইল ডাউনলোড করুন
         </button>
         <button type="button" id="printPdfBtn" class="btn btn-outline btn-full">
           প্রিন্ট / ব্রাউজার থেকে Save as PDF
@@ -618,55 +538,6 @@
       </div>
 
       <p id="downloadStatusMsg" class="download-status hidden" role="status"></p>
-    </div>
-  </div>
-
-  <!-- Photo Edit Popup (zoom / move / rotate with per-step undo) -->
-  <div id="photoEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoEditTitle">
-    <div class="modal-card photo-edit-card">
-      <button type="button" class="modal-close" id="closePhotoEditBtn" aria-label="বন্ধ করুন">✕</button>
-
-      <span class="modal-badge">ছবি অ্যাডজাস্ট করুন</span>
-      <h3 id="photoEditTitle">ছবি জুম অ্যাডজাস্ট করুন</h3>
-
-      <div class="photo-edit-stage">
-        <div class="photo-edit-box" id="photoEditBox">
-          <img id="photoEditImg" alt="সম্পাদনার ছবি" draggable="false" />
-        </div>
-      </div>
-      <p class="photo-edit-hint">ছবিটি ধরে ডানে-বামে বা উপরে-নিচে সরান • দুই আঙুলে পিঞ্চ করে জুম করুন</p>
-
-      <div class="photo-edit-zoom-row">
-        <button type="button" id="photoZoomOutBtn" class="btn-step" aria-label="জুম কমান">−</button>
-        <input type="range" id="photoZoomSlider" min="1" max="3" step="0.05" value="1" aria-label="জুম" />
-        <button type="button" id="photoZoomInBtn" class="btn-step" aria-label="জুম বাড়ান">+</button>
-        <span class="slot-zoom-val" id="photoZoomVal">১.০×</span>
-      </div>
-
-      <div class="photo-edit-btn-row">
-        <button type="button" id="photoRotateLeftBtn" class="btn btn-outline btn-sm">⟲ বামে ঘোরান</button>
-        <button type="button" id="photoRotateRightBtn" class="btn btn-outline btn-sm">ডানে ঘোরান ⟳</button>
-        <button type="button" id="photoResetBtn" class="btn btn-outline btn-sm">রিসেট</button>
-      </div>
-
-      <div class="photo-edit-btn-row">
-        <label class="upload-label-btn" for="photoEditFileInput">ছবি বদলান / আপলোড করুন</label>
-        <input type="file" id="photoEditFileInput" accept="image/*" class="file-input-hidden" />
-        <button type="button" id="photoUndoBtn" class="btn btn-outline btn-sm" disabled>↩ আন্ডু</button>
-      </div>
-
-      <button type="button" id="photoDoneBtn" class="btn btn-primary btn-full">সম্পন্ন</button>
-    </div>
-  </div>
-
-  <!-- "ছবি দেখুন" Popup — the full current design, large and centred.
-       app.js clones the live preview sheet into #designViewStage on open. -->
-  <div id="designViewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="designViewTitle">
-    <div class="modal-card design-view-card">
-      <button type="button" class="modal-close" id="closeDesignViewBtn" aria-label="বন্ধ করুন">✕</button>
-      <span class="modal-badge">ডিজাইন প্রিভিউ</span>
-      <h3 id="designViewTitle">ছবি দেখুন</h3>
-      <div class="design-view-stage" id="designViewStage"></div>
     </div>
   </div>
 
