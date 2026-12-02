@@ -1786,6 +1786,26 @@
   const printPdfBtn = document.getElementById("printPdfBtn");
   const downloadStatusMsg = document.getElementById("downloadStatusMsg");
 
+  const photoEditModal = document.getElementById("photoEditModal");
+  const closePhotoEditModalBtn = document.getElementById("closePhotoEditModalBtn");
+  const photoEditSlotBadge = document.getElementById("photoEditSlotBadge");
+  const photoEditStage = document.getElementById("photoEditStage");
+  const photoEditPreviewImg = document.getElementById("photoEditPreviewImg");
+  const photoEditFileInput = document.getElementById("photoEditFileInput");
+  const photoEditUndoBtn = document.getElementById("photoEditUndoBtn");
+  const photoEditResetSampleBtn = document.getElementById("photoEditResetSampleBtn");
+  const photoMoveLeftBtn = document.getElementById("photoMoveLeftBtn");
+  const photoMoveUpBtn = document.getElementById("photoMoveUpBtn");
+  const photoMoveDownBtn = document.getElementById("photoMoveDownBtn");
+  const photoMoveRightBtn = document.getElementById("photoMoveRightBtn");
+  const photoZoomOutBtn = document.getElementById("photoZoomOutBtn");
+  const photoZoomInBtn = document.getElementById("photoZoomInBtn");
+  const photoEditZoomVal = document.getElementById("photoEditZoomVal");
+  const photoRotateLeftBtn = document.getElementById("photoRotateLeftBtn");
+  const photoRotateRightBtn = document.getElementById("photoRotateRightBtn");
+  const photoEditRotateVal = document.getElementById("photoEditRotateVal");
+  const photoEditDoneBtn = document.getElementById("photoEditDoneBtn");
+
   // =========================================================================
   // 5. Helpers (Numbers, Safe URLs, Slideshow & Countdown Timers)
   // =========================================================================
@@ -1884,6 +1904,20 @@
     return { done: false, days, hours, mins, secs };
   }
 
+  function normalizePhotoTransform(tr) {
+    return {
+      zoom: tr && typeof tr.zoom === "number" ? tr.zoom : 1,
+      offsetX: tr && typeof tr.offsetX === "number" ? tr.offsetX : 0,
+      offsetY: tr && typeof tr.offsetY === "number" ? tr.offsetY : 0,
+      rotate: tr && typeof tr.rotate === "number" ? tr.rotate : 0,
+    };
+  }
+
+  function formatPhotoTransform(tr) {
+    const t = normalizePhotoTransform(tr);
+    return `translate(${t.offsetX}%, ${t.offsetY}%) rotate(${t.rotate}deg) scale(${t.zoom})`;
+  }
+
   // =========================================================================
   // 6. Artwork Builder (Frame Templates & Wish/Invite Animated Slideshow)
   // =========================================================================
@@ -1931,9 +1965,9 @@
       img.alt = `${template.title} - ছবি ${i + 1}`;
       img.draggable = false;
 
-      const tr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
+      const tr = normalizePhotoTransform(transforms[i]);
       if (!isThumb) {
-        img.style.transform = `translate(${tr.offsetX}%, ${tr.offsetY}%) scale(${tr.zoom})`;
+        img.style.transform = formatPhotoTransform(tr);
       }
 
       box.appendChild(img);
@@ -1951,39 +1985,54 @@
         let startY = 0;
         let baseOx = 0;
         let baseOy = 0;
-        let dragging = false;
+        let pointerDown = false;
+        let didDrag = false;
 
         box.addEventListener("pointerdown", (e) => {
-          dragging = true;
+          pointerDown = true;
+          didDrag = false;
           startX = e.clientX;
           startY = e.clientY;
-          const curr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
+          const curr = normalizePhotoTransform(transforms[i]);
           baseOx = curr.offsetX;
           baseOy = curr.offsetY;
-          box.setPointerCapture(e.pointerId);
         });
 
         box.addEventListener("pointermove", (e) => {
-          if (!dragging) return;
+          if (!pointerDown) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (!didDrag && Math.hypot(dx, dy) < 6) return;
+          if (!didDrag) {
+            didDrag = true;
+            try {
+              box.setPointerCapture(e.pointerId);
+            } catch (_) {}
+          }
           const rect = box.getBoundingClientRect();
-          const dxPct = ((e.clientX - startX) / Math.max(1, rect.width)) * 100;
-          const dyPct = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
+          const dxPct = (dx / Math.max(1, rect.width)) * 100;
+          const dyPct = (dy / Math.max(1, rect.height)) * 100;
           const nextOx = Math.max(-45, Math.min(45, Math.round((baseOx + dxPct) * 10) / 10));
           const nextOy = Math.max(-45, Math.min(45, Math.round((baseOy + dyPct) * 10) / 10));
-          const zoom = (transforms[i] && transforms[i].zoom) || 1;
-          transforms[i] = { zoom, offsetX: nextOx, offsetY: nextOy };
-          img.style.transform = `translate(${nextOx}%, ${nextOy}%) scale(${zoom})`;
+          const curr = normalizePhotoTransform(transforms[i]);
+          transforms[i] = { ...curr, offsetX: nextOx, offsetY: nextOy };
+          img.style.transform = formatPhotoTransform(transforms[i]);
         });
 
-        const endDrag = () => {
-          if (!dragging) return;
-          dragging = false;
-          data.touched = true;
-          saveStateToStorage();
-          renderBatchControls();
+        const endPointer = (e) => {
+          if (!pointerDown) return;
+          pointerDown = false;
+          if (didDrag) {
+            data.touched = true;
+            saveStateToStorage();
+            renderBatchControls();
+          } else if (e.type === "pointerup") {
+            e.preventDefault();
+            openPhotoEditModal(i);
+          }
         };
-        box.addEventListener("pointerup", endDrag);
-        box.addEventListener("pointercancel", endDrag);
+        box.addEventListener("pointerup", endPointer);
+        box.addEventListener("pointercancel", endPointer);
       }
 
       grid.appendChild(box);
@@ -3214,6 +3263,7 @@
     const zoom = transform && transform.zoom ? transform.zoom : 1;
     const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
     const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
+    const rotate = transform && transform.rotate ? transform.rotate : 0;
 
     ctx.save();
     ctx.beginPath();
@@ -3236,6 +3286,14 @@
     const drawH = baseH * zoom;
     const drawX = x + (w - drawW) / 2 + (offsetX / 100) * w;
     const drawY = y + (h - drawH) / 2 + (offsetY / 100) * h;
+
+    if (rotate !== 0) {
+      const cx = x + w / 2 + (offsetX / 100) * w;
+      const cy = y + h / 2 + (offsetY / 100) * h;
+      ctx.translate(cx, cy);
+      ctx.rotate((rotate * Math.PI) / 180);
+      ctx.translate(-cx, -cy);
+    }
 
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
     ctx.restore();
@@ -3699,6 +3757,96 @@
     pdfModal.classList.add("hidden");
   }
 
+  let activePhotoEditSlot = null;
+  let photoEditHistory = [];
+
+  function syncPhotoEditUndoBtn() {
+    if (photoEditUndoBtn) {
+      photoEditUndoBtn.disabled = photoEditHistory.length === 0;
+    }
+  }
+
+  function pushPhotoEditSnapshot(draft, slot) {
+    if (!draft) return;
+    photoEditHistory.push({
+      src: draft.photos[slot],
+      name: draft.photoNames[slot],
+      transform: normalizePhotoTransform(draft.photoTransforms[slot]),
+    });
+    syncPhotoEditUndoBtn();
+  }
+
+  function applyPhotoEditLive(slot) {
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft || slot === null || slot === undefined) return;
+    const tr = normalizePhotoTransform(draft.photoTransforms[slot]);
+    draft.photoTransforms[slot] = tr;
+
+    if (photoEditPreviewImg) {
+      photoEditPreviewImg.src = draft.photos[slot];
+      photoEditPreviewImg.style.transform = formatPhotoTransform(tr);
+    }
+    if (photoEditZoomVal) {
+      photoEditZoomVal.textContent = `${toBanglaNumber(tr.zoom.toFixed(1))}×`;
+    }
+    if (photoEditRotateVal) {
+      const deg = ((tr.rotate % 360) + 360) % 360;
+      photoEditRotateVal.textContent = `${toBanglaNumber(deg)}°`;
+    }
+
+    const liveImgs = previewStage ? previewStage.querySelectorAll(".photo-slot-box img") : [];
+    const liveImg = liveImgs[slot];
+    if (liveImg) {
+      if (liveImg.src !== draft.photos[slot]) {
+        liveImg.src = draft.photos[slot];
+      }
+      liveImg.style.transform = formatPhotoTransform(tr);
+    }
+  }
+
+  function openPhotoEditModal(slot) {
+    const tpl = getTemplateById(state.activeTemplateId);
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!tpl || !draft || !photoEditModal) return;
+
+    activePhotoEditSlot = slot;
+    photoEditHistory = [];
+    syncPhotoEditUndoBtn();
+
+    if (photoEditSlotBadge) {
+      photoEditSlotBadge.textContent = `ছবি ${toBanglaNumber(slot + 1)}`;
+    }
+    if (photoEditFileInput) {
+      photoEditFileInput.value = "";
+    }
+
+    applyPhotoEditLive(slot);
+    photoEditModal.classList.remove("hidden");
+  }
+
+  function closePhotoEditModal() {
+    if (!photoEditModal || photoEditModal.classList.contains("hidden")) return;
+    photoEditModal.classList.add("hidden");
+    activePhotoEditSlot = null;
+    photoEditHistory = [];
+    syncPhotoEditUndoBtn();
+    renderPhotoSlotControls();
+    renderBatchControls();
+  }
+
+  function mutateActivePhotoTransform(updater) {
+    if (activePhotoEditSlot === null) return;
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft) return;
+    const slot = activePhotoEditSlot;
+    pushPhotoEditSnapshot(draft, slot);
+    const curr = normalizePhotoTransform(draft.photoTransforms[slot]);
+    draft.photoTransforms[slot] = normalizePhotoTransform(updater(curr));
+    draft.touched = true;
+    saveStateToStorage();
+    applyPhotoEditLive(slot);
+  }
+
   function bindEvents() {
     if (viewModeSwitch) {
       viewModeSwitch.addEventListener("click", () => {
@@ -3903,10 +4051,219 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !pdfModal.classList.contains("hidden")) {
-        closePdfModal();
+      if (e.key === "Escape") {
+        if (photoEditModal && !photoEditModal.classList.contains("hidden")) {
+          closePhotoEditModal();
+          return;
+        }
+        if (!pdfModal.classList.contains("hidden")) {
+          closePdfModal();
+        }
       }
     });
+
+    if (photoEditModal) {
+      if (closePhotoEditModalBtn) {
+        closePhotoEditModalBtn.addEventListener("click", closePhotoEditModal);
+      }
+      if (photoEditDoneBtn) {
+        photoEditDoneBtn.addEventListener("click", closePhotoEditModal);
+      }
+      photoEditModal.addEventListener("click", (e) => {
+        if (e.target === photoEditModal) closePhotoEditModal();
+      });
+
+      if (photoEditFileInput) {
+        photoEditFileInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || activePhotoEditSlot === null) return;
+          const slot = activePhotoEditSlot;
+          const draft = getOrCreateDraft(state.activeTemplateId);
+          if (!draft) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            pushPhotoEditSnapshot(draft, slot);
+            draft.photos[slot] = reader.result;
+            draft.photoNames[slot] = file.name;
+            draft.photoTransforms[slot] = { zoom: 1, offsetX: 0, offsetY: 0, rotate: 0 };
+            draft.touched = true;
+            saveStateToStorage();
+            applyPhotoEditLive(slot);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (photoEditResetSampleBtn) {
+        photoEditResetSampleBtn.addEventListener("click", () => {
+          if (activePhotoEditSlot === null) return;
+          const tpl = getTemplateById(state.activeTemplateId);
+          const draft = getOrCreateDraft(state.activeTemplateId);
+          if (!tpl || !draft) return;
+          const slot = activePhotoEditSlot;
+          pushPhotoEditSnapshot(draft, slot);
+          draft.photos[slot] = tpl.defaults.photos[slot];
+          draft.photoNames[slot] = "স্যাম্পল ছবি";
+          draft.photoTransforms[slot] = { zoom: 1, offsetX: 0, offsetY: 0, rotate: 0 };
+          saveStateToStorage();
+          applyPhotoEditLive(slot);
+        });
+      }
+
+      if (photoEditUndoBtn) {
+        photoEditUndoBtn.addEventListener("click", () => {
+          if (activePhotoEditSlot === null || !photoEditHistory.length) return;
+          const draft = getOrCreateDraft(state.activeTemplateId);
+          if (!draft) return;
+          const slot = activePhotoEditSlot;
+          const prev = photoEditHistory.pop();
+          draft.photos[slot] = prev.src;
+          draft.photoNames[slot] = prev.name;
+          draft.photoTransforms[slot] = normalizePhotoTransform(prev.transform);
+          syncPhotoEditUndoBtn();
+          saveStateToStorage();
+          applyPhotoEditLive(slot);
+        });
+      }
+
+      if (photoMoveLeftBtn) {
+        photoMoveLeftBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({ ...t, offsetX: Math.max(-45, t.offsetX - 4) }));
+        });
+      }
+      if (photoMoveRightBtn) {
+        photoMoveRightBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({ ...t, offsetX: Math.min(45, t.offsetX + 4) }));
+        });
+      }
+      if (photoMoveUpBtn) {
+        photoMoveUpBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({ ...t, offsetY: Math.max(-45, t.offsetY - 4) }));
+        });
+      }
+      if (photoMoveDownBtn) {
+        photoMoveDownBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({ ...t, offsetY: Math.min(45, t.offsetY + 4) }));
+        });
+      }
+      if (photoZoomInBtn) {
+        photoZoomInBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({
+            ...t,
+            zoom: Math.min(2.5, Math.round((t.zoom + 0.1) * 100) / 100),
+          }));
+        });
+      }
+      if (photoZoomOutBtn) {
+        photoZoomOutBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({
+            ...t,
+            zoom: Math.max(1, Math.round((t.zoom - 0.1) * 100) / 100),
+          }));
+        });
+      }
+      if (photoRotateLeftBtn) {
+        photoRotateLeftBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({ ...t, rotate: t.rotate - 90 }));
+        });
+      }
+      if (photoRotateRightBtn) {
+        photoRotateRightBtn.addEventListener("click", () => {
+          mutateActivePhotoTransform((t) => ({ ...t, rotate: t.rotate + 90 }));
+        });
+      }
+
+      // 1-finger drag + 2-finger pinch zoom inside popup stage
+      if (photoEditStage) {
+        const activePointers = new Map();
+        let gestureSnapshotPushed = false;
+        let dragStart = null;
+        let pinchStart = null;
+
+        const getPinchDistance = () => {
+          const pts = Array.from(activePointers.values());
+          if (pts.length < 2) return 0;
+          return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        };
+
+        photoEditStage.addEventListener("pointerdown", (e) => {
+          if (activePhotoEditSlot === null) return;
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try {
+            photoEditStage.setPointerCapture(e.pointerId);
+          } catch (_) {}
+
+          const draft = getOrCreateDraft(state.activeTemplateId);
+          if (!draft) return;
+          const tr = normalizePhotoTransform(draft.photoTransforms[activePhotoEditSlot]);
+
+          if (activePointers.size === 1) {
+            gestureSnapshotPushed = false;
+            dragStart = { x: e.clientX, y: e.clientY, ox: tr.offsetX, oy: tr.offsetY };
+            pinchStart = null;
+          } else if (activePointers.size === 2) {
+            if (!gestureSnapshotPushed) {
+              pushPhotoEditSnapshot(draft, activePhotoEditSlot);
+              gestureSnapshotPushed = true;
+            }
+            pinchStart = { dist: Math.max(10, getPinchDistance()), zoom: tr.zoom };
+            dragStart = null;
+          }
+        });
+
+        photoEditStage.addEventListener("pointermove", (e) => {
+          if (!activePointers.has(e.pointerId) || activePhotoEditSlot === null) return;
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          const draft = getOrCreateDraft(state.activeTemplateId);
+          if (!draft) return;
+          const slot = activePhotoEditSlot;
+
+          if (activePointers.size >= 2 && pinchStart) {
+            const ratio = getPinchDistance() / pinchStart.dist;
+            const nextZoom = Math.max(1, Math.min(2.5, Math.round(pinchStart.zoom * ratio * 100) / 100));
+            const curr = normalizePhotoTransform(draft.photoTransforms[slot]);
+            draft.photoTransforms[slot] = { ...curr, zoom: nextZoom };
+            draft.touched = true;
+            applyPhotoEditLive(slot);
+          } else if (activePointers.size === 1 && dragStart) {
+            const dx = e.clientX - dragStart.x;
+            const dy = e.clientY - dragStart.y;
+            if (!gestureSnapshotPushed && Math.hypot(dx, dy) >= 3) {
+              pushPhotoEditSnapshot(draft, slot);
+              gestureSnapshotPushed = true;
+            }
+            if (gestureSnapshotPushed) {
+              const rect = photoEditStage.getBoundingClientRect();
+              const dxPct = (dx / Math.max(1, rect.width)) * 100;
+              const dyPct = (dy / Math.max(1, rect.height)) * 100;
+              const curr = normalizePhotoTransform(draft.photoTransforms[slot]);
+              draft.photoTransforms[slot] = {
+                ...curr,
+                offsetX: Math.max(-45, Math.min(45, Math.round((dragStart.ox + dxPct) * 10) / 10)),
+                offsetY: Math.max(-45, Math.min(45, Math.round((dragStart.oy + dyPct) * 10) / 10)),
+              };
+              draft.touched = true;
+              applyPhotoEditLive(slot);
+            }
+          }
+        });
+
+        const endStagePointer = (e) => {
+          activePointers.delete(e.pointerId);
+          if (activePointers.size === 0) {
+            if (gestureSnapshotPushed) {
+              saveStateToStorage();
+            }
+            gestureSnapshotPushed = false;
+            dragStart = null;
+            pinchStart = null;
+          }
+        };
+        photoEditStage.addEventListener("pointerup", endStagePointer);
+        photoEditStage.addEventListener("pointercancel", endStagePointer);
+      }
+    }
 
     confirmPdfDownloadBtn.addEventListener("click", async () => {
       const queue = state.editorQueueIds;
