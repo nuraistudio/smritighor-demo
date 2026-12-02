@@ -1126,20 +1126,69 @@ body.mode-arrange .template-thumb {
   background: var(--surface);
 }
 
-.live-indicator {
+.preview-eye-btn {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.88rem;
+  padding: 4px 8px;
+  margin: -4px 0 -4px -8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
   font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #16a34a;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+.preview-eye-btn:hover {
+  background: var(--surface-soft);
+}
+
+.preview-eye-btn[aria-pressed="true"] {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.preview-eye-icon {
+  display: block;
+  flex-shrink: 0;
+  transform-origin: center;
+  animation: previewEyeBlink 3.4s ease-in-out infinite;
+}
+
+@keyframes previewEyeBlink {
+  0%, 42%, 52%, 100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  47% {
+    transform: scaleY(0.16);
+    opacity: 0.65;
+  }
+}
+
+/* Clean design-only preview mode (toggled by clicking eye + ছবি দেখুন) */
+#editorView.is-design-only .editor-top-bar,
+#editorView.is-design-only .editor-controls-card,
+#editorView.is-design-only #inviteExtrasCard,
+#editorView.is-design-only #frameDragHint {
+  display: none !important;
+}
+
+#editorView.is-design-only .editor-layout {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+}
+
+#editorView.is-design-only .editor-preview-col {
+  position: static;
+  order: 0;
+  width: 100%;
 }
 
 .preview-size-tag {
