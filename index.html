@@ -39,25 +39,44 @@
         </a>
       </div>
 
-      <!-- View/Edit switch with text labels: ON (left) = পাবলিক, OFF (right) = অ্যাডমিন -->
-      <button
-        type="button"
-        class="ios-toggle-switch has-labels"
-        id="viewModeSwitch"
-        role="switch"
-        aria-checked="true"
-        aria-label="পাবলিক বা অ্যাডমিন মোড পরিবর্তন করুন"
-        title="পাবলিক / অ্যাডমিন"
-      >
-        <span class="vm-label vm-label-public" aria-hidden="true">পাবলিক</span>
-        <span class="vm-label vm-label-admin" aria-hidden="true">অ্যাডমিন</span>
-        <span class="ios-toggle-thumb" aria-hidden="true"></span>
-      </button>
+      <div class="header-right">
+        <nav class="header-nav" aria-label="প্রধান নেভিগেশন">
+          <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ছবির ফ্রেম</a>
+          <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">শুভেচ্ছা</a>
+        </nav>
 
-      <nav class="header-nav" aria-label="প্রধান নেভিগেশন">
-        <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ছবির ফ্রেম</a>
-        <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">শুভেচ্ছা</a>
-      </nav>
+        <!-- Profile button + dropdown menu (login state drives পাবলিক/অ্যাডমিন) -->
+        <div class="profile-wrap">
+          <button
+            type="button"
+            class="profile-btn"
+            id="profileBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-label="প্রোফাইল মেনু"
+            title="প্রোফাইল"
+          >
+            <svg id="profileBtnIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5" />
+            </svg>
+            <span id="profileBtnInitial" class="profile-btn-initial hidden" aria-hidden="true"></span>
+          </button>
+
+          <div class="profile-menu hidden" id="profileMenu" role="menu" aria-label="প্রোফাইল মেনু">
+            <div class="profile-menu-head">
+              <div class="profile-menu-name" id="profileMenuName">অতিথি</div>
+              <div class="profile-menu-sub" id="profileMenuSub">লগইন করে নিজের ডিজাইন সেভ করুন</div>
+              <div class="profile-admin-badge hidden" id="profileAdminBadge">অ্যাডমিন মোড চালু আছে</div>
+            </div>
+            <button type="button" class="profile-menu-item" id="menuGoFrames" role="menuitem">ছবির ফ্রেম</button>
+            <button type="button" class="profile-menu-item" id="menuGoWishes" role="menuitem">শুভেচ্ছা ও আমন্ত্রণ</button>
+            <button type="button" class="profile-menu-item" id="menuMyDesigns" role="menuitem">আমার ডিজাইন</button>
+            <button type="button" class="profile-menu-item" id="menuLogin" role="menuitem">লগইন</button>
+            <button type="button" class="profile-menu-item hidden" id="menuLogout" role="menuitem">লগআউট</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -669,6 +688,32 @@
       <div class="design-view-stage" id="designViewStage"></div>
     </div>
   </div>
+
+  <!-- Login Modal — email login; the owner email turns on অ্যাডমিন মোড -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeLoginBtn" aria-label="বন্ধ করুন">✕</button>
+      <span class="modal-badge">প্রোফাইল</span>
+      <h3 id="loginTitle">লগইন করুন</h3>
+      <p class="modal-desc">নিজের ইমেইল দিয়ে লগইন করে ডিজাইন সেভ ও এডিট করুন।</p>
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="loginName">নাম (ঐচ্ছিক)</label>
+          <input type="text" id="loginName" autocomplete="name" placeholder="আপনার নাম" />
+        </div>
+        <div class="field">
+          <label for="loginEmail">ইমেইল</label>
+          <input type="email" id="loginEmail" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">লগইন করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Site toast (short status messages, e.g. login/logout) -->
+  <div id="siteToast" class="site-toast hidden" role="status"></div>
 
   <!-- 5. Simple Footer -->
   <footer class="site-footer">

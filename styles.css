@@ -70,8 +70,7 @@ textarea {
 }
 
 .header-inner {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: center;
   gap: 8px 12px;
   height: 60px;
@@ -85,12 +84,12 @@ textarea {
   justify-self: start;
 }
 
-.ios-toggle-switch {
-  justify-self: center;
-}
-
-.header-nav {
-  justify-self: end;
+.header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -131,95 +130,6 @@ textarea {
   color: var(--text-light);
 }
 
-/* Exact iPhone (iOS) View/Edit toggle switch (no text labels) */
-.ios-toggle-switch {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  display: inline-block;
-  width: 51px;
-  height: 31px;
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: 999px;
-  background-color: #E9E9EA;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.2s ease;
-}
-
-.ios-toggle-switch.is-on {
-  background-color: var(--primary);
-}
-
-.ios-toggle-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.24), 0 1px 2px rgba(15, 23, 42, 0.14);
-  transition: transform 0.2s ease;
-  pointer-events: none;
-}
-
-.ios-toggle-switch.is-on .ios-toggle-thumb {
-  transform: translateX(20px);
-}
-
-/* Labelled switch: ON shows পাবলিক on the left, OFF shows অ্যাডমিন on the right */
-.ios-toggle-switch.has-labels {
-  width: 104px;
-  height: 32px;
-}
-
-.ios-toggle-switch.has-labels .ios-toggle-thumb {
-  width: 28px;
-  height: 28px;
-}
-
-.ios-toggle-switch.has-labels.is-on .ios-toggle-thumb {
-  transform: translateX(72px);
-}
-
-.ios-toggle-switch .vm-label {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.ios-toggle-switch .vm-label-public {
-  left: 0;
-  width: 72px;
-  text-align: center;
-  color: #ffffff;
-}
-
-.ios-toggle-switch .vm-label-admin {
-  right: 0;
-  width: 72px;
-  text-align: center;
-  color: var(--text);
-}
-
-.ios-toggle-switch.has-labels.is-on .vm-label-public {
-  opacity: 1;
-}
-
-.ios-toggle-switch.has-labels:not(.is-on) .vm-label-admin {
-  opacity: 1;
-}
-
 .header-nav {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -233,12 +143,140 @@ textarea {
   flex-shrink: 0;
 }
 
-/* Toggle stays exactly centred in the header at every width (grid layout above) */
+/* Header stays a single flex row at every width */
 @media (min-width: 640px) {
   .header-inner {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
   }
+}
+
+/* Profile button + dropdown menu (header, far right) */
+.profile-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease;
+}
+
+.profile-btn:hover {
+  background: var(--primary-hover);
+}
+
+.profile-btn-initial {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.profile-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 248px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 8px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-menu-head {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--surface-soft);
+  margin-bottom: 6px;
+}
+
+.profile-menu-name {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-menu-sub {
+  font-size: 0.8rem;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-admin-badge {
+  display: inline-block;
+  margin-top: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.profile-menu-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  width: 100%;
+}
+
+.profile-menu-item:hover {
+  background: var(--surface-soft);
+}
+
+/* Login form inside the modal */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-form .modal-actions {
+  margin-top: 2px;
+}
+
+/* Site toast — short status pill in the featured-tag palette */
+.site-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  max-width: calc(100vw - 32px);
+  text-align: center;
 }
 
 @media (max-width: 420px) {
@@ -511,18 +549,12 @@ textarea {
 }
 
 .template-thumb {
-  background: #f1f5f9;
-  padding: 20px 16px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 272px;
   flex-shrink: 0;
   position: relative;
-}
-
-body.mode-arrange .template-thumb {
-  padding-top: 48px;
 }
 
 .template-featured-tag {
@@ -539,10 +571,10 @@ body.mode-arrange .template-thumb {
 }
 
 .template-card-body {
-  padding: 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   flex: 1;
 }
 
@@ -573,18 +605,23 @@ body.mode-arrange .template-thumb {
   margin: 0;
   font-size: 1.08rem;
   line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .template-card-desc {
   margin: 0;
   font-size: 0.87rem;
   color: var(--text-muted);
-  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .template-card-footer {
-  margin-top: 6px;
-  padding-top: 12px;
+  margin-top: auto;
+  padding-top: 10px;
   border-top: 1px solid var(--surface-soft);
   display: flex;
   align-items: center;
@@ -596,6 +633,16 @@ body.mode-arrange .template-thumb {
 .card-cta {
   color: var(--primary);
   font-weight: 700;
+}
+
+.duration-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.duration-info svg {
+  flex-shrink: 0;
 }
 
 /* =========================================================
@@ -638,10 +685,16 @@ body.mode-arrange .template-thumb {
 }
 
 .artwork-sheet.is-thumb {
-  max-width: 215px;
+  max-width: none;
+  width: 100%;
   padding: 11px;
   gap: 8px;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+}
+
+/* Artwork-background designs touch the card edges in thumbs */
+.artwork-sheet.is-thumb.has-artwork {
+  padding: 0;
 }
 
 /* Inner Frame Layouts */
@@ -3257,7 +3310,7 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
 
 /* Frame Landscape orientation in thumbnails & slideshow media badge */
 .artwork-sheet.is-thumb.is-frame-landscape {
-  max-width: 245px;
+  max-width: none;
 }
 
 .artwork-sheet.is-frame-landscape .collage-grid-4 {
@@ -3465,7 +3518,7 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   display: block;
   width: 100%;
   flex-shrink: 0;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
   border-radius: 14px;
   overflow: hidden;
   background: #0f172a;
@@ -3473,7 +3526,7 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
 }
 
 .artwork-sheet.is-wish.orient-vertical .slideshow-stage {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 3 / 4;
 }
 
 .artwork-sheet.is-wish.orient-landscape .slideshow-stage {
@@ -3482,7 +3535,6 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
 
 .artwork-sheet.is-wish.is-thumb .slideshow-stage {
   border-radius: 8px;
-  aspect-ratio: 4 / 3;
 }
 
 .is-thumb .slideshow-item {
