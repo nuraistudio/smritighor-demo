@@ -1,0 +1,188 @@
+/* Smritighor — Part A (card updates) + Part B (profile menu / login) checks.
+   Run: NODE_PATH=/tmp/smriti-test/node_modules node tests/profile-and-cards.test.js */
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require("jsdom");
+
+const root = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+const js = fs.readFileSync(path.join(root, "app.js"), "utf8");
+
+let pass = 0, fail = 0;
+function check(name, cond) {
+  if (cond) { pass++; console.log("  PASS", name); }
+  else { fail++; console.log("  FAIL", name); }
+}
+function cssBlock(selectorRe) {
+  const m = css.match(selectorRe);
+  return m ? m[0] : "";
+}
+
+console.log("== CSS checks (Part A) ==");
+const thumbBlock = cssBlock(/\.template-thumb \{[^}]*\}/);
+check("A1 .template-thumb padding 0", /padding:\s*0;/.test(thumbBlock));
+check("A1 .template-thumb no min-height 272px", !/min-height/.test(thumbBlock));
+check("A1 .template-thumb no light bg", !/#f1f5f9/.test(thumbBlock));
+check("A1 mode-arrange thumb rule removed", !css.includes("body.mode-arrange .template-thumb"));
+const isThumbBlock = cssBlock(/\.artwork-sheet\.is-thumb \{[^}]*\}/);
+check("A1 .is-thumb max-width none", /max-width:\s*none/.test(isThumbBlock));
+check("A1 .is-thumb width 100%", /width:\s*100%/.test(isThumbBlock));
+const artThumbBlock = cssBlock(/\.artwork-sheet\.is-thumb\.has-artwork \{[^}]*\}/);
+check("A1 .is-thumb.has-artwork padding 0", /padding:\s*0;/.test(artThumbBlock));
+const landThumbBlock = cssBlock(/\.artwork-sheet\.is-thumb\.is-frame-landscape \{[^}]*\}/);
+check("A1 landscape thumb max-width none", /max-width:\s*none/.test(landThumbBlock));
+
+const stageBase = cssBlock(/\.slideshow-stage \{[^}]*\}/);
+check("A2 slideshow default 16/10", /aspect-ratio:\s*16 \/ 10/.test(stageBase));
+const stageVert = cssBlock(/\.artwork-sheet\.is-wish\.orient-vertical \.slideshow-stage \{[^}]*\}/);
+check("A2 vertical stage 3/4", /aspect-ratio:\s*3 \/ 4/.test(stageVert));
+const stageLand = cssBlock(/\.artwork-sheet\.is-wish\.orient-landscape \.slideshow-stage \{[^}]*\}/);
+check("A2 landscape stage 16/10", /aspect-ratio:\s*16 \/ 10/.test(stageLand));
+const stageThumb = cssBlock(/\.artwork-sheet\.is-wish\.is-thumb \.slideshow-stage \{[^}]*\}/);
+check("A2 thumb override has no aspect-ratio", stageThumb !== "" && !/aspect-ratio/.test(stageThumb));
+const stageLanding = cssBlock(/\.landing-cat-visual \.artwork-sheet\.is-wish\.is-thumb \.slideshow-stage \{[^}]*\}/);
+check("A2 landing override untouched (4/3)", /aspect-ratio:\s*4 \/ 3/.test(stageLanding));
+
+const titleBlock = cssBlock(/\.template-card-title \{[^}]*\}/);
+check("A3 title one-line", /white-space:\s*nowrap/.test(titleBlock) && /text-overflow:\s*ellipsis/.test(titleBlock));
+const descBlock = cssBlock(/\.template-card-desc \{[^}]*\}/);
+check("A3 desc one-line", /white-space:\s*nowrap/.test(descBlock) && /text-overflow:\s*ellipsis/.test(descBlock));
+const footerBlock = cssBlock(/\.template-card-footer \{[^}]*\}/);
+check("A3 footer margin-top auto", /margin-top:\s*auto/.test(footerBlock));
+
+console.log("== Switch removal (Part B) ==");
+check("B1 no viewModeSwitch in html/js/css", !/viewModeSwitch/.test(html + js + css));
+check("B1 no ios-toggle CSS", !/ios-toggle/.test(css + html));
+check("B1 no loadSavedViewMode", !js.includes("loadSavedViewMode"));
+
+function makeDom(seedUser) {
+  const dom = new JSDOM(html, {
+    url: "https://smritighor.test/",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  window.HTMLElement.prototype.scrollIntoView = function () {};
+  if (seedUser) {
+    window.localStorage.setItem("smritighor-user", JSON.stringify(seedUser));
+  }
+  const script = window.document.createElement("script");
+  script.textContent = js;
+  window.document.body.appendChild(script);
+  return dom;
+}
+const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+
+console.log("== DOM: logged out ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  check("B2 profile button exists", !!d.getElementById("profileBtn"));
+  check("B2 profile menu exists", !!d.getElementById("profileMenu"));
+  check("B5 logged out -> mode-view", d.body.classList.contains("mode-view") && !d.body.classList.contains("mode-arrange"));
+  check("B3 menu shows অতিথি", d.getElementById("profileMenuName").textContent === "অতিথি");
+  check("B3 লগইন visible, লগআউট hidden",
+    !d.getElementById("menuLogin").classList.contains("hidden") &&
+    d.getElementById("menuLogout").classList.contains("hidden"));
+  const menu = d.getElementById("profileMenu");
+  check("B2 menu starts hidden", menu.classList.contains("hidden"));
+  click(d.getElementById("profileBtn"));
+  check("B2 menu opens on click", !menu.classList.contains("hidden"));
+  check("B2 aria-expanded true", d.getElementById("profileBtn").getAttribute("aria-expanded") === "true");
+  click(d.body);
+  check("B2 menu closes on outside click", menu.classList.contains("hidden"));
+
+  console.log("== DOM: cards (Part A) ==");
+  const frameCards = d.querySelectorAll("#frameGalleryGrid .template-card");
+  check("A frame cards rendered", frameCards.length > 0);
+  const frameFooter = frameCards[0].querySelector(".template-card-footer span");
+  check("A4 frame footer = slots", /ছবির স্লট/.test(frameFooter.textContent));
+  const wishCards0 = d.querySelectorAll("#wishTemplatesGrid .template-card");
+  check("A wish cards rendered (14)", wishCards0.length === 14);
+  // Switch wish gallery to video mode via its tab
+  const tabs = d.querySelectorAll("#wishMediaTabs .tab-btn");
+  const videoTab = [...tabs].find((b) => b.textContent.includes("ভিডিও"));
+  click(videoTab);
+  const wishCards = d.querySelectorAll("#wishTemplatesGrid .template-card");
+  let allDuration = true, anyCountdown = false;
+  wishCards.forEach((c) => {
+    const f = c.querySelector(".template-card-footer span").textContent;
+    if (!/[০-৯]+:[০-৯]+/.test(f)) allDuration = false;
+    if (f.includes("কাউন্টডাউন")) anyCountdown = true;
+  });
+  check("A4 wish video footers show duration", allDuration);
+  check("A4 no কাউন্টডাউন in wish footers", !anyCountdown);
+  const title = wishCards[0].querySelector(".template-card-title");
+  check("A3 card title element present", !!title);
+
+  console.log("== DOM: আমার ডিজাইন with no selection ==");
+  click(d.getElementById("profileBtn"));
+  click(d.getElementById("menuMyDesigns"));
+  check("B3 toast asks to select inside a template",
+    d.getElementById("siteToast").textContent.includes("বাছাই করুন"));
+  check("B3 editor not opened", d.getElementById("editorView").classList.contains("hidden"));
+
+  console.log("== DOM: login as guest email ==");
+  click(d.getElementById("profileBtn"));
+  click(d.getElementById("menuLogin"));
+  check("B4 login modal opens", !d.getElementById("loginModal").classList.contains("hidden"));
+  d.getElementById("loginName").value = "Test User";
+  d.getElementById("loginEmail").value = "guest@example.com";
+  d.getElementById("loginForm").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  check("B4 guest login -> mode-view", d.body.classList.contains("mode-view"));
+  check("B4 user saved to localStorage",
+    JSON.parse(dom.window.localStorage.getItem("smritighor-user")).email === "guest@example.com");
+  check("B4 toast লগইন হয়েছে", d.getElementById("siteToast").textContent === "লগইন হয়েছে");
+  check("B2 button shows initial T", d.getElementById("profileBtnInitial").textContent === "T");
+  check("B3 menu name = Test User", d.getElementById("profileMenuName").textContent === "Test User");
+  check("B3 admin badge hidden for guest", d.getElementById("profileAdminBadge").classList.contains("hidden"));
+  check("B3 লগআউট visible after login", !d.getElementById("menuLogout").classList.contains("hidden"));
+
+  console.log("== DOM: logout ==");
+  click(d.getElementById("profileBtn"));
+  click(d.getElementById("menuLogout"));
+  check("B4 logout -> mode-view", d.body.classList.contains("mode-view"));
+  check("B4 logout clears storage", dom.window.localStorage.getItem("smritighor-user") === null);
+  check("B4 toast লগআউট হয়েছে", d.getElementById("siteToast").textContent === "লগআউট হয়েছে");
+  dom.window.close();
+}
+
+console.log("== DOM: owner login -> admin ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  click(d.getElementById("profileBtn"));
+  click(d.getElementById("menuLogin"));
+  d.getElementById("loginEmail").value = "nurmohammod346@gmail.com";
+  d.getElementById("loginForm").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  check("B4 owner login -> mode-arrange", d.body.classList.contains("mode-arrange"));
+  check("B4 owner toast", d.getElementById("siteToast").textContent.includes("অ্যাডমিন মোড"));
+  check("B3 admin badge visible for owner", !d.getElementById("profileAdminBadge").classList.contains("hidden"));
+  // Open a frame template editor -> admin design-upload card visible
+  const firstFrame = d.querySelector("#frameGalleryGrid .template-card");
+  click(firstFrame);
+  check("B editor opens", !d.getElementById("editorView").classList.contains("hidden"));
+  check("B4 design-upload panel visible in arrange mode",
+    !d.getElementById("designUploadGroup").classList.contains("hidden"));
+  dom.window.close();
+}
+
+console.log("== DOM: owner pre-seeded -> starts in admin ==");
+{
+  const dom = makeDom({ name: "Nur", email: "nurmohammod346@gmail.com" });
+  const d = dom.window.document;
+  check("B5 pre-seeded owner -> mode-arrange at load", d.body.classList.contains("mode-arrange"));
+  check("B5 menu shows owner email", d.getElementById("profileMenuSub").textContent === "nurmohammod346@gmail.com");
+  dom.window.close();
+}
+{
+  const dom = makeDom({ name: "", email: "someone@example.com" });
+  const d = dom.window.document;
+  check("B5 pre-seeded guest -> mode-view at load", d.body.classList.contains("mode-view"));
+  check("B5 guest initial from email", d.getElementById("profileBtnInitial").textContent === "S");
+  dom.window.close();
+}
+
+console.log(`\nTOTAL: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
