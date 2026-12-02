@@ -564,6 +564,70 @@
     </div>
   </div>
 
+  <!-- Single Photo Editor Popup (click any photo in editor) -->
+  <div id="photoEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoEditModalTitle">
+    <div class="modal-card photo-edit-modal-card">
+      <button type="button" class="modal-close" id="closePhotoEditModalBtn" aria-label="বন্ধ করুন">✕</button>
+
+      <div class="photo-edit-head">
+        <span class="badge" id="photoEditSlotBadge">ছবি ১</span>
+        <h3 id="photoEditModalTitle">ছবি জুম ও অ্যাডজাস্ট করুন</h3>
+      </div>
+
+      <div class="photo-edit-stage" id="photoEditStage" aria-label="ছবি প্রিভিউ ও পিঞ্চ জুম এলাকা">
+        <img id="photoEditPreviewImg" src="" alt="সম্পাদনার ছবি" draggable="false" />
+      </div>
+      <p class="photo-edit-hint">আঙুল দিয়ে ড্র্যাগ বা পিঞ্চ জুম করুন, অথবা নিচের বাটন ব্যবহার করুন</p>
+
+      <div class="photo-edit-controls">
+        <div class="photo-edit-row">
+          <label for="photoEditFileInput" class="btn btn-primary btn-sm photo-edit-upload-btn">
+            নতুন ছবি দিন
+          </label>
+          <input type="file" id="photoEditFileInput" accept="image/*" class="file-input-hidden" />
+          <button type="button" id="photoEditUndoBtn" class="btn btn-outline btn-sm" disabled>
+            ↶ আনডু
+          </button>
+          <button type="button" id="photoEditResetSampleBtn" class="btn btn-outline btn-sm">
+            স্যাম্পল
+          </button>
+        </div>
+
+        <div class="photo-edit-grid">
+          <div class="photo-edit-group">
+            <span class="photo-edit-group-label">অবস্থান (Move)</span>
+            <div class="photo-move-pad">
+              <button type="button" id="photoMoveLeftBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="বামে সরান">←</button>
+              <button type="button" id="photoMoveUpBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="উপরে সরান">↑</button>
+              <button type="button" id="photoMoveDownBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="নিচে সরান">↓</button>
+              <button type="button" id="photoMoveRightBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="ডানে সরান">→</button>
+            </div>
+          </div>
+
+          <div class="photo-edit-group">
+            <span class="photo-edit-group-label">জুম (<span id="photoEditZoomVal">১.০×</span>)</span>
+            <div class="photo-tool-pair">
+              <button type="button" id="photoZoomOutBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="জুম কমান">−</button>
+              <button type="button" id="photoZoomInBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="জুম বাড়ান">+</button>
+            </div>
+          </div>
+
+          <div class="photo-edit-group">
+            <span class="photo-edit-group-label">ঘোরান (<span id="photoEditRotateVal">০°</span>)</span>
+            <div class="photo-tool-pair">
+              <button type="button" id="photoRotateLeftBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="বামে ঘোরান">↺</button>
+              <button type="button" id="photoRotateRightBtn" class="btn btn-outline btn-sm photo-tool-btn" aria-label="ডানে ঘোরান">↻</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="photo-edit-footer">
+        <button type="button" id="photoEditDoneBtn" class="btn btn-primary btn-full">সম্পন্ন</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. Simple Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
