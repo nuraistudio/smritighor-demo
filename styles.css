@@ -180,6 +180,39 @@ textarea {
   line-height: 1;
 }
 
+.profile-btn-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.google-signin-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 .profile-menu {
   position: absolute;
   top: calc(100% + 8px);
@@ -352,8 +385,8 @@ textarea {
 }
 
 .nav-link.active {
-  background: var(--surface);
-  color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
   box-shadow: var(--shadow-sm);
 }
 
@@ -2123,14 +2156,10 @@ body.mode-view .preview-stage .artwork-sheet::after {
   pointer-events: none;
 }
 
-/* Owner "সাজানো" mode: hide ALL demo price labels — the per-card price tags
-   and the section "প্রতিটি ডেমো মূল্য" notes. They show again in public
-   "দেখা" mode. (Selection-bar total + checkout total are purchase flow and
-   are NOT hidden.) */
-body.mode-arrange .price-tag,
-body.mode-arrange .section-price-note {
-  display: none !important;
-}
+/* Prices stay visible in BOTH modes — the owner asked (2026-12-02) to see
+   the per-card price next to the size tag, and the section price note,
+   while in admin "সাজানো" mode too, for frame and slideshow cards alike.
+   (Earlier rule hid them in arrange mode; removed at his request.) */
 
 /* =========================================================
    PRINT SIZE SELECTOR & PROPORTIONAL FRAME PREVIEW

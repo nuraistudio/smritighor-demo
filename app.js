@@ -5,6 +5,7 @@
   const PRINT_DPI = 300;
   const USER_STORAGE_KEY = "smritighor-user";
   const OWNER_EMAIL = "nurmohammod346@gmail.com";
+  const GOOGLE_CLIENT_ID = "535218206264-900q4pui6fvjhd98tg6se2ahqhuuml8d.apps.googleusercontent.com";
   const STATE_STORAGE_KEY = "smritighor_state_v2";
   const GUEST_WISHES_STORAGE_KEY = "smritighor_guest_wishes_v1";
 
@@ -2080,6 +2081,8 @@
   const profileBtn = document.getElementById("profileBtn");
   const profileBtnIcon = document.getElementById("profileBtnIcon");
   const profileBtnInitial = document.getElementById("profileBtnInitial");
+  const profileBtnPhoto = document.getElementById("profileBtnPhoto");
+  const googleSignInBtn = document.getElementById("googleSignInBtn");
   const profileMenu = document.getElementById("profileMenu");
   const profileMenuName = document.getElementById("profileMenuName");
   const profileMenuSub = document.getElementById("profileMenuSub");
@@ -3362,6 +3365,26 @@
         profileBtnIcon.classList.remove("hidden");
       }
     }
+    if (profileBtnPhoto) {
+      if (loggedIn && user.picture) {
+        if (profileBtnPhoto.getAttribute("src") !== user.picture) {
+          profileBtnPhoto.src = user.picture;
+        }
+        profileBtnPhoto.onerror = () => {
+          profileBtnPhoto.classList.add("hidden");
+          if (profileBtnInitial) {
+            profileBtnInitial.textContent = displayName.charAt(0).toUpperCase();
+            profileBtnInitial.classList.remove("hidden");
+          }
+        };
+        profileBtnPhoto.classList.remove("hidden");
+        if (profileBtnInitial) profileBtnInitial.classList.add("hidden");
+        if (profileBtnIcon) profileBtnIcon.classList.add("hidden");
+      } else {
+        profileBtnPhoto.classList.add("hidden");
+        profileBtnPhoto.removeAttribute("src");
+      }
+    }
     if (profileMenuName) profileMenuName.textContent = displayName;
     if (profileMenuSub) {
       profileMenuSub.textContent = loggedIn
@@ -3387,6 +3410,75 @@
 
   function closeLoginModal() {
     if (loginModal) loginModal.classList.add("hidden");
+  }
+
+  function parseJwtPayload(token) {
+    try {
+      const part = String(token).split(".")[1];
+      if (!part) return null;
+      const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      return JSON.parse(json);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function handleGoogleCredential(response) {
+    const payload =
+      response && response.credential ? parseJwtPayload(response.credential) : null;
+    if (!payload || !payload.email) {
+      showToast("Google লগইন হয়নি, আবার চেষ্টা করুন");
+      return;
+    }
+    const user = {
+      name: payload.name || "",
+      email: payload.email,
+      picture: payload.picture || "",
+    };
+    state.user = user;
+    try {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    } catch (err) {
+      // ignore
+    }
+    closeLoginModal();
+    if (isOwnerUser(user)) {
+      setViewMode("arrange");
+      showToast("স্বাগতম! অ্যাডমিন মোড চালু হয়েছে");
+    } else {
+      setViewMode("view");
+      showToast("লগইন হয়েছে");
+    }
+  }
+
+  function initGoogleSignIn() {
+    if (!googleSignInBtn) return;
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.indexOf("__") === 0) return;
+    let tries = 0;
+    const attempt = () => {
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredential,
+        });
+        google.accounts.id.renderButton(googleSignInBtn, {
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "pill",
+          width: 260,
+        });
+      } else if (tries++ < 20) {
+        window.setTimeout(attempt, 500);
+      }
+    };
+    attempt();
   }
 
   function handleLoginSubmit(e) {
@@ -3418,6 +3510,9 @@
       localStorage.removeItem(USER_STORAGE_KEY);
     } catch (e) {
       // ignore
+    }
+    if (window.google && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
     }
     closeProfileMenu();
     setViewMode("view");
@@ -6131,6 +6226,7 @@
     if (menuLogin) menuLogin.addEventListener("click", openLoginModal);
     if (menuLogout) menuLogout.addEventListener("click", handleLogout);
     if (loginForm) loginForm.addEventListener("submit", handleLoginSubmit);
+    initGoogleSignIn();
     if (closeLoginBtn) closeLoginBtn.addEventListener("click", closeLoginModal);
     if (loginModal) {
       loginModal.addEventListener("click", (e) => {

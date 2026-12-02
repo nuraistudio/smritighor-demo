@@ -61,6 +61,7 @@
               <path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5" />
             </svg>
             <span id="profileBtnInitial" class="profile-btn-initial hidden" aria-hidden="true"></span>
+            <img id="profileBtnPhoto" class="profile-btn-photo hidden" alt="" aria-hidden="true" />
           </button>
 
           <div class="profile-menu hidden" id="profileMenu" role="menu" aria-label="প্রোফাইল মেনু">
@@ -695,7 +696,11 @@
       <button type="button" class="modal-close" id="closeLoginBtn" aria-label="বন্ধ করুন">✕</button>
       <span class="modal-badge">প্রোফাইল</span>
       <h3 id="loginTitle">লগইন করুন</h3>
-      <p class="modal-desc">নিজের ইমেইল দিয়ে লগইন করে ডিজাইন সেভ ও এডিট করুন।</p>
+      <p class="modal-desc">Google বা নিজের ইমেইল দিয়ে লগইন করে ডিজাইন সেভ ও এডিট করুন।</p>
+      <div class="google-signin-wrap">
+        <div id="googleSignInBtn"></div>
+        <div class="login-divider"><span>অথবা ইমেইল দিয়ে</span></div>
+      </div>
       <form id="loginForm" class="login-form">
         <div class="field">
           <label for="loginName">নাম (ঐচ্ছিক)</label>
@@ -731,6 +736,7 @@
     </div>
   </footer>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="app.js"></script>
 </body>
 </html>
