@@ -2410,6 +2410,8 @@
   const designViewModal = document.getElementById("designViewModal");
   const designViewStage = document.getElementById("designViewStage");
   const closeDesignViewBtn = document.getElementById("closeDesignViewBtn");
+  const designViewActions = document.getElementById("designViewActions");
+  const designViewEditBtn = document.getElementById("designViewEditBtn");
 
   const designUploadGroup = document.getElementById("designUploadGroup");
   const designPdfInput = document.getElementById("designPdfInput");
@@ -2771,14 +2773,14 @@
     const heroBox = buildPhotoBox(template, data, 0, options);
     heroBox.classList.add("art-slot");
     positionArtBox(heroBox, map, spec.hero.x0, spec.hero.y0, spec.hero.x1, spec.hero.y1);
-    heroBox.style.borderRadius = `${map.w(spec.hero.r)}cqw`;
+    heroBox.style.borderRadius = "0";
     sheet.appendChild(heroBox);
 
     spec.smalls.forEach((rect, i) => {
       const box = buildPhotoBox(template, data, i + 1, options);
       box.classList.add("art-slot");
       positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
-      box.style.borderRadius = `${map.w(rect.r)}cqw`;
+      box.style.borderRadius = "0";
       sheet.appendChild(box);
     });
 
@@ -2904,7 +2906,7 @@
       const box = buildPhotoBox(template, data, i + 1, options);
       box.classList.add("art-slot");
       positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
-      box.style.borderRadius = `${map.w(rect.r)}cqw`;
+      box.style.borderRadius = "0";
       sheet.appendChild(box);
     });
 
@@ -3667,7 +3669,7 @@
     document.body.classList.toggle("mode-arrange", !isView);
 
     if (previewModeLabel) {
-      previewModeLabel.textContent = "ছবি দেখুন";
+      previewModeLabel.textContent = "ছবি দেখতে এখানে ক্লিক করুন";
     }
 
     document.querySelectorAll(".template-card[data-template-id]").forEach((card) => {
@@ -4559,7 +4561,7 @@
   }
 
   // =========================================================================
-  // "ছবি দেখুন" popup + admin design upload (PDF / font capture)
+  // "ছবি দেখতে এখানে ক্লিক করুন" popup + admin design upload (PDF / font capture)
   // =========================================================================
   // The eye button opens a modal popup holding a scaled clone of the live
   // preview sheet (the user's current photos/text included); closing the
@@ -4568,6 +4570,8 @@
   // are captured with pdf.js and stored in IndexedDB in this browser only.
   // Everything here is defensive: a failure in this panel must never break
   // the editor.
+  let designViewOpen = false;
+
   function openDesignView() {
     if (!designViewModal || !designViewStage || !previewStage) return;
     const sheet =
@@ -4593,12 +4597,38 @@
       clone.style.transform = `scale(${scale})`;
       wrap.style.width = `${Math.round(natW * scale)}px`;
       wrap.style.height = `${Math.round(natH * scale)}px`;
+
+      // Editing from inside the popup (owner, 2026-12-03): the clone's
+      // own tap handlers are not copied by cloneNode, so wire each photo
+      // box (DOM order = slot order, same as the live preview) to open
+      // that photo's editor. Works in public mode too — customers edit
+      // their own photos before checkout; nothing here is owner-gated.
+      clone.querySelectorAll(".photo-slot-box").forEach((box, i) => {
+        box.addEventListener("click", () => {
+          closeDesignView();
+          openPhotoEditor(i);
+        });
+      });
+    }
+    // The edit button + hint only make sense for frame templates (the
+    // photo editor exists only for them).
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    if (designViewActions) {
+      designViewActions.classList.toggle("hidden", !(tpl && tpl.category === "frame"));
     }
     designViewModal.classList.remove("hidden");
+    designViewOpen = true;
+    // Keep the page behind the popup fixed: pinch/scroll gestures in
+    // the popup must not zoom or scroll the background (owner report).
+    lockBodyScroll();
   }
 
   function closeDesignView() {
     if (designViewModal) designViewModal.classList.add("hidden");
+    if (designViewOpen) {
+      designViewOpen = false;
+      unlockBodyScroll();
+    }
   }
 
   function syncDesignUploadPanel() {
@@ -6053,7 +6083,7 @@
               Y(rect.y0),
               SW(rect.x1 - rect.x0),
               SH(rect.y1 - rect.y0),
-              SW(rect.r),
+              0,
               artTransforms[i + 1]
             );
           });
@@ -6181,7 +6211,7 @@
               Y(rect.y0),
               SW(rect.x1 - rect.x0),
               SH(rect.y1 - rect.y0),
-              SW(rect.r),
+              0,
               artTransforms[idx]
             );
           };
@@ -6397,7 +6427,7 @@
         const x = contentX + col * (cellW + gap);
         const y = gridTop + rowIdx * (blockH + gap);
         if (loaded12[i]) {
-          drawRoundedImageCover(ctx, loaded12[i], x, y, cellW, photoH, Math.round(16 * u), transforms12[i]);
+          drawRoundedImageCover(ctx, loaded12[i], x, y, cellW, photoH, 0, transforms12[i]);
         }
         ctx.fillStyle = themeColors.sub;
         ctx.font = `600 ${Math.round(22 * u)}px ${SMALL_FONT_STACK}`;
@@ -6510,7 +6540,7 @@
       );
       const transformsHero = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
       if (loadedHero[0]) {
-        drawRoundedImageCover(ctx, loadedHero[0], contentX, photoTop, heroW, photoAreaH, Math.round(24 * u), transformsHero[0]);
+        drawRoundedImageCover(ctx, loadedHero[0], contentX, photoTop, heroW, photoAreaH, 0, transformsHero[0]);
       }
       [
         [1, rightX, photoTop],
@@ -6519,7 +6549,7 @@
         [4, rightX + cellW + gap, photoTop + cellH + gap],
       ].forEach(([idx, x, y]) => {
         if (loadedHero[idx]) {
-          drawRoundedImageCover(ctx, loadedHero[idx], x, y, cellW, cellH, Math.round(18 * u), transformsHero[idx]);
+          drawRoundedImageCover(ctx, loadedHero[idx], x, y, cellW, cellH, 0, transformsHero[idx]);
         }
       });
 
@@ -6592,7 +6622,9 @@
     );
     const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
 
-    const radius = Math.round(28 * u);
+    // Square corners on every photo (owner, 2026-12-03): photos print
+    // with square corners, so slot photos are never rounded in export.
+    const radius = 0;
     const gap = Math.round(24 * u);
     let dividerY = photoTopY + photoAreaH + photoToDividerGap;
 
@@ -6762,6 +6794,43 @@
       offsetY: tr.offsetY || 0,
       rotation: tr.rotation || 0,
     };
+  }
+
+  // Photos may now sit BELOW the old cover zoom of 1: a freshly uploaded
+  // photo starts fully visible inside its slot (fit, no silent cropping —
+  // owner, 2026-12-03), and the customer zooms in to crop only if they
+  // want to. The transform model is cover-based in both the preview
+  // (object-fit: cover + scale) and the canvas exporter (cover base size
+  // × zoom), so one fit zoom value means the same thing in both.
+  const PHOTO_MIN_ZOOM = 0.1;
+
+  // The zoom at which the whole photo fits inside a box of the given
+  // size: cover zoom 1 scaled down by the aspect mismatch (always ≤ 1).
+  function photoFitZoom(imgW, imgH, boxW, boxH) {
+    if (!imgW || !imgH || !boxW || !boxH) return 1;
+    const imgRatio = imgW / imgH;
+    const boxRatio = boxW / boxH;
+    const fit = Math.min(imgRatio / boxRatio, boxRatio / imgRatio);
+    return Math.max(PHOTO_MIN_ZOOM, Math.min(1, fit));
+  }
+
+  // The live slot box for a slot index in the editor preview (DOM order
+  // matches slot order in every sheet builder), or null when it has no
+  // measurable size (e.g. hidden) — callers fall back to cover zoom 1.
+  function measureSlotBox(idx) {
+    if (!previewStage) return null;
+    const box = previewStage.querySelectorAll(".photo-slot-box")[idx];
+    if (box && box.clientWidth > 0 && box.clientHeight > 0) {
+      return { w: box.clientWidth, h: box.clientHeight };
+    }
+    return null;
+  }
+
+  // Default transform for a newly placed photo: whole photo visible.
+  function defaultPhotoTransform(imgW, imgH, idx) {
+    const box = measureSlotBox(idx);
+    const zoom = box ? photoFitZoom(imgW, imgH, box.w, box.h) : 1;
+    return { zoom: Math.round(zoom * 1000) / 1000, offsetX: 0, offsetY: 0, rotation: 0 };
   }
 
   function snapshotPhotoState(draft, idx) {
@@ -6942,7 +7011,7 @@
       if (pinchStart && pointers.size === 2) {
         const pts = [...pointers.values()];
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        const zoom = Math.max(1, Math.min(3, Math.round(pinchStart.zoom * (dist / pinchStart.dist) * 20) / 20));
+        const zoom = Math.max(PHOTO_MIN_ZOOM, Math.min(3, Math.round(pinchStart.zoom * (dist / pinchStart.dist) * 20) / 20));
         applyTransform({ ...tr, zoom });
       } else if (dragStart) {
         const rect = photoEditBox.getBoundingClientRect();
@@ -6994,7 +7063,7 @@
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft || photoEditor.slotIndex < 0) return;
       const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
-      const zoom = Math.max(1, Math.min(3, Math.round((tr.zoom + delta) * 20) / 20));
+      const zoom = Math.max(PHOTO_MIN_ZOOM, Math.min(3, Math.round((tr.zoom + delta) * 20) / 20));
       if (zoom === tr.zoom) return;
       pushPhotoHistory();
       applyTransform({ ...tr, zoom });
@@ -7053,9 +7122,21 @@
         const draft = getOrCreateDraft(state.activeTemplateId);
         if (!draft || photoEditor.slotIndex < 0) return;
         const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
-        if (tr.zoom === 1 && tr.offsetX === 0 && tr.offsetY === 0 && normalizeRotation(tr.rotation || 0) === 0) return;
+        // Reset returns to the placement the photo was added with: the
+        // whole photo visible in its slot (fit), not the old cover crop.
+        const home = defaultPhotoTransform(
+          photoEditImg ? photoEditImg.naturalWidth : 0,
+          photoEditImg ? photoEditImg.naturalHeight : 0,
+          photoEditor.slotIndex
+        );
+        if (
+          tr.zoom === home.zoom &&
+          tr.offsetX === 0 &&
+          tr.offsetY === 0 &&
+          normalizeRotation(tr.rotation || 0) === 0
+        ) return;
         pushPhotoHistory();
-        applyTransform({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 });
+        applyTransform(home);
         renderLivePreview();
       });
     }
@@ -7068,14 +7149,33 @@
         const idx = photoEditor.slotIndex;
         const reader = new FileReader();
         reader.onload = () => {
-          pushPhotoHistory();
-          draft.photos[idx] = reader.result;
-          if (draft.photoNames) draft.photoNames[idx] = file.name;
-          draft.photoTransforms[idx] = { zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 };
-          draft.touched = true;
-          saveStateToStorage();
-          renderPhotoEditorStage();
-          refreshEditorAfterPhotoChange();
+          const src = reader.result;
+          const applyPhoto = (transform) => {
+            pushPhotoHistory();
+            draft.photos[idx] = src;
+            if (draft.photoNames) draft.photoNames[idx] = file.name;
+            draft.photoTransforms[idx] = transform;
+            draft.touched = true;
+            saveStateToStorage();
+            renderPhotoEditorStage();
+            refreshEditorAfterPhotoChange();
+          };
+          // A new photo starts with the WHOLE photo visible in its slot
+          // (fit — no auto-crop); the customer zooms in to crop only if
+          // they choose to. The probe image supplies the natural size;
+          // if it cannot be read, fall back to the plain cover default.
+          let settled = false;
+          const probe = new Image();
+          const settle = (transform) => {
+            if (settled) return;
+            settled = true;
+            applyPhoto(transform);
+          };
+          probe.onload = () =>
+            settle(defaultPhotoTransform(probe.naturalWidth || probe.width, probe.naturalHeight || probe.height, idx));
+          probe.onerror = () => settle({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 });
+          probe.src = src;
+          setTimeout(() => settle({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 }), 1200);
         };
         reader.readAsDataURL(file);
         photoEditFileInput.value = "";
@@ -7465,8 +7565,9 @@
       });
     }
 
-    // "ছবি দেখুন" — opens the full design in a popup (eye icon in the
-    // preview header); the old design-only layout toggle is gone.
+    // "ছবি দেখতে এখানে ক্লিক করুন" — opens the full design in a popup
+    // (eye icon in the preview header); the old design-only layout
+    // toggle is gone.
     if (designViewToggle) {
       designViewToggle.addEventListener("click", openDesignView);
     }
@@ -7477,6 +7578,25 @@
       designViewModal.addEventListener("click", (e) => {
         if (e.target === designViewModal) closeDesignView();
       });
+    }
+    if (designViewEditBtn) {
+      designViewEditBtn.addEventListener("click", () => {
+        closeDesignView();
+        openPhotoEditor(0);
+      });
+    }
+    if (designViewStage) {
+      // Zoom isolation: gestures that start on the popup's design must
+      // never reach the page behind it (the body is also scroll-locked
+      // while the popup is open, and the stage has touch-action: none).
+      designViewStage.addEventListener(
+        "touchmove",
+        (e) => {
+          if (e.cancelable) e.preventDefault();
+        },
+        { passive: false }
+      );
+      designViewStage.addEventListener("gesturestart", (e) => e.preventDefault());
     }
 
     // Admin design upload (frame editor, সাজানো mode) — capture + local save

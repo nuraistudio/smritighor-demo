@@ -762,7 +762,9 @@ textarea {
 .photo-slot-box {
   position: relative;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  /* Square corners: photos print with square corners, so slot windows
+     are never rounded (owner, 2026-12-03). */
+  border-radius: 0;
   overflow: hidden;
   background: #e2e8f0;
   border: 1px solid rgba(15, 23, 42, 0.06);
@@ -773,7 +775,7 @@ textarea {
 }
 
 .is-thumb .photo-slot-box {
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .photo-slot-box img {
@@ -1298,7 +1300,7 @@ textarea {
   background: var(--surface);
 }
 
-/* "ছবি দেখুন" — blinking eye button; opens the design popup */
+/* "ছবি দেখতে এখানে ক্লিক করুন" — blinking eye button; opens the design popup */
 .live-indicator {
   display: inline-flex;
   align-items: center;
@@ -1340,7 +1342,7 @@ textarea {
   }
 }
 
-/* "ছবি দেখুন" popup — the full design, large and centred, in the site's
+/* Design popup — the full design, large and centred, in the site's
    modal card style. app.js clones the live preview sheet into the stage
    and scales the clone to fit; the wrap reserves the scaled size. */
 .design-view-card {
@@ -1365,6 +1367,41 @@ textarea {
   top: 0;
   left: 0;
   transform-origin: top left;
+}
+
+/* Zoom/scroll isolation for the design popup (owner, 2026-12-03):
+   gestures inside the popup must never zoom or scroll the page behind
+   it — the body is scroll-locked while it is open (app.js), the stage
+   swallows touch gestures, and scroll chaining is contained. */
+#designViewModal {
+  overscroll-behavior: contain;
+}
+
+.design-view-stage {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+/* Photos inside the popup are tappable — a tap opens that photo's
+   editor (app.js wires the clone's boxes). */
+.design-view-stage .photo-slot-box {
+  cursor: pointer;
+}
+
+.design-view-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.design-view-hint {
+  margin: 0;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.78rem;
+  color: var(--text-light);
+  text-align: center;
 }
 
 /* Admin design-upload panel (frame editor, সাজানো mode only) */
@@ -2873,6 +2910,10 @@ body.mode-view .preview-stage .artwork-sheet::after {
   height: 100%;
   object-fit: cover;
   display: block;
+  /* Decoration/overlay only — taps must reach the photo slots under or
+     over it (the back/hero photo in the BR DAY / PDF A4 layer order sits
+     UNDER this overlay; without this its tap never lands). */
+  pointer-events: none;
 }
 
 /* BR DAY design (owner's file): white texts over the overlay artwork,
@@ -2884,6 +2925,8 @@ body.mode-view .preview-stage .artwork-sheet::after {
   margin: 0;
   text-align: center;
   color: #ffffff;
+  /* Display-only text over the hero photo — taps pass through to it. */
+  pointer-events: none;
 }
 
 /* PDF A4 design (owner's PDF): the name over the overlay artwork, in the
@@ -2897,6 +2940,8 @@ body.mode-view .preview-stage .artwork-sheet::after {
   color: #ffffff;
   line-height: 1.1;
   white-space: nowrap;
+  /* Display-only text over the hero photo — taps pass through to it. */
+  pointer-events: none;
 }
 
 .brday-name {
@@ -2912,6 +2957,8 @@ body.mode-view .preview-stage .artwork-sheet::after {
   z-index: 1;
   color: #ffffff;
   text-align: center;
+  /* Display-only calendar over the hero photo — taps pass through. */
+  pointer-events: none;
 }
 
 .brday-cal-title {

@@ -527,7 +527,7 @@
                       <circle cx="12" cy="12" r="3" />
                     </svg>
                   </span>
-                  <span id="previewModeLabel">ছবি দেখুন</span>
+                  <span id="previewModeLabel">ছবি দেখতে এখানে ক্লিক করুন</span>
                 </button>
                 <span class="preview-size-tag" id="previewSizeTag">8R (৮×১০ ইঞ্চি)</span>
               </div>
@@ -660,7 +660,7 @@
 
       <div class="photo-edit-zoom-row">
         <button type="button" id="photoZoomOutBtn" class="btn-step" aria-label="জুম কমান">−</button>
-        <input type="range" id="photoZoomSlider" min="1" max="3" step="0.05" value="1" aria-label="জুম" />
+        <input type="range" id="photoZoomSlider" min="0.1" max="3" step="0.05" value="1" aria-label="জুম" />
         <button type="button" id="photoZoomInBtn" class="btn-step" aria-label="জুম বাড়ান">+</button>
         <span class="slot-zoom-val" id="photoZoomVal">১.০×</span>
       </div>
@@ -681,14 +681,18 @@
     </div>
   </div>
 
-  <!-- "ছবি দেখুন" Popup — the full current design, large and centred.
+  <!-- Design Popup — the full current design, large and centred.
        app.js clones the live preview sheet into #designViewStage on open. -->
   <div id="designViewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="designViewTitle">
     <div class="modal-card design-view-card">
       <button type="button" class="modal-close" id="closeDesignViewBtn" aria-label="বন্ধ করুন">✕</button>
       <span class="modal-badge">ডিজাইন প্রিভিউ</span>
-      <h3 id="designViewTitle">ছবি দেখুন</h3>
+      <h3 id="designViewTitle">ছবি দেখতে এখানে ক্লিক করুন</h3>
       <div class="design-view-stage" id="designViewStage"></div>
+      <div class="design-view-actions" id="designViewActions">
+        <p class="design-view-hint">যেকোনো ছবিতে ট্যাপ করলেই সেই ছবি এডিট বা বদলানো যাবে</p>
+        <button type="button" class="btn btn-primary" id="designViewEditBtn">ছবি এডিট করুন</button>
+      </div>
     </div>
   </div>
 
