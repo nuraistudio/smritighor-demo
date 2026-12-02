@@ -1409,6 +1409,27 @@ textarea {
   color: var(--text-muted);
 }
 
+/* Profile-menu template uploads (ছবির ফ্রেম যোগ / শুভেচ্ছা যোগ) —
+   pending-upload rows reuse the .design-captured-list look. */
+.template-upload-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.template-upload-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.template-upload-delete {
+  padding: 6px 12px;
+  font-size: 0.83rem;
+  flex-shrink: 0;
+}
+
 .preview-size-tag {
   font-size: 0.76rem;
   color: var(--text-light);
@@ -2782,6 +2803,64 @@ body.mode-view .preview-stage .artwork-sheet::after {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* BR DAY design (owner's file): white texts over the overlay artwork,
+   positioned/sized inline from the measured design fractions. */
+.brday-name,
+.brday-message {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  color: #ffffff;
+}
+
+.brday-name {
+  line-height: 1.1;
+}
+
+.brday-message {
+  line-height: 1.36;
+}
+
+.brday-cal {
+  position: absolute;
+  z-index: 1;
+  color: #ffffff;
+  text-align: center;
+}
+
+.brday-cal-title {
+  font-weight: 600;
+}
+
+.brday-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.brday-cal-wd {
+  font-weight: 500;
+}
+
+.brday-cal-day {
+  position: relative;
+  font-weight: 500;
+}
+
+.brday-cal-heart {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  z-index: 0;
+  line-height: 1;
+}
+
+.brday-cal-num {
+  position: relative;
+  z-index: 1;
 }
 
 .artwork-sheet.has-artwork .photo-slot-box {

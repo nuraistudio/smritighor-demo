@@ -153,13 +153,71 @@
     colors: { script: "#c46054", teal: "#2b6c76", slate: "#545c6c", weekday: "#96786e", heart: "#f6a5b2", marked: "#961e32" },
   };
 
+  // ---------------------------------------------------------------------
+  // BR DAY design (owner's own Illustrator file, "BR DAY CARD DESIGN.ai",
+  // A4 595.276×841.89pt, analysed with PyMuPDF — see NOTES.md): a birthday
+  // calendar frame that must stay EXACTLY as designed, so it is built as
+  // three layers: (1) the full-bleed hero photo (photo slot 0), (2) the
+  // overlay artwork below — the four white photo frames, the "Happy
+  // Birthday" lettering and the dark bottom gradient, captured from the
+  // design itself with the sample photos/text cleaned out (2480×3508 =
+  // A4 at 300 DPI), (3) the four window photos (slots 1–4) over the
+  // overlay's blank windows, then the calendar, name and message drawn in
+  // the design's own fonts (Poppins / Great Vibes — assets/fonts/FONTS.md).
+  // Every fraction below was measured from the file: window rects are the
+  // photos' visible (clipped) rects, text sizes/baselines are the live
+  // text spans' values, the heart colour is the vector fill (0.621,
+  // 0.127, 0.142) ≈ #9e2024. The calendar shows the English month name
+  // only (no year), as in the design.
+  // ---------------------------------------------------------------------
+  const BRDAY_ARTWORK = {
+    src: "assets/artwork-brday-overlay.webp",
+    iw: 2480,
+    ih: 3508,
+    windows: [
+      { x0: 0.170554, y0: 0.041969, x1: 0.381924, y1: 0.240704, r: 0.01149 },
+      { x0: 0.062391, y0: 0.207212, x1: 0.273762, y1: 0.405946, r: 0.01149 },
+      { x0: 0.170554, y0: 0.365302, x1: 0.381924, y1: 0.564036, r: 0.01149 },
+      { x0: 0.062391, y0: 0.528223, x1: 0.273762, y1: 0.726957, r: 0.01149 },
+    ],
+    calendar: {
+      titleX: 0.236016, titleBase: 0.811766, titleSize: 0.033917,
+      wdBase: 0.837345, wdSize: 0.022544,
+      col0: 0.07452, pitch: 0.056344,
+      dateBase0: 0.860403, rowPitch: 0.026572, dateSize: 0.022544,
+      heartSize: 0.017682,
+    },
+    name: { x: 0.688932, base: 0.882462, size: 0.068422 },
+    message: { x: 0.707408, base0: 0.914028, linePitch: 0.0296, size: 0.034891, wrapW: 0.49 },
+    colors: { ink: "#ffffff", message: "#fffdfd", heart: "#9e2024" },
+  };
+  // Default photo crops reproducing the design's own photo placements
+  // (zoom/offsets in the shared transform model, computed from each
+  // embedded photo's placement rect vs its window). They apply to
+  // whichever photos fill the slots until the customer adjusts a photo.
+  const BRDAY_DEFAULT_TRANSFORMS = [
+    // Hero: the design places this photo MIRRORED horizontally (the
+    // content-stream matrix has a negative width); the offset below is
+    // for the photo as supplied, so the same crop window shows.
+    { zoom: 1.0045, offsetX: -15.19, offsetY: 0.22, rotation: 0 },
+    { zoom: 2.7471, offsetX: -14.22, offsetY: -11.82, rotation: 0 },
+    { zoom: 1.7663, offsetX: -18.96, offsetY: -4.74, rotation: 0 },
+    { zoom: 1.0615, offsetX: -0.49, offsetY: 1.2, rotation: 0 },
+    { zoom: 1.4979, offsetX: 21.78, offsetY: -5.25, rotation: 0 },
+  ];
+  const ENGLISH_MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const ENGLISH_WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
   // Maps artwork fractions to sheet percentages for a sheet of the given
   // aspect (width/height in any unit), following the same centred
   // cover-fit the canvas exporter applies to the artwork image itself.
-  function artworkCoverMap(aspectW, aspectH) {
-    const s = Math.max(aspectW / ARTWORK_IW, aspectH / ARTWORK_IH);
-    const rw = ARTWORK_IW * s;
-    const rh = ARTWORK_IH * s;
+  function artworkCoverMap(aspectW, aspectH, iw = ARTWORK_IW, ih = ARTWORK_IH) {
+    const s = Math.max(aspectW / iw, aspectH / ih);
+    const rw = iw * s;
+    const rh = ih * s;
     const ox = (aspectW - rw) / 2;
     const oy = (aspectH - rh) / 2;
     return {
@@ -480,6 +538,7 @@
     calendarDefault,
     fontRoles,
     artwork,
+    photoTransforms,
   }) {
     const sizeObj = getPrintSizeById(sizeId);
     return {
@@ -507,6 +566,7 @@
         theme,
         font,
         photos,
+        ...(photoTransforms ? { photoTransforms } : {}),
         ...(headline !== undefined ? { headline } : {}),
         ...(detailDefaults ? { details: detailDefaults } : {}),
       },
@@ -1885,6 +1945,35 @@
         calendarDefault: { year: 2026, month: 3, day: 21 },
       })
     );
+
+    // Owner's own design ("BR DAY CARD DESIGN.ai") arranged as a template
+    // without changing the design: birthday section, artwork-layer layout
+    // "brday-calendar" (hero photo + overlay + 4 window photos + English
+    // calendar + script name/message). Defaults reproduce the design's
+    // sample content (name, October 2025 calendar with the 17th marked,
+    // message and photo crops).
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-brday-calendar`,
+        frameCategory: "birthday",
+        sizeId: size.id,
+        title: "BR Day জন্মদিন ক্যালেন্ডার ফ্রেম",
+        description:
+          "বড় ছবির পাশে চারটি ছোট ছবি, Happy Birthday লেখা আর জন্মের মাসের ক্যালেন্ডার।",
+        layout: "brday-calendar",
+        labels: { name: "যাঁর জন্মদিন", date: "জন্মদিনের তারিখ", message: "শুভেচ্ছা বার্তা" },
+        name: "Rubel Ahmed",
+        date: "১৭ অক্টোবর ২০২৫",
+        message: "Born to shine, made to inspire — keep glowing and growing! Happy Birthday!",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Great Vibes", info: "Poppins" },
+        artwork: { main: BRDAY_ARTWORK.src },
+        photos: [SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1],
+        photoTransforms: BRDAY_DEFAULT_TRANSFORMS.map((t) => ({ ...t })),
+        calendarDefault: { year: 2025, month: 9, day: 17 },
+      })
+    );
   });
 
   // =========================================================================
@@ -1985,7 +2074,9 @@
           orientation: "vertical",
           photos: [...tpl.defaults.photos],
           photoNames: Array(tpl.slots).fill("স্যাম্পল ছবি"),
-          photoTransforms: Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 })),
+          photoTransforms: tpl.defaults.photoTransforms
+            ? tpl.defaults.photoTransforms.map((t) => ({ ...t }))
+            : Array.from({ length: tpl.slots }, () => ({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 })),
           touched: false,
         };
       } else {
@@ -2092,6 +2183,18 @@
   const menuMyDesigns = document.getElementById("menuMyDesigns");
   const menuLogin = document.getElementById("menuLogin");
   const menuLogout = document.getElementById("menuLogout");
+  const menuAddFrame = document.getElementById("menuAddFrame");
+  const menuAddWish = document.getElementById("menuAddWish");
+  const templateUploadModal = document.getElementById("templateUploadModal");
+  const templateUploadTitle = document.getElementById("templateUploadTitle");
+  const templateUploadDesc = document.getElementById("templateUploadDesc");
+  const templateDesignInput = document.getElementById("templateDesignInput");
+  const templateFontInput = document.getElementById("templateFontInput");
+  const templateUploadSaveBtn = document.getElementById("templateUploadSaveBtn");
+  const templateUploadStatus = document.getElementById("templateUploadStatus");
+  const templateUploadListWrap = document.getElementById("templateUploadListWrap");
+  const templateUploadList = document.getElementById("templateUploadList");
+  const closeTemplateUploadBtn = document.getElementById("closeTemplateUploadBtn");
   const loginModal = document.getElementById("loginModal");
   const loginForm = document.getElementById("loginForm");
   const loginNameInput = document.getElementById("loginName");
@@ -2647,6 +2750,129 @@
     return sheet;
   }
 
+  // --- BR DAY design (owner's own file): hero photo → overlay → windows -
+  // Layer order follows the design itself: the hero photo (slot 0) is the
+  // background, the overlay artwork (white frames, "Happy Birthday"
+  // lettering, bottom gradient) sits over it, the four window photos sit
+  // over the overlay's blank windows, and the calendar / name / message
+  // sit on top in the design's own fonts and positions.
+  function buildBrdayArtworkSheet(sheet, template, data, options = {}) {
+    const spec = BRDAY_ARTWORK;
+    sheet.classList.add("has-artwork", "is-brday-calendar");
+    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
+    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih);
+
+    const heroBox = buildPhotoBox(template, data, 0, options);
+    heroBox.classList.add("art-slot", "brday-hero");
+    positionArtBox(heroBox, map, 0, 0, 1, 1);
+    heroBox.style.borderRadius = "0";
+    sheet.appendChild(heroBox);
+
+    sheet.appendChild(buildArtworkBg(spec.src));
+
+    spec.windows.forEach((rect, i) => {
+      const box = buildPhotoBox(template, data, i + 1, options);
+      box.classList.add("art-slot");
+      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      box.style.borderRadius = `${map.w(rect.r)}cqw`;
+      sheet.appendChild(box);
+    });
+
+    const parts = resolveCalendarParts(template, data);
+    if (parts) {
+      sheet.appendChild(buildBrdayCalendarElement(template, parts, map));
+    }
+
+    const nm = (data.name || "").trim();
+    if (nm) {
+      const nameEl = document.createElement("div");
+      nameEl.className = "brday-name";
+      nameEl.textContent = nm;
+      nameEl.style.fontFamily = fontRoleStack(template, "script");
+      nameEl.style.left = `${map.x(0.4983)}%`;
+      nameEl.style.width = `${map.w(0.3813)}%`;
+      nameEl.style.top = `${map.y(0.8476)}%`;
+      nameEl.style.fontSize = `${map.w(spec.name.size)}cqw`;
+      sheet.appendChild(nameEl);
+    }
+
+    const msg = (data.message || "").trim();
+    if (msg) {
+      const msgEl = document.createElement("div");
+      msgEl.className = "brday-message";
+      msgEl.textContent = msg;
+      msgEl.style.fontFamily = fontRoleStack(template, "script");
+      msgEl.style.left = `${map.x(0.5168)}%`;
+      msgEl.style.width = `${map.w(0.3813)}%`;
+      msgEl.style.top = `${map.y(0.8963)}%`;
+      msgEl.style.fontSize = `${map.w(spec.message.size)}cqw`;
+      sheet.appendChild(msgEl);
+    }
+
+    return sheet;
+  }
+
+  // English month calendar exactly as the BR DAY design draws it: month
+  // name (Poppins SemiBold), Sun–Sat row and dates (Poppins Medium), all
+  // white, the marked day's number over a red heart. No year is shown —
+  // the design prints the month name only.
+  function buildBrdayCalendarElement(template, parts, map) {
+    const spec = BRDAY_ARTWORK;
+    const cal = spec.calendar;
+    const wrap = document.createElement("div");
+    wrap.className = "brday-cal";
+    wrap.style.fontFamily = fontRoleStack(template, "info");
+    wrap.style.left = `${map.x(cal.col0 - cal.pitch / 2)}%`;
+    wrap.style.width = `${map.w(cal.pitch * 7)}%`;
+    wrap.style.top = `${map.y(0.7938)}%`;
+
+    const title = document.createElement("div");
+    title.className = "brday-cal-title";
+    title.textContent = ENGLISH_MONTH_NAMES[parts.month];
+    title.style.fontSize = `${map.w(cal.titleSize)}cqw`;
+    title.style.lineHeight = `${map.w(0.0361)}cqw`;
+    wrap.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "brday-cal-grid";
+    ENGLISH_WEEKDAYS_SHORT.forEach((wd) => {
+      const c = document.createElement("span");
+      c.className = "brday-cal-wd";
+      c.textContent = wd;
+      c.style.fontSize = `${map.w(cal.wdSize)}cqw`;
+      c.style.lineHeight = `${map.w(0.0327)}cqw`;
+      grid.appendChild(c);
+    });
+    const startDay = new Date(parts.year, parts.month, 1).getDay();
+    const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+    for (let i = 0; i < startDay; i += 1) {
+      const blank = document.createElement("span");
+      blank.className = "brday-cal-day is-blank";
+      grid.appendChild(blank);
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const c = document.createElement("span");
+      c.className = "brday-cal-day" + (parts.day === d ? " is-marked" : "");
+      c.style.fontSize = `${map.w(cal.dateSize)}cqw`;
+      c.style.lineHeight = `${map.w(0.0376)}cqw`;
+      if (parts.day === d) {
+        const heart = document.createElement("span");
+        heart.className = "brday-cal-heart";
+        heart.textContent = "♥";
+        heart.style.color = spec.colors.heart;
+        heart.style.fontSize = `${map.w(0.048)}cqw`;
+        c.appendChild(heart);
+      }
+      const num = document.createElement("span");
+      num.className = "brday-cal-num";
+      num.textContent = String(d);
+      c.appendChild(num);
+      grid.appendChild(c);
+    }
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
   // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) -------------------
   // Reference composition: headline top → one large circular photo centre
   // → big script name → parents line → message → details icon row bottom.
@@ -2867,6 +3093,9 @@
       if (template.layout === "hero-calendar") {
         return buildBirthdayArtworkSheet(sheet, template, data, options);
       }
+      if (template.layout === "brday-calendar") {
+        return buildBrdayArtworkSheet(sheet, template, data, options);
+      }
     }
 
     // New design families have their own compositions.
@@ -2877,6 +3106,9 @@
       return buildFirstYearSheet(sheet, template, data, options);
     }
     if (template.layout === "hero-calendar") {
+      return buildBirthdayCalendarSheet(sheet, template, data, options);
+    }
+    if (template.layout === "brday-calendar") {
       return buildBirthdayCalendarSheet(sheet, template, data, options);
     }
 
@@ -3396,6 +3628,10 @@
     }
     if (menuLogin) menuLogin.classList.toggle("hidden", loggedIn);
     if (menuLogout) menuLogout.classList.toggle("hidden", !loggedIn);
+    // Template-upload entries are owner-only (admin mode).
+    const isOwner = isOwnerUser(user);
+    if (menuAddFrame) menuAddFrame.classList.toggle("hidden", !isOwner);
+    if (menuAddWish) menuAddWish.classList.toggle("hidden", !isOwner);
   }
 
   function closeProfileMenu() {
@@ -4255,9 +4491,16 @@
         reject(new Error("IndexedDB unavailable"));
         return;
       }
-      const req = indexedDB.open(DESIGN_UPLOAD_DB_NAME, 1);
+      const req = indexedDB.open(DESIGN_UPLOAD_DB_NAME, 2);
       req.onupgradeneeded = () => {
-        req.result.createObjectStore("uploads", { keyPath: "templateId" });
+        const db = req.result;
+        if (!db.objectStoreNames.contains("uploads")) {
+          db.createObjectStore("uploads", { keyPath: "templateId" });
+        }
+        // Profile-menu template uploads (ছবির ফ্রেম যোগ / শুভেচ্ছা যোগ).
+        if (!db.objectStoreNames.contains("templateUploads")) {
+          db.createObjectStore("templateUploads", { keyPath: "id" });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -4284,6 +4527,197 @@
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
     });
+  }
+
+  // =========================================================================
+  // Profile-menu template uploads (ছবির ফ্রেম যোগ / শুভেচ্ছা যোগ)
+  // =========================================================================
+  // Owner-only: the two menu items show solely in admin mode
+  // (syncProfileUI). One design file (PDF / AI / PSD — deliberately NO
+  // size limit; large AI/PSD files are stored whole) plus optional font
+  // files are kept in the same IndexedDB as the editor panel above, in
+  // the "templateUploads" store, tagged by kind ("frame" / "wish").
+  // Nothing is parsed or rendered here: Mini turns each stored upload
+  // into a live template afterwards. Everything is defensive: a failure
+  // in this feature must never break the site.
+  let templateUploadKind = "frame";
+
+  async function templateUploadSaveRecord(record) {
+    const db = await designUploadDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("templateUploads", "readwrite");
+      tx.objectStore("templateUploads").put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function templateUploadAll() {
+    const db = await designUploadDb();
+    return new Promise((resolve, reject) => {
+      const req = db
+        .transaction("templateUploads", "readonly")
+        .objectStore("templateUploads")
+        .getAll();
+      req.onsuccess = () => {
+        const rows = (req.result || []).slice();
+        rows.sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+        resolve(rows);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function templateUploadDeleteRecord(id) {
+    const db = await designUploadDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("templateUploads", "readwrite");
+      tx.objectStore("templateUploads").delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function formatUploadSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) {
+      return `${toBanglaNumber((n / (1024 * 1024)).toFixed(1))} MB`;
+    }
+    if (n >= 1024) {
+      return `${toBanglaNumber(Math.round(n / 1024))} KB`;
+    }
+    return `${toBanglaNumber(n)} B`;
+  }
+
+  function formatUploadTime(ts) {
+    if (!ts) return "";
+    try {
+      return new Date(ts).toLocaleString("bn-BD");
+    } catch (e) {
+      return new Date(ts).toLocaleString();
+    }
+  }
+
+  function showTemplateUploadStatus(message) {
+    if (!templateUploadStatus) return;
+    templateUploadStatus.textContent = message || "";
+    templateUploadStatus.classList.toggle("hidden", !message);
+  }
+
+  async function renderTemplateUploadList() {
+    if (!templateUploadList || !templateUploadListWrap) return;
+    let records = [];
+    try {
+      records = await templateUploadAll();
+    } catch (err) {
+      records = [];
+    }
+    templateUploadList.innerHTML = "";
+    records.forEach((rec) => {
+      const li = document.createElement("li");
+      li.className = "template-upload-item";
+      const main = document.createElement("div");
+      main.className = "template-upload-main";
+      const name = document.createElement("span");
+      name.className = "design-captured-text";
+      name.textContent = rec.fileName || "design";
+      const meta = document.createElement("span");
+      meta.className = "design-captured-meta";
+      const parts = [
+        rec.kind === "wish" ? "শুভেচ্ছা" : "ছবির ফ্রেম",
+        formatUploadSize(rec.fileSize),
+      ];
+      if (rec.fontFiles && rec.fontFiles.length) {
+        parts.push(`ফন্ট ${toBanglaNumber(rec.fontFiles.length)}টি`);
+      }
+      const when = formatUploadTime(rec.uploadedAt);
+      if (when) parts.push(when);
+      meta.textContent = parts.join(" • ");
+      main.appendChild(name);
+      main.appendChild(meta);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn btn-outline template-upload-delete";
+      del.textContent = "মুছুন";
+      del.addEventListener("click", async () => {
+        try {
+          await templateUploadDeleteRecord(rec.id);
+        } catch (e) {
+          /* list re-renders either way */
+        }
+        renderTemplateUploadList();
+      });
+      li.appendChild(main);
+      li.appendChild(del);
+      templateUploadList.appendChild(li);
+    });
+    templateUploadListWrap.classList.toggle("hidden", records.length === 0);
+  }
+
+  function openTemplateUpload(kind) {
+    templateUploadKind = kind === "wish" ? "wish" : "frame";
+    if (templateUploadTitle) {
+      templateUploadTitle.textContent =
+        templateUploadKind === "wish"
+          ? "নতুন শুভেচ্ছা ডিজাইন"
+          : "নতুন ছবির ফ্রেম ডিজাইন";
+    }
+    if (templateUploadDesc) {
+      templateUploadDesc.textContent =
+        templateUploadKind === "wish"
+          ? "শুভেচ্ছা ও আমন্ত্রণ টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।"
+          : "ছবির ফ্রেম টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।";
+    }
+    if (templateDesignInput) templateDesignInput.value = "";
+    if (templateFontInput) templateFontInput.value = "";
+    showTemplateUploadStatus("");
+    if (templateUploadModal) templateUploadModal.classList.remove("hidden");
+    renderTemplateUploadList();
+  }
+
+  function closeTemplateUpload() {
+    if (templateUploadModal) templateUploadModal.classList.add("hidden");
+  }
+
+  async function handleTemplateUploadSave() {
+    const designFile =
+      templateDesignInput && templateDesignInput.files
+        ? templateDesignInput.files[0]
+        : null;
+    if (!designFile) {
+      showTemplateUploadStatus("আগে একটি ডিজাইন ফাইল বেছে নিন।");
+      return;
+    }
+    const fontFiles =
+      templateFontInput && templateFontInput.files
+        ? Array.from(templateFontInput.files).map((f) => ({
+            name: f.name,
+            size: f.size,
+            blob: f,
+          }))
+        : [];
+    const record = {
+      id: `${templateUploadKind}-${Date.now()}`,
+      kind: templateUploadKind,
+      fileName: designFile.name,
+      fileSize: designFile.size,
+      uploadedAt: Date.now(),
+      designBlob: designFile,
+      fontFiles,
+    };
+    try {
+      await templateUploadSaveRecord(record);
+      if (templateDesignInput) templateDesignInput.value = "";
+      if (templateFontInput) templateFontInput.value = "";
+      showTemplateUploadStatus(
+        `সেভ হয়েছে: ${record.fileName} (${formatUploadSize(record.fileSize)})`
+      );
+      renderTemplateUploadList();
+    } catch (err) {
+      showTemplateUploadStatus(
+        "সেভ করা যায়নি — এই ব্রাউজারে লোকাল স্টোরেজ (IndexedDB) পাওয়া যাচ্ছে না।"
+      );
+    }
   }
 
   // "ABCDEF+GreatVibes-Regular" (PDF subset name), "Great Vibes" (family)
@@ -5095,12 +5529,14 @@
     if (
       tpl.artwork &&
       orientation !== "landscape" &&
-      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar")
+      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar")
     ) {
       const artSpec =
         tpl.layout === "birth-info"
           ? BIRTH_ARTWORK[(data.theme || tpl.defaults.theme) === "baby-pink" ? "girl" : "boy"]
-          : BDAY_ARTWORK;
+          : tpl.layout === "brday-calendar"
+            ? BRDAY_ARTWORK
+            : BDAY_ARTWORK;
       const artImg = await loadImage(artSpec.src).catch(() => null);
       if (artImg) {
         const iw = artImg.width;
@@ -5110,7 +5546,11 @@
         const rh = ih * cs;
         const ox = (width - rw) / 2;
         const oy = (height - rh) / 2;
-        ctx.drawImage(artImg, ox, oy, rw, rh);
+        // BR DAY: the artwork is an OVERLAY — the hero photo goes under
+        // it, so the branch below draws the overlay itself, in order.
+        if (tpl.layout !== "brday-calendar") {
+          ctx.drawImage(artImg, ox, oy, rw, rh);
+        }
         const X = (fx) => ox + fx * rw;
         const Y = (fy) => oy + fy * rh;
         const SW = (f) => f * rw;
@@ -5200,6 +5640,110 @@
               ctx.fillStyle = C.ink;
               ctx.fillText(item.value, cx, by + iconSize + SW(0.007));
             }
+          }
+        } else if (tpl.layout === "brday-calendar") {
+          // BR DAY (owner's design, unchanged): hero photo full-bleed →
+          // overlay artwork → window photos → calendar / name / message
+          // at the design's measured positions, sizes and baselines, in
+          // the design's fonts (Poppins / Great Vibes), all white.
+          const C = artSpec.colors;
+          const loaded = await Promise.all(
+            artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
+          );
+          ctx.textBaseline = "alphabetic";
+
+          if (loaded[0]) {
+            const img = loaded[0];
+            const tr = artTransforms[0] || {};
+            const zoom = tr.zoom || 1;
+            const rotation = tr.rotation ? normalizeRotation(tr.rotation) : 0;
+            const imgRatio = img.width / img.height;
+            const boxRatio = width / height;
+            let bw = width;
+            let bh = height;
+            if (imgRatio > boxRatio) {
+              bh = height;
+              bw = height * imgRatio;
+            } else {
+              bw = width;
+              bh = width / imgRatio;
+            }
+            const dw = bw * zoom;
+            const dh = bh * zoom;
+            if (rotation) {
+              const cx = width / 2 + ((tr.offsetX || 0) / 100) * width;
+              const cy = height / 2 + ((tr.offsetY || 0) / 100) * height;
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate((rotation * Math.PI) / 180);
+              ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+              ctx.restore();
+            } else {
+              const dx = (width - dw) / 2 + ((tr.offsetX || 0) / 100) * width;
+              const dy = (height - dh) / 2 + ((tr.offsetY || 0) / 100) * height;
+              ctx.drawImage(img, dx, dy, dw, dh);
+            }
+          }
+
+          ctx.drawImage(artImg, ox, oy, rw, rh);
+
+          artSpec.windows.forEach((rect, i) => {
+            if (!loaded[i + 1]) return;
+            drawRoundedImageCover(
+              ctx,
+              loaded[i + 1],
+              X(rect.x0),
+              Y(rect.y0),
+              SW(rect.x1 - rect.x0),
+              SH(rect.y1 - rect.y0),
+              SW(rect.r),
+              artTransforms[i + 1]
+            );
+          });
+
+          ctx.fillStyle = C.ink;
+          const parts = resolveCalendarParts(tpl, data);
+          if (parts) {
+            const cal = artSpec.calendar;
+            const infoStack = fontRoleStack(tpl, "info");
+            ctx.font = `600 ${SW(cal.titleSize)}px ${infoStack}`;
+            ctx.fillText(ENGLISH_MONTH_NAMES[parts.month], X(cal.titleX), Y(cal.titleBase));
+            ctx.font = `500 ${SW(cal.wdSize)}px ${infoStack}`;
+            ENGLISH_WEEKDAYS_SHORT.forEach((wd, i) => {
+              ctx.fillText(wd, X(cal.col0 + cal.pitch * i), Y(cal.wdBase));
+            });
+            const startDay = new Date(parts.year, parts.month, 1).getDay();
+            const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+            ctx.font = `500 ${SW(cal.dateSize)}px ${infoStack}`;
+            for (let d = 1; d <= daysInMonth; d += 1) {
+              const pos = startDay + d - 1;
+              const cx = X(cal.col0 + cal.pitch * (pos % 7));
+              const rowBase = Y(cal.dateBase0 + cal.rowPitch * Math.floor(pos / 7));
+              if (parts.day === d) {
+                ctx.fillStyle = C.heart;
+                drawHeartPath(cx, rowBase - SW(cal.dateSize) * 0.33, SW(cal.heartSize));
+                ctx.fill();
+                ctx.fillStyle = C.ink;
+              }
+              ctx.fillText(String(d), cx, rowBase);
+            }
+          }
+
+          const nm = (data.name || "").trim();
+          if (nm) {
+            ctx.font = `400 ${SW(artSpec.name.size)}px ${fontRoleStack(tpl, "script")}`;
+            ctx.fillText(nm, X(artSpec.name.x), Y(artSpec.name.base));
+          }
+          const msg = (data.message || "").trim();
+          if (msg) {
+            const ms = SW(artSpec.message.size);
+            ctx.font = `400 ${ms}px ${fontRoleStack(tpl, "script")}`;
+            ctx.fillStyle = C.message;
+            wrapCanvasText(ctx, msg, SW(artSpec.message.wrapW))
+              .slice(0, 2)
+              .forEach((line, i) => {
+                ctx.fillText(line, X(artSpec.message.x), Y(artSpec.message.base0 + artSpec.message.linePitch * i));
+              });
           }
         } else {
           const C = artSpec.colors;
@@ -5458,7 +6002,9 @@
     }
 
     // --- Design family 3: জন্মদিন ক্যালেন্ডার ফ্রেম (hero-calendar) ---
-    if (tpl.layout === "hero-calendar") {
+    // (BR DAY drafts in landscape orientation also land here — the
+    // artwork layer is portrait-only, same rule as the other families.)
+    if (tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar") {
       const drawCalendarCanvas = (parts, x, y, maxW, maxH) => {
         const titleH = Math.round(42 * u);
         const headH = Math.round(30 * u);
@@ -6225,6 +6771,29 @@
     }
     if (menuLogin) menuLogin.addEventListener("click", openLoginModal);
     if (menuLogout) menuLogout.addEventListener("click", handleLogout);
+    if (menuAddFrame) {
+      menuAddFrame.addEventListener("click", () => {
+        closeProfileMenu();
+        openTemplateUpload("frame");
+      });
+    }
+    if (menuAddWish) {
+      menuAddWish.addEventListener("click", () => {
+        closeProfileMenu();
+        openTemplateUpload("wish");
+      });
+    }
+    if (templateUploadSaveBtn) {
+      templateUploadSaveBtn.addEventListener("click", handleTemplateUploadSave);
+    }
+    if (closeTemplateUploadBtn) {
+      closeTemplateUploadBtn.addEventListener("click", closeTemplateUpload);
+    }
+    if (templateUploadModal) {
+      templateUploadModal.addEventListener("click", (e) => {
+        if (e.target === templateUploadModal) closeTemplateUpload();
+      });
+    }
     if (loginForm) loginForm.addEventListener("submit", handleLoginSubmit);
     initGoogleSignIn();
     if (closeLoginBtn) closeLoginBtn.addEventListener("click", closeLoginModal);
