@@ -13,7 +13,15 @@
    glossy ✕ outside the stage, wheel zoom + drag pan; (7) date wheel
    picker INSIDE the text popup — দিন/মাস/বছর wheels feed draft.date
    (BR Day calendar follows), the year grid jumps far back (1997) in
-   one tap; (8) photo-edit double-tap upload + slot-ratio edit box. */
+   one tap; (8) photo-edit double-tap upload + slot-ratio edit box;
+   (9) layout round 2 (owner, 2026-12-03 ~03:36–03:37, final form):
+   the category•size + name line moves DOWN beside the "ফাইলের মূল্য"
+   checkout box; the two buttons move DOWN into the removed টিপস
+   strip below the preview, on a BLACK bar — text/icons WHITE so
+   they read on black (owner asked black+black; visibility wins);
+   the equal white preview surround is REMOVED after all (his latest
+   word) — designs fill the preview edge to edge; the button font
+   stays the previous round's (বাছাই করুন font switch cancelled). */
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
@@ -46,9 +54,23 @@ console.log("== Static: two buttons + back link + field fonts ==");
 {
   const li = cssBlock(/\.live-indicator \{[^}]*\}/);
   check("buttons not bold", /font-weight: 400;/.test(li));
-  check("buttons text brand blue", /color: var\(--primary\);/.test(li));
+  check("buttons text white on the black bar", /color: #ffffff;/.test(li) && !/color: var\(--primary\);/.test(li));
+  check("button bar background is black", /\.preview-header \{[^}]*background: #000000;/.test(css));
   check("buttons small (0.8rem)", /font-size: 0\.8rem;/.test(li));
-  check("eye icon keeps its colour", /\.eye-icon \{[^}]*color: var\(--text\);/.test(css));
+  check("buttons keep previous font (no বাছাই করুন switch)", /font: inherit;/.test(li));
+  check("eye icon white on the black bar", /\.eye-icon \{[^}]*color: #ffffff;/.test(css));
+  check("edit button has a white pencil icon",
+    html.includes('class="edit-icon"') && /id="editDesignBtn"[\s\S]{0,500}<svg/.test(html) &&
+    /\.edit-icon \{[^}]*color: #ffffff;/.test(css));
+  check("buttons moved below the preview stage",
+    html.indexOf('id="previewStage"') < html.indexOf('id="viewDesignBtn"') &&
+    html.indexOf('id="previewStage"') < html.indexOf('id="editDesignBtn"'));
+  check("editor tips line removed", !html.includes('id="frameDragHint"') && !js.includes("frameDragHint"));
+  check("meta line moved down beside the checkout box",
+    html.indexOf('class="editor-meta"') > html.indexOf('class="editor-controls-card"') &&
+    html.indexOf('class="editor-meta"') < html.indexOf('class="checkout-box"'));
+  check("meta line no longer under the back link",
+    html.indexOf('class="editor-meta"') > html.indexOf('class="editor-layout"'));
   check("view button markup", html.includes('id="viewDesignBtn"') && html.includes("<span>ছবি দেখুন</span>"));
   check("edit button markup", html.includes('id="editDesignBtn"') && html.includes("<span>এখানে এডিট করুন</span>"));
   check("old single button gone", !html.includes('id="designViewToggle"') && !html.includes("ছবি দেখতে এখানে ক্লিক করুন"));
@@ -95,12 +117,14 @@ check("pure view ✕ fixed on the modal (absolute, outside stage)", /\.pure-view
 check("pure view light shade backdrop", /\.pure-view-backdrop \{[^}]*background: rgba\(226, 232, 240/.test(css));
 check("pure view stage gesture-isolated", /\.pure-view-stage \{[^}]*touch-action: none;/.test(css));
 
-console.log("== Static: editor heading, preview surround, square frame ==");
+console.log("== Static: editor heading, preview surround removed, square frame ==");
 check("editor title smaller", /\.editor-title \{[^}]*font-size: 1\.12rem;/.test(css));
 {
   const ps = cssBlock(/\.preview-stage \{[^}]*\}/);
-  check("preview surround is white", /background: #ffffff;/.test(ps));
-  check("preview surround padding equal", /padding: 18px;/.test(ps));
+  check("preview surround removed (no padding)", /padding: 0;/.test(ps));
+  check("preview surround removed (no white bg)", !/background: #ffffff;/.test(ps));
+  check("preview sheet fills the stage edge to edge", /\.preview-stage \.artwork-sheet \{[^}]*max-width: none;/.test(css));
+  check("no desktop surround padding either", !/\.preview-stage \{\s*padding: 24px;/.test(css));
 }
 check("preview + popup sheets square-cornered",
   /\.preview-stage \.artwork-sheet,\s*\.design-view-stage \.artwork-sheet \{\s*border-radius: 0;/.test(css));
