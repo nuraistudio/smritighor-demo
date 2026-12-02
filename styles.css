@@ -1358,6 +1358,13 @@ textarea {
   max-width: 920px;
 }
 
+/* .modal-card (defined later, equal specificity) would otherwise
+   shrink this popup back to 440px and squeeze widescreen designs —
+   most visibly wish sheets, whose caption column was cut off. */
+#designViewModal .design-view-card {
+  max-width: 920px;
+}
+
 .design-view-stage {
   display: flex;
   justify-content: center;
@@ -1369,6 +1376,10 @@ textarea {
 .design-view-scale {
   position: relative;
   flex: none;
+  /* margin:auto centring (same as the pure view) keeps an oversized
+     zoomed design scrollable to BOTH edges inside the flex stage;
+     justify-content:center alone leaves one side unreachable. */
+  margin: auto;
 }
 
 .design-view-scale > * {
@@ -4900,6 +4911,42 @@ button.wheel-cap-btn {
 }
 
 .pure-view-close:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+/* Pure-view zoom +/−: same light glossy circles as the ✕, fixed at
+   the modal's bottom-right (outside the moving stage). Symbol-only —
+   the pure view stays text-free. */
+.pure-view-zoom {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  right: 14px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+
+.pure-view-zoom-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 6px 20px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #334155;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pure-view-zoom-btn:hover {
   background: rgba(255, 255, 255, 0.95);
 }
 

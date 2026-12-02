@@ -645,6 +645,13 @@
   <div id="pureViewModal" class="modal-backdrop pure-view-backdrop hidden" role="dialog" aria-modal="true" aria-label="ডিজাইন বড় করে দেখুন">
     <div class="pure-view-stage" id="pureViewStage"></div>
     <button type="button" class="pure-view-close" id="closePureViewBtn" aria-label="বন্ধ করুন">✕</button>
+    <!-- Zoom controls in the same light glossy style as the ✕ (owner
+         rule: the popup stays text-free — these are symbol buttons
+         only, no labels). Wheel / pinch / double-click zoom too. -->
+    <div class="pure-view-zoom">
+      <button type="button" class="pure-view-zoom-btn" id="pureViewZoomOut" aria-label="জুম আউট">−</button>
+      <button type="button" class="pure-view-zoom-btn" id="pureViewZoomIn" aria-label="জুম ইন">+</button>
+    </div>
   </div>
 
   <!-- Text Edit Popup — opened by tapping a text inside the design

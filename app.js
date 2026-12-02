@@ -2299,6 +2299,19 @@
           return item;
         });
       }
+      // Wish slides are edited through the same photo editor as frame
+      // photos (owner rule: every photo in the design popup is
+      // tap-to-edit), so a wish draft needs one transform per slide.
+      const mediaCount =
+        Array.isArray(d.media) && d.media.length ? d.media.length : tpl.slots;
+      if (!Array.isArray(d.photoTransforms) || d.photoTransforms.length !== mediaCount) {
+        const prevTransforms = Array.isArray(d.photoTransforms) ? d.photoTransforms : [];
+        d.photoTransforms = Array.from({ length: mediaCount }, (_, i) =>
+          prevTransforms[i]
+            ? { ...prevTransforms[i] }
+            : { zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 }
+        );
+      }
     }
     return d;
   }
@@ -2530,6 +2543,8 @@
   const pureViewModal = document.getElementById("pureViewModal");
   const pureViewStage = document.getElementById("pureViewStage");
   const closePureViewBtn = document.getElementById("closePureViewBtn");
+  const pureViewZoomIn = document.getElementById("pureViewZoomIn");
+  const pureViewZoomOut = document.getElementById("pureViewZoomOut");
   const designViewModal = document.getElementById("designViewModal");
   const designViewStage = document.getElementById("designViewStage");
   const closeDesignViewBtn = document.getElementById("closeDesignViewBtn");
@@ -3533,6 +3548,12 @@
         const img = document.createElement("img");
         img.src = item.type === "video" ? template.defaults.media[0].src : item.src;
         img.alt = `${template.title} - স্লাইড ${idx + 1}`;
+        // A slide photo edited in the photo popup keeps its move/zoom/
+        // rotate placement, exactly like a frame photo in its slot.
+        if (!isThumb && !isPrint) {
+          const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
+          if (transforms[idx]) img.style.transform = photoTransformCss(transforms[idx]);
+        }
         slide.appendChild(img);
       }
 
@@ -4726,7 +4747,6 @@
     clone.removeAttribute("id");
     clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
     const natW = sheet.offsetWidth || 410;
-    const natH = sheet.offsetHeight || Math.round(natW * 1.25);
     clone.style.width = `${natW}px`;
     clone.style.maxWidth = "none";
     clone.style.margin = "0";
@@ -4734,12 +4754,25 @@
     wrap.className = "design-view-scale";
     wrap.appendChild(clone);
     designViewStage.appendChild(wrap);
+    // Measure the CLONE in place, not just the preview sheet
+    // (live-verification defect, 2026-12-03): a wish sheet's height
+    // in the editor's preview column does not match its layout in
+    // the popup (the caption/slide stage size differently there), so
+    // a fit scale computed from the preview's size overshot — the
+    // design overflowed the popup stage, its right side was cut off,
+    // and zoom-out (whose minimum is the fit) could not recover it.
+    // The modal is already visible when this runs (openDesignView
+    // unhides first), so the clone's own size is the true one.
+    clone.style.transform = "none";
+    const trueW = clone.offsetWidth || natW;
+    const trueH =
+      clone.offsetHeight || sheet.offsetHeight || Math.round(trueW * 1.25);
     const availW =
       designViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 72, 860));
     const availH = Math.round(window.innerHeight * 0.7) || 480;
-    designViewFit.scale = Math.max(0.2, Math.min(availW / natW, availH / natH));
-    designViewFit.natW = natW;
-    designViewFit.natH = natH;
+    designViewFit.scale = Math.max(0.2, Math.min(availW / trueW, availH / trueH));
+    designViewFit.natW = trueW;
+    designViewFit.natH = trueH;
     designViewZoomFactor = 1;
     applyDesignViewZoom();
 
@@ -4755,6 +4788,34 @@
         if (designViewGestureMoved) return;
         closeDesignView();
         openPhotoEditor(i, { fromDesignView: true });
+      });
+    });
+
+    // Wish slides (live-verification defect, 2026-12-03): slide photos
+    // are not .photo-slot-box elements, so the wiring above never
+    // reached them and tapping a slide photo opened nothing. Every
+    // slide photo is tap-to-edit like a frame photo; the dots switch
+    // the visible slide inside the popup so slides 2/3 are reachable
+    // too (the clone carries no slideshow timer of its own).
+    clone.querySelectorAll(".slideshow-item").forEach((slide, i) => {
+      slide.style.cursor = "pointer";
+      slide.addEventListener("click", () => {
+        if (designViewGestureMoved) return;
+        closeDesignView();
+        openPhotoEditor(i, { fromDesignView: true });
+      });
+    });
+    const cloneSlides = clone.querySelectorAll(".slideshow-item");
+    clone.querySelectorAll(".slide-dot").forEach((dot, i) => {
+      dot.addEventListener("click", () => {
+        cloneSlides.forEach((s, j) => s.classList.toggle("active", j === i));
+        clone.querySelectorAll(".slide-dot").forEach((dt, j) =>
+          dt.classList.toggle("active", j === i)
+        );
+        const counter = clone.querySelector(".slide-counter");
+        if (counter) {
+          counter.textContent = `${toBanglaNumber(i + 1)} / ${toBanglaNumber(cloneSlides.length)}`;
+        }
       });
     });
 
@@ -4861,9 +4922,11 @@
 
   function openDesignView() {
     if (!designViewModal || !designViewStage || !previewStage) return;
-    renderDesignViewClone();
+    // Unhide first: the clone is measured in place inside the popup,
+    // and a display:none subtree reports no size.
     designViewModal.classList.remove("hidden");
     designViewOpen = true;
+    renderDesignViewClone();
     // Keep the page behind the popup fixed: pinch/scroll gestures in
     // the popup must not zoom or scroll the background (owner report).
     lockBodyScroll();
@@ -4920,7 +4983,6 @@
     clone.removeAttribute("id");
     clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
     const natW = sheet.offsetWidth || 410;
-    const natH = sheet.offsetHeight || Math.round(natW * 1.25);
     clone.style.width = `${natW}px`;
     clone.style.maxWidth = "none";
     clone.style.margin = "0";
@@ -4928,21 +4990,29 @@
     wrap.className = "pure-view-scale";
     wrap.appendChild(clone);
     pureViewStage.appendChild(wrap);
+    // Same in-place measurement as the edit popup: the clone's own
+    // laid-out size in this (already visible) popup is the true one.
+    clone.style.transform = "none";
+    const trueW = clone.offsetWidth || natW;
+    const trueH =
+      clone.offsetHeight || sheet.offsetHeight || Math.round(trueW * 1.25);
     const availW =
       pureViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 36, 900));
     const availH = Math.round(window.innerHeight * 0.86) || 520;
-    pureViewFit.scale = Math.max(0.2, Math.min(availW / natW, availH / natH));
-    pureViewFit.natW = natW;
-    pureViewFit.natH = natH;
+    pureViewFit.scale = Math.max(0.2, Math.min(availW / trueW, availH / trueH));
+    pureViewFit.natW = trueW;
+    pureViewFit.natH = trueH;
     pureViewZoomFactor = 1;
     applyPureViewZoom();
   }
 
   function openPureView() {
     if (!pureViewModal || !pureViewStage || !previewStage) return;
-    renderPureViewClone();
+    // Unhide first so the clone can be measured in place (see the
+    // edit popup's openDesignView).
     pureViewModal.classList.remove("hidden");
     pureViewOpen = true;
+    renderPureViewClone();
     lockBodyScroll();
   }
 
@@ -5006,15 +5076,31 @@
       textEditDateTime.classList.toggle("hidden", !showDateTime);
       if (showDateTime) textEditDateTime.value = value;
     }
+    // Unhide BEFORE syncing the wheels: the modal is display:none
+    // until here, and scroll positions set on a hidden subtree do not
+    // stick in real browsers — the wheels used to open at the top
+    // (০১ জানুয়ারি ১৯৫০) instead of the design's current date.
+    textEditModal.classList.remove("hidden");
     if (textEditWheels) {
       textEditWheels.classList.toggle("hidden", !showWheels);
       if (showWheels) {
         closeYearGrid();
-        syncDateWheelPicker(draft.date || "");
+        syncDateWheelPicker(value || draft.date || "");
         updateWheelDatePreview();
+        // Re-apply the positions once the popup is laid out, in case
+        // the browser still dropped the scroll offsets set above.
+        const reapplyWheels = () => {
+          if (textEditTarget !== field || wheelScrolled) return;
+          scrollWheelTo(wheelDay, dateWheelState.day - 1, false);
+          scrollWheelTo(wheelMonth, dateWheelState.month, false);
+          scrollWheelTo(wheelYear, dateWheelState.year - DATE_WHEEL_YEAR_MIN, false);
+          updateWheelDatePreview();
+        };
+        if (typeof window.requestAnimationFrame === "function") {
+          window.requestAnimationFrame(reapplyWheels);
+        }
       }
     }
-    textEditModal.classList.remove("hidden");
   }
 
   function closeTextEditPopup() {
@@ -5031,8 +5117,17 @@
     }
     const field = textEditTarget;
     const meta = textEditFieldMeta(field);
+    const currentValue = meta.detailKey
+      ? (draft.details && draft.details[meta.detailKey]) || ""
+      : draft[field] || "";
     let value = "";
-    if (meta.kind === "wheels") value = composeWheelDate();
+    if (meta.kind === "wheels") {
+      // সম্পন্ন without actually moving the wheels must leave the
+      // date exactly as it was — the composed text would otherwise
+      // replace the field (and drop any suffix the design carries,
+      // e.g. a wish date's "• সন্ধ্যা ৭টা").
+      value = wheelsChangedFromInitial() ? composeWheelDate() : currentValue;
+    }
     else if (meta.kind === "datetime") value = textEditDateTime ? textEditDateTime.value : "";
     else if (meta.kind === "multiline") value = textEditArea ? textEditArea.value : "";
     else value = textEditInput ? textEditInput.value : "";
@@ -5066,6 +5161,14 @@
   const DATE_WHEEL_YEAR_MIN = 1950;
   const DATE_WHEEL_YEAR_MAX = 2030;
   const dateWheelState = { day: 1, month: 0, year: 2026 };
+  // The wheel indices captured when the popup opened, so সম্পন্ন can
+  // tell "user never actually changed the wheels" apart from a real
+  // edit (live-verification defect, 2026-12-03: the wheels opened at
+  // ০১ জানুয়ারি ১৯৫০ and saving overwrote the design's date).
+  let wheelInitial = null;
+  // Set on any wheel scroll event: the open-time re-apply (below)
+  // must never fight a position the user is already choosing.
+  let wheelScrolled = false;
   let wheelSettleTimer = null;
 
   function daysInMonth(year, month) {
@@ -5105,16 +5208,42 @@
     } else {
       wheel.scrollTop = top;
     }
+    // Keep the committed state in step with the target position: the
+    // composed date is read from this state, not from scrollTop, so a
+    // scroll position that failed to stick (e.g. set while the popup
+    // was still display:none) can never corrupt the date.
+    if (wheel === wheelDay) dateWheelState.day = idx + 1;
+    else if (wheel === wheelMonth) dateWheelState.month = idx;
+    else if (wheel === wheelYear) dateWheelState.year = DATE_WHEEL_YEAR_MIN + idx;
     markWheelSelected(wheel);
   }
 
-  // Reads the three wheels and returns the composed Bangla date text
-  // (day clamped to the days in the picked month).
+  function syncWheelStateFromScroll() {
+    dateWheelState.day = wheelIndex(wheelDay) + 1;
+    dateWheelState.month = wheelIndex(wheelMonth);
+    dateWheelState.year = DATE_WHEEL_YEAR_MIN + wheelIndex(wheelYear);
+  }
+
+  function wheelsChangedFromInitial() {
+    if (!wheelInitial) return true;
+    return (
+      dateWheelState.day !== wheelInitial.day ||
+      dateWheelState.month !== wheelInitial.month ||
+      dateWheelState.year !== wheelInitial.year
+    );
+  }
+
+  // Composes the Bangla date text from the committed wheel state
+  // (day clamped to the days in the picked month). The state — not
+  // the wheels' scrollTop — is the source of truth: scroll positions
+  // set while the popup was hidden do not stick in real browsers,
+  // which is how the wheels once opened at ০১ জানুয়ারি ১৯৫০ and a
+  // save silently replaced the design's real date with it.
   function composeWheelDate() {
     const v = {
-      day: wheelIndex(wheelDay) + 1,
-      month: wheelIndex(wheelMonth),
-      year: DATE_WHEEL_YEAR_MIN + wheelIndex(wheelYear),
+      day: dateWheelState.day,
+      month: dateWheelState.month,
+      year: dateWheelState.year,
     };
     const dim = daysInMonth(v.year, v.month);
     if (v.day > dim) {
@@ -5136,6 +5265,7 @@
   }
 
   function onWheelScroll() {
+    wheelScrolled = true;
     [wheelDay, wheelMonth, wheelYear].forEach(markWheelSelected);
     if (wheelSettleTimer) window.clearTimeout(wheelSettleTimer);
     wheelSettleTimer = window.setTimeout(() => {
@@ -5150,6 +5280,7 @@
           w.scrollTop = top;
         }
       });
+      syncWheelStateFromScroll();
       applyWheelDate();
     }, 120);
   }
@@ -5169,6 +5300,14 @@
     scrollWheelTo(wheelDay, dateWheelState.day - 1, false);
     scrollWheelTo(wheelMonth, month, false);
     scrollWheelTo(wheelYear, year - DATE_WHEEL_YEAR_MIN, false);
+    // Remember where the wheels started: a save that finds the state
+    // unchanged from here keeps the field's original text untouched.
+    wheelInitial = {
+      day: dateWheelState.day,
+      month: dateWheelState.month,
+      year: dateWheelState.year,
+    };
+    wheelScrolled = false;
   }
 
   function closeYearGrid() {
@@ -7344,6 +7483,15 @@
   // measurable size (e.g. hidden) — callers fall back to cover zoom 1.
   function measureSlotBox(idx) {
     if (!previewStage) return null;
+    if (photoEditorIsWish()) {
+      // A wish slide fills the slideshow stage; the stage's size is
+      // the slide's size for fit-zoom and the edit box's ratio.
+      const stage = previewStage.querySelector(".slideshow-stage");
+      if (stage && stage.clientWidth > 0 && stage.clientHeight > 0) {
+        return { w: stage.clientWidth, h: stage.clientHeight };
+      }
+      return null;
+    }
     const box = previewStage.querySelectorAll(".photo-slot-box")[idx];
     if (box && box.clientWidth > 0 && box.clientHeight > 0) {
       return { w: box.clientWidth, h: box.clientHeight };
@@ -7358,7 +7506,33 @@
     return { zoom: Math.round(zoom * 1000) / 1000, offsetX: 0, offsetY: 0, rotation: 0 };
   }
 
+  // The photo editor serves frame slots AND wish slides: for a wish,
+  // slot N is slide N of draft.media. These helpers keep the two
+  // storage shapes behind one door so the editor body stays shared.
+  function photoEditorIsWish() {
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    return Boolean(tpl && tpl.category === "wish");
+  }
+
+  function photoEditorSrc(draft, idx) {
+    if (!draft) return "";
+    if (photoEditorIsWish()) {
+      const item = draft.media && draft.media[idx];
+      return item && item.src ? item.src : "";
+    }
+    return (draft.photos && draft.photos[idx]) || "";
+  }
+
   function snapshotPhotoState(draft, idx) {
+    if (photoEditorIsWish()) {
+      const item = (draft.media && draft.media[idx]) || {};
+      return {
+        photo: item.src,
+        photoName: item.name,
+        mediaType: item.type,
+        transform: currentPhotoTransform(draft, idx),
+      };
+    }
     return {
       photo: draft.photos ? draft.photos[idx] : undefined,
       photoName: draft.photoNames ? draft.photoNames[idx] : undefined,
@@ -7388,7 +7562,7 @@
     const idx = photoEditor.slotIndex;
     const tr = currentPhotoTransform(draft, idx);
     if (photoEditImg) {
-      photoEditImg.src = (draft.photos && draft.photos[idx]) || "";
+      photoEditImg.src = photoEditorSrc(draft, idx);
       photoEditImg.style.transform = photoTransformCss(tr);
     }
     if (photoZoomSlider) photoZoomSlider.value = String(tr.zoom);
@@ -7402,6 +7576,14 @@
   function syncMainPreviewPhotoTransform() {
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!draft || photoEditor.slotIndex < 0) return;
+    if (photoEditorIsWish()) {
+      const slide = previewStage.querySelectorAll(".slideshow-item")[photoEditor.slotIndex];
+      const slideImg = slide ? slide.querySelector("img") : null;
+      if (slideImg) {
+        slideImg.style.transform = photoTransformCss(currentPhotoTransform(draft, photoEditor.slotIndex));
+      }
+      return;
+    }
     const box = previewStage.querySelectorAll(".photo-slot-box")[photoEditor.slotIndex];
     const img = box ? box.querySelector("img") : null;
     if (img) {
@@ -7438,7 +7620,8 @@
   function openPhotoEditor(slotIndex, options) {
     const tpl = getTemplateById(state.activeTemplateId);
     const draft = getOrCreateDraft(state.activeTemplateId);
-    if (!tpl || !draft || tpl.category !== "frame" || !photoEditModal) return;
+    if (!tpl || !draft || !photoEditModal) return;
+    if (tpl.category !== "frame" && tpl.category !== "wish") return;
     photoEditor.returnToDesignView = Boolean(options && options.fromDesignView);
     photoEditor.slotIndex = slotIndex;
     photoEditor.history = [];
@@ -7490,8 +7673,19 @@
     const prev = photoEditor.history.pop();
     if (!prev) return;
     const idx = photoEditor.slotIndex;
-    if (draft.photos) draft.photos[idx] = prev.photo;
-    if (draft.photoNames) draft.photoNames[idx] = prev.photoName;
+    if (photoEditorIsWish()) {
+      if (draft.media && draft.media[idx]) {
+        draft.media[idx] = {
+          ...draft.media[idx],
+          type: prev.mediaType || "image",
+          src: prev.photo,
+          name: prev.photoName,
+        };
+      }
+    } else {
+      if (draft.photos) draft.photos[idx] = prev.photo;
+      if (draft.photoNames) draft.photoNames[idx] = prev.photoName;
+    }
     draft.photoTransforms[idx] = { ...prev.transform };
     draft.touched = true;
     saveStateToStorage();
@@ -7738,8 +7932,15 @@
           const src = reader.result;
           const applyPhoto = (transform) => {
             pushPhotoHistory();
-            draft.photos[idx] = src;
-            if (draft.photoNames) draft.photoNames[idx] = file.name;
+            if (photoEditorIsWish()) {
+              // Replacing a slide photo swaps that slide's media item
+              // (a replaced video clip becomes a still image slide).
+              if (!Array.isArray(draft.media)) draft.media = [];
+              draft.media[idx] = { type: "image", src, name: file.name };
+            } else {
+              draft.photos[idx] = src;
+              if (draft.photoNames) draft.photoNames[idx] = file.name;
+            }
             draft.photoTransforms[idx] = transform;
             draft.touched = true;
             saveStateToStorage();
@@ -8363,6 +8564,25 @@
     }
     if (closePureViewBtn) {
       closePureViewBtn.addEventListener("click", closePureView);
+    }
+    // Pure-view zoom buttons (live-verification defect, 2026-12-03):
+    // wheel zoom existed but could not be confirmed on desktop, so
+    // the popup also gets explicit +/− controls and double-click
+    // zoom — every path calls the same setPureViewZoom.
+    if (pureViewZoomIn) {
+      pureViewZoomIn.addEventListener("click", () =>
+        setPureViewZoom(pureViewZoomFactor * 1.25)
+      );
+    }
+    if (pureViewZoomOut) {
+      pureViewZoomOut.addEventListener("click", () =>
+        setPureViewZoom(pureViewZoomFactor / 1.25)
+      );
+    }
+    if (pureViewStage) {
+      pureViewStage.addEventListener("dblclick", () =>
+        setPureViewZoom(pureViewZoomFactor > 1 ? 1 : 2)
+      );
     }
     if (closeDesignViewBtn) {
       closeDesignViewBtn.addEventListener("click", closeDesignView);
