@@ -2194,6 +2194,12 @@
   const templateUploadStatus = document.getElementById("templateUploadStatus");
   const templateUploadListWrap = document.getElementById("templateUploadListWrap");
   const templateUploadList = document.getElementById("templateUploadList");
+  const templatePdfPreviewWrap = document.getElementById("templatePdfPreviewWrap");
+  const templatePdfPreviewCanvas = document.getElementById("templatePdfPreviewCanvas");
+  const templatePdfPreviewNote = document.getElementById("templatePdfPreviewNote");
+  const templateFontList = document.getElementById("templateFontList");
+  const templateSizePicker = document.getElementById("templateSizePicker");
+  const templateOrientationPicker = document.getElementById("templateOrientationPicker");
   const closeTemplateUploadBtn = document.getElementById("closeTemplateUploadBtn");
   const loginModal = document.getElementById("loginModal");
   const loginForm = document.getElementById("loginForm");
@@ -4537,10 +4543,180 @@
   // size limit; large AI/PSD files are stored whole) plus optional font
   // files are kept in the same IndexedDB as the editor panel above, in
   // the "templateUploads" store, tagged by kind ("frame" / "wish").
-  // Nothing is parsed or rendered here: Mini turns each stored upload
-  // into a live template afterwards. Everything is defensive: a failure
-  // in this feature must never break the site.
+  // Owner's decision (2026-12-02): the uploaded PDF itself IS the design —
+  // page 1 is rendered by pdf.js as-is for the form preview and the saved
+  // list thumbnails; no part of the design is redrawn in code. Before
+  // saving, the owner picks the print sizes and orientation in the form;
+  // that intent is stored on the record for the later slot-marking step
+  // (not built yet). Everything is defensive: a failure in this feature
+  // must never break the site.
   let templateUploadKind = "frame";
+
+  // Format intent chosen in the form before saving: any subset of
+  // PRINT_SIZES (multi-select, same tab look as the bottom size bar)
+  // plus one orientation ("vertical" / "landscape").
+  let templateUploadSizes = new Set();
+  let templateUploadOrientation = "vertical";
+
+  function renderTemplateSizePicker() {
+    if (!templateSizePicker) return;
+    templateSizePicker.innerHTML = "";
+    PRINT_SIZES.forEach((size) => {
+      const isActive = templateUploadSizes.has(size.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab-btn" + (isActive ? " active" : "");
+      btn.setAttribute("aria-pressed", String(isActive));
+      btn.setAttribute("aria-label", size.label);
+      btn.title = size.label;
+      btn.textContent = size.code;
+      btn.addEventListener("click", () => {
+        if (templateUploadSizes.has(size.id)) {
+          templateUploadSizes.delete(size.id);
+        } else {
+          templateUploadSizes.add(size.id);
+        }
+        renderTemplateSizePicker();
+      });
+      templateSizePicker.appendChild(btn);
+    });
+  }
+
+  function renderTemplateOrientationPicker() {
+    renderBareOrientationPicker(
+      templateOrientationPicker,
+      templateUploadOrientation,
+      (next) => {
+        templateUploadOrientation = next;
+        renderTemplateOrientationPicker();
+      },
+      "lg"
+    );
+  }
+
+  function isPdfLikeDesign(file) {
+    if (!file) return false;
+    const name = String(file.name || "").toLowerCase();
+    return /\.pdf$/.test(name) || /\.ai$/.test(name) || file.type === "application/pdf";
+  }
+
+  // The preview IS the owner's PDF: page 1 rendered by pdf.js onto the
+  // canvas (same pattern as the editor panel's handleDesignPdf) — the
+  // design is shown pixel-for-pixel, never recreated in code.
+  async function handleTemplateDesignChosen() {
+    if (!templatePdfPreviewWrap || !templatePdfPreviewCanvas) return;
+    const file =
+      templateDesignInput && templateDesignInput.files
+        ? templateDesignInput.files[0]
+        : null;
+    const setNote = (msg) => {
+      if (!templatePdfPreviewNote) return;
+      templatePdfPreviewNote.textContent = msg || "";
+      templatePdfPreviewNote.classList.toggle("hidden", !msg);
+    };
+    if (!file) {
+      templatePdfPreviewWrap.classList.add("hidden");
+      setNote("");
+      return;
+    }
+    templatePdfPreviewWrap.classList.remove("hidden");
+    if (!isPdfLikeDesign(file)) {
+      templatePdfPreviewCanvas.classList.add("hidden");
+      setNote("এই ফরম্যাটের প্রিভিউ এখানে দেখানো যায় না — ফাইল ঠিকই সেভ হবে।");
+      return;
+    }
+    templatePdfPreviewCanvas.classList.remove("hidden");
+    setNote("");
+    try {
+      const pdfjsLib = await loadPdfJs();
+      const data = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const page = await pdf.getPage(1);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: 660 / baseViewport.width });
+      templatePdfPreviewCanvas.width = Math.round(viewport.width);
+      templatePdfPreviewCanvas.height = Math.round(viewport.height);
+      const ctx = templatePdfPreviewCanvas.getContext("2d");
+      if (ctx) await page.render({ canvasContext: ctx, viewport }).promise;
+    } catch (err) {
+      pdfJsLoadPromise = null;
+      templatePdfPreviewCanvas.classList.add("hidden");
+      setNote("প্রিভিউ দেখানো যায়নি — ফাইল ঠিকই সেভ হবে।");
+    }
+  }
+
+  // Same FontFace pattern as the editor panel's handleDesignFonts: the
+  // family name comes from the file name; the face is loaded and added to
+  // document.fonts so the owner's real fonts are usable afterwards.
+  async function registerTemplateFonts(files) {
+    for (const file of files || []) {
+      const base = file.name.replace(/\.[^.]+$/, "");
+      const family = base
+        .replace(/[-_]+/g, " ")
+        .replace(
+          /\s+(regular|normal|roman|book|medium|semibold|bold|italic|oblique|light)$/i,
+          ""
+        )
+        .trim();
+      if (!family) continue;
+      try {
+        if (
+          typeof FontFace !== "undefined" &&
+          document.fonts &&
+          document.fonts.add
+        ) {
+          const face = new FontFace(family, await file.arrayBuffer());
+          await face.load();
+          document.fonts.add(face);
+        }
+      } catch (err) {
+        // best effort only — the file itself is still saved with the record
+      }
+    }
+  }
+
+  function renderTemplateFontList() {
+    if (!templateFontList) return;
+    const files =
+      templateFontInput && templateFontInput.files
+        ? Array.from(templateFontInput.files)
+        : [];
+    templateFontList.innerHTML = "";
+    files.forEach((f) => {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      name.className = "design-captured-text";
+      name.textContent = f.name;
+      const meta = document.createElement("span");
+      meta.className = "design-captured-meta";
+      meta.textContent = formatUploadSize(f.size);
+      li.appendChild(name);
+      li.appendChild(meta);
+      templateFontList.appendChild(li);
+    });
+    templateFontList.classList.toggle("hidden", files.length === 0);
+  }
+
+  async function handleTemplateFontsChosen() {
+    renderTemplateFontList();
+    const files =
+      templateFontInput && templateFontInput.files
+        ? Array.from(templateFontInput.files)
+        : [];
+    if (files.length) await registerTemplateFonts(files);
+  }
+
+  function resetTemplateUploadForm() {
+    if (templateDesignInput) templateDesignInput.value = "";
+    if (templateFontInput) templateFontInput.value = "";
+    templateUploadSizes = new Set();
+    templateUploadOrientation = "vertical";
+    renderTemplateSizePicker();
+    renderTemplateOrientationPicker();
+    renderTemplateFontList();
+    if (templatePdfPreviewWrap) templatePdfPreviewWrap.classList.add("hidden");
+    if (templatePdfPreviewNote) templatePdfPreviewNote.classList.add("hidden");
+  }
 
   async function templateUploadSaveRecord(record) {
     const db = await designUploadDb();
@@ -4604,6 +4780,45 @@
     templateUploadStatus.classList.toggle("hidden", !message);
   }
 
+  // List thumbnails are rendered from the stored design file itself
+  // (pdf.js page 1) — never from a redrawn copy. Non-PDF files and any
+  // render failure fall back to a simple format-label tile.
+  async function renderTemplateUploadThumb(canvas, rec) {
+    const fallback = () => {
+      if (!canvas.isConnected) return;
+      const tile = document.createElement("div");
+      tile.className = "template-upload-thumb-fallback";
+      const m = String(rec.fileName || "").match(/\.([a-z0-9]+)$/i);
+      tile.textContent = m ? m[1].toUpperCase() : "ডিজাইন";
+      canvas.replaceWith(tile);
+    };
+    try {
+      if (
+        !rec.designBlob ||
+        !isPdfLikeDesign({ name: rec.fileName, type: rec.designBlob.type })
+      ) {
+        fallback();
+        return;
+      }
+      const pdfjsLib = await loadPdfJs();
+      const data = await rec.designBlob.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const page = await pdf.getPage(1);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: 132 / baseViewport.width });
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        fallback();
+        return;
+      }
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    } catch (err) {
+      fallback();
+    }
+  }
+
   async function renderTemplateUploadList() {
     if (!templateUploadList || !templateUploadListWrap) return;
     let records = [];
@@ -4616,6 +4831,10 @@
     records.forEach((rec) => {
       const li = document.createElement("li");
       li.className = "template-upload-item";
+      const thumb = document.createElement("canvas");
+      thumb.className = "template-upload-thumb";
+      thumb.width = 64;
+      thumb.height = 88;
       const main = document.createElement("div");
       main.className = "template-upload-main";
       const name = document.createElement("span");
@@ -4623,10 +4842,14 @@
       name.textContent = rec.fileName || "design";
       const meta = document.createElement("span");
       meta.className = "design-captured-meta";
-      const parts = [
-        rec.kind === "wish" ? "শুভেচ্ছা" : "ছবির ফ্রেম",
-        formatUploadSize(rec.fileSize),
-      ];
+      const parts = [rec.kind === "wish" ? "শুভেচ্ছা" : "ছবির ফ্রেম"];
+      if (rec.sizes && rec.sizes.length) {
+        parts.push(rec.sizes.join(", "));
+      }
+      if (rec.orientation) {
+        parts.push(rec.orientation === "landscape" ? "ল্যান্ডস্কেপ" : "ভার্টিক্যাল");
+      }
+      parts.push(formatUploadSize(rec.fileSize));
       if (rec.fontFiles && rec.fontFiles.length) {
         parts.push(`ফন্ট ${toBanglaNumber(rec.fontFiles.length)}টি`);
       }
@@ -4647,9 +4870,11 @@
         }
         renderTemplateUploadList();
       });
+      li.appendChild(thumb);
       li.appendChild(main);
       li.appendChild(del);
       templateUploadList.appendChild(li);
+      renderTemplateUploadThumb(thumb, rec);
     });
     templateUploadListWrap.classList.toggle("hidden", records.length === 0);
   }
@@ -4668,8 +4893,7 @@
           ? "শুভেচ্ছা ও আমন্ত্রণ টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।"
           : "ছবির ফ্রেম টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।";
     }
-    if (templateDesignInput) templateDesignInput.value = "";
-    if (templateFontInput) templateFontInput.value = "";
+    resetTemplateUploadForm();
     showTemplateUploadStatus("");
     if (templateUploadModal) templateUploadModal.classList.remove("hidden");
     renderTemplateUploadList();
@@ -4704,11 +4928,14 @@
       uploadedAt: Date.now(),
       designBlob: designFile,
       fontFiles,
+      // Format intent picked in the form before saving (older records
+      // simply lack these two fields; the list renders them optionally).
+      sizes: Array.from(templateUploadSizes),
+      orientation: templateUploadOrientation,
     };
     try {
       await templateUploadSaveRecord(record);
-      if (templateDesignInput) templateDesignInput.value = "";
-      if (templateFontInput) templateFontInput.value = "";
+      resetTemplateUploadForm();
       showTemplateUploadStatus(
         `সেভ হয়েছে: ${record.fileName} (${formatUploadSize(record.fileSize)})`
       );
@@ -6785,6 +7012,12 @@
     }
     if (templateUploadSaveBtn) {
       templateUploadSaveBtn.addEventListener("click", handleTemplateUploadSave);
+    }
+    if (templateDesignInput) {
+      templateDesignInput.addEventListener("change", handleTemplateDesignChosen);
+    }
+    if (templateFontInput) {
+      templateFontInput.addEventListener("change", handleTemplateFontsChosen);
     }
     if (closeTemplateUploadBtn) {
       closeTemplateUploadBtn.addEventListener("click", closeTemplateUpload);

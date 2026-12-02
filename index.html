@@ -71,7 +71,7 @@
               <div class="profile-admin-badge hidden" id="profileAdminBadge">অ্যাডমিন মোড চালু আছে</div>
             </div>
             <button type="button" class="profile-menu-item" id="menuGoFrames" role="menuitem">ছবির ফ্রেম</button>
-            <button type="button" class="profile-menu-item" id="menuGoWishes" role="menuitem">শুভেচ্ছা ও আমন্ত্রণ</button>
+            <button type="button" class="profile-menu-item" id="menuGoWishes" role="menuitem">শুভেচ্ছা</button>
             <button type="button" class="profile-menu-item" id="menuMyDesigns" role="menuitem">আমার ডিজাইন</button>
             <button type="button" class="profile-menu-item hidden" id="menuAddFrame" role="menuitem">ছবির ফ্রেম যোগ</button>
             <button type="button" class="profile-menu-item hidden" id="menuAddWish" role="menuitem">শুভেচ্ছা যোগ</button>
@@ -734,16 +734,30 @@
         <label for="templateDesignInput">ডিজাইন ফাইল (PDF / AI / PSD)</label>
         <input type="file" id="templateDesignInput" accept=".pdf,.ai,.psd" />
       </div>
+      <div id="templatePdfPreviewWrap" class="hidden">
+        <span class="preset-label">ডিজাইন প্রিভিউ — আপনার PDF-এর প্রথম পেজ:</span>
+        <canvas id="templatePdfPreviewCanvas" class="design-pdf-canvas"></canvas>
+        <p id="templatePdfPreviewNote" class="control-hint hidden"></p>
+      </div>
       <div class="field">
-        <label for="templateFontInput">ফন্ট ফাইল (TTF / OTF / WOFF / WOFF2) — ঐচ্ছিক</label>
+        <label for="templateFontInput">ফন্ট ফাইল (TTF / OTF / WOFF / WOFF2) — ঐচ্ছিক, একাধিক দেওয়া যায়</label>
         <input type="file" id="templateFontInput" accept=".ttf,.otf,.woff,.woff2" multiple />
+        <ul id="templateFontList" class="design-captured-list hidden"></ul>
+      </div>
+      <div class="field">
+        <label>প্রিন্ট সাইজ ও দিক (আপলোডের আগেই বেছে নিন)</label>
+        <div class="template-size-row">
+          <div class="frame-size-tabs template-size-tabs" id="templateSizePicker" role="group" aria-label="প্রিন্ট সাইজ বাছাই করুন"></div>
+          <div class="bare-orientation-bar" id="templateOrientationPicker" role="tablist" aria-label="দিক বাছাই করুন"></div>
+        </div>
+        <p class="control-hint">একাধিক সাইজ বেছে নেওয়া যায় — ডিজাইনটা ওই সাইজ আর দিকের জন্যই রেডি হবে।</p>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="templateUploadSaveBtn">আপলোড সেভ করুন</button>
       </div>
       <p id="templateUploadStatus" class="control-hint hidden" role="status"></p>
       <div id="templateUploadListWrap" class="hidden">
-        <span class="preset-label">অপেক্ষমাণ আপলোড:</span>
+        <span class="preset-label">সেভ করা ডিজাইন:</span>
         <ul id="templateUploadList" class="design-captured-list"></ul>
       </div>
       <p class="control-hint">আপলোড এই ব্রাউজারে সেভ থাকে। আপলোডের পর Mini ওই ডিজাইন অনুযায়ী টেমপ্লেট রেডি করে দেবে — চাইলে ফাইলটা চ্যাটেও পাঠাতে পারেন।</p>

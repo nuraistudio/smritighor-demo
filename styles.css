@@ -1414,13 +1414,14 @@ textarea {
 .template-upload-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
 }
 
 .template-upload-main {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -1428,6 +1429,75 @@ textarea {
   padding: 6px 12px;
   font-size: 0.83rem;
   flex-shrink: 0;
+}
+
+/* The add-design modal is wider than the standard card so the 7 size
+   tabs fit one row like the bottom size bar, and it scrolls internally
+   when the preview + saved list make it taller than the screen. */
+#templateUploadModal .modal-card {
+  max-width: 580px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+/* Size + orientation row inside the upload form — mirrors the bottom
+   size bar's inner layout (size tabs fill the row, bare দিক icons at
+   the end), reusing .frame-size-tabs .tab-btn and .bare-orientation-*
+   styles unchanged. */
+.template-size-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 10px;
+  height: 48px;
+}
+
+.template-size-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  align-items: stretch;
+}
+
+.template-size-tabs .tab-btn {
+  height: 100%;
+}
+
+/* Saved-design thumbnails: the owner's own PDF page, rendered small. */
+.template-upload-thumb {
+  display: block;
+  width: 64px;
+  height: auto;
+  max-height: 88px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  flex: none;
+}
+
+.template-upload-thumb-fallback {
+  width: 64px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+
+#templatePdfPreviewWrap {
+  margin-bottom: 14px;
+}
+
+#templatePdfPreviewWrap .preset-label {
+  display: block;
+  margin-bottom: 6px;
 }
 
 .preview-size-tag {
