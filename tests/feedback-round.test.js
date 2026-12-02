@@ -424,7 +424,155 @@ async function openDatePopup(dom) {
     check("design upload group visible (admin)", !d.querySelector("#designUploadGroup").classList.contains("hidden"));
   }
 
-  console.log(`\n${pass} passed, ${fail} failed`);
+  console.log("== Static: live-verification fix round (2026-12-03) ==");
+check("pure view zoom buttons markup", html.includes('id="pureViewZoomIn"') && html.includes('id="pureViewZoomOut"'));
+check("pure view zoom buttons glossy like the ✕", /\.pure-view-zoom-btn \{[^}]*border-radius: 50%;/.test(css) && /\.pure-view-zoom \{[^}]*position: absolute;/.test(css));
+check("pure view dblclick zoom wired", js.includes('pureViewStage.addEventListener("dblclick"'));
+check("design popup card really 920px wide", /#designViewModal \.design-view-card \{\s*max-width: 920px;/.test(css));
+check("popups measure the clone in place", js.includes("clone.offsetHeight") && js.includes("const trueH"));
+check("design-view wrap centres with margin auto", /\.design-view-scale \{[^}]*margin: auto;/.test(css));
+check("wish slides wired in the edit popup", js.includes('clone.querySelectorAll(".slideshow-item")') && js.includes('clone.querySelectorAll(".slide-dot")'));
+check("photo editor accepts wishes", js.includes('tpl.category !== "frame" && tpl.category !== "wish"') && js.includes("function photoEditorIsWish("));
+check("wheel date comes from committed state", js.includes("function syncWheelStateFromScroll(") && js.includes("wheelsChangedFromInitial()"));
+
+async function openWishEditor(dom, id) {
+  const d = dom.window.document;
+  click(d.querySelector('[data-nav="wishes-invites"]'));
+  await until(() => d.querySelector(`#wishTemplatesGrid .template-card[data-template-id="${id}"]`));
+  click(d.querySelector(`#wishTemplatesGrid .template-card[data-template-id="${id}"]`));
+  return until(() => editorSheetOutside(d, "is-wish"));
+}
+
+console.log("== DOM public mode: wish slide photos are tap-to-edit ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  const BN = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  const bn = (n) => String(n).split("").map((c) => BN[Number(c)] ?? c).join("");
+  const opened = await openWishEditor(dom, "birthday-classic");
+  check("wish editor opens", Boolean(opened));
+  click(d.querySelector("#editDesignBtn"));
+  await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
+  const slides = [...d.querySelectorAll("#designViewStage .slideshow-item")];
+  check("edit popup clone holds all 3 slides", slides.length === 3);
+  const activeIdx = slides.findIndex((s) => s.classList.contains("active"));
+  check("one slide is active in the popup", activeIdx >= 0);
+  if (activeIdx >= 0) {
+    click(slides[activeIdx].querySelector("img") || slides[activeIdx]);
+    const peOpen = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
+    check("tapping the slide photo opens the photo editor", peOpen);
+    check("photo editor targets that slide",
+      d.querySelector("#photoEditTitle").textContent.includes(`ছবি ${bn(activeIdx + 1)}`));
+    check("photo editor shows the slide photo",
+      (d.querySelector("#photoEditImg").getAttribute("src") || "").length > 0);
+    click(d.querySelector("#photoDoneBtn"));
+    const back = await until(() =>
+      d.querySelector("#photoEditModal").classList.contains("hidden") &&
+      !d.querySelector("#designViewModal").classList.contains("hidden"));
+    check("সম্পন্ন returns to the edit popup", back);
+    // Reach slide 2/3 through the dots, then tap that slide too.
+    const otherIdx = (activeIdx + 1) % slides.length;
+    const dots = d.querySelectorAll("#designViewStage .slide-dot");
+    check("clone dots present", dots.length === slides.length);
+    if (dots.length === slides.length) {
+      click(dots[otherIdx]);
+      const slides2 = [...d.querySelectorAll("#designViewStage .slideshow-item")];
+      check("dot switches the visible slide", slides2[otherIdx].classList.contains("active"));
+      click(slides2[otherIdx].querySelector("img") || slides2[otherIdx]);
+      const pe2 = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
+      check("tapping slide 2/3 opens its photo editor", pe2);
+      check("photo editor targets the tapped slide", d.querySelector("#photoEditTitle").textContent.includes(`ছবি ${bn(otherIdx + 1)}`));
+      click(d.querySelector("#photoDoneBtn"));
+      await until(() => d.querySelector("#photoEditModal").classList.contains("hidden"));
+    }
+  }
+  click(d.querySelector("#closeDesignViewBtn"));
+}
+
+console.log("== DOM public mode: date wheels prefill; untouched save keeps the date ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  await openWishEditor(dom, "birthday-classic");
+  click(d.querySelector("#editDesignBtn"));
+  await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
+  const dateOk = await openDatePopup(dom);
+  check("wish date entry exists in the edit popup", dateOk);
+  if (dateOk) {
+    check("wheels visible for the wish date", !d.querySelector("#textEditWheels").classList.contains("hidden"));
+    const readout0 = await until(() => d.querySelector("#textEditDatePreview").textContent === "১৮ ডিসেম্বর ২০২৬", 3000);
+    check("wheels prefill from the design's current date", readout0);
+    // Simulate the live-browser failure behind the defect: scroll
+    // offsets set on the still-hidden popup are lost, leaving every
+    // wheel at the top. The committed state must survive that.
+    await sleep(150);
+    ["#wheelDay", "#wheelMonth", "#wheelYear"].forEach((sel) => { d.querySelector(sel).scrollTop = 0; });
+    click(d.querySelector("#textEditDoneBtn"));
+    const kept = await until(() =>
+      d.querySelector("#textEditModal").classList.contains("hidden") &&
+      persistedDraft(dom, "birthday-classic") &&
+      persistedDraft(dom, "birthday-classic").date === "১৮ ডিসেম্বর ২০২৬ • সন্ধ্যা ৭টা", 3000);
+    check("সম্পন্ন without touching the wheels leaves the date unchanged", kept);
+    // A real wheel change still saves the composed date.
+    const again = await openDatePopup(dom);
+    check("date popup reopens (prefill test)", again);
+    if (again) {
+      setWheel(d.querySelector("#wheelDay"), 20 - 1);
+      const readout1 = await until(() => d.querySelector("#textEditDatePreview").textContent === "২০ ডিসেম্বর ২০২৬", 3000);
+      check("wheel change composes the new date", readout1);
+      click(d.querySelector("#textEditDoneBtn"));
+      const savedNew = await until(() =>
+        persistedDraft(dom, "birthday-classic") &&
+        persistedDraft(dom, "birthday-classic").date === "২০ ডিসেম্বর ২০২৬", 3000);
+      check("changed wheels save the composed date", savedNew);
+    }
+  }
+  click(d.querySelector("#closeDesignViewBtn"));
+}
+
+console.log("== DOM public mode: pure view +/− buttons and double-click zoom ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  const w = dom.window;
+  await openCard(dom, "A4", "frame-a4-pdf-fullpage");
+  await until(() => editorSheetOutside(d, "is-pdf-fullpage"));
+  click(d.querySelector("#viewDesignBtn"));
+  await until(() => !d.querySelector("#pureViewModal").classList.contains("hidden"));
+  const wrapW = () => parseInt(d.querySelector("#pureViewStage .pure-view-scale").style.width, 10);
+  const base = wrapW();
+  check("pure view starts at fit size", base > 0);
+  click(d.querySelector("#pureViewZoomIn"));
+  check("+ button zooms in", wrapW() > base);
+  click(d.querySelector("#pureViewZoomOut"));
+  check("− button zooms back out", wrapW() === base);
+  const stage = d.querySelector("#pureViewStage");
+  stage.dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true }));
+  check("double-click zooms in", wrapW() > base);
+  stage.dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true }));
+  check("double-click again returns to fit", wrapW() === base);
+  click(d.querySelector("#closePureViewBtn"));
+}
+
+console.log("== DOM public mode: edit popup zoom-out lower bound (fit) ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  await openCard(dom, "A4", "frame-a4-pdf-fullpage");
+  await until(() => editorSheetOutside(d, "is-pdf-fullpage"));
+  click(d.querySelector("#editDesignBtn"));
+  await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
+  const wrap = d.querySelector("#designViewStage .design-view-scale");
+  const w0 = parseInt(wrap.style.width, 10);
+  check("edit popup design fits at ১০০%", w0 > 0 && d.querySelector("#designViewZoomLabel").textContent === "১০০%");
+  click(d.querySelector("#designViewZoomOut"));
+  check("zoom-out at fit stays at ১০০% (cannot go below fit)",
+    d.querySelector("#designViewZoomLabel").textContent === "১০০%" &&
+    parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10) === w0);
+  click(d.querySelector("#closeDesignViewBtn"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => {
   console.error("ERROR", e);
