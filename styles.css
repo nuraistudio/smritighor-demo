@@ -2886,19 +2886,6 @@ body.mode-view .preview-stage .artwork-sheet::after {
   color: #ffffff;
 }
 
-/* PDF A4 design (owner's PDF): the name over the overlay artwork, in the
-   design's own script font, positioned/sized inline from the captured
-   fractions (baseline-anchored like the canvas export). */
-.pdfa4-name {
-  position: absolute;
-  z-index: 1;
-  margin: 0;
-  text-align: center;
-  color: #ffffff;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
 .brday-name {
   line-height: 1.1;
 }

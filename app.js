@@ -16,7 +16,7 @@
     { id: "6R", code: "6R", label: "6R (৬×৮ ইঞ্চি)", dimLabel: "৬×৮ ইঞ্চি", widthIn: 6, heightIn: 8 },
     { id: "8R", code: "8R", label: "8R (৮×১০ ইঞ্চি)", dimLabel: "৮×১০ ইঞ্চি", widthIn: 8, heightIn: 10 },
     { id: "10R", code: "10R", label: "10R (১০×১২ ইঞ্চি)", dimLabel: "১০×১২ ইঞ্চি", widthIn: 10, heightIn: 12 },
-    { id: "A4", code: "A4", label: "A4 (৮.২৭×১১.৬৯ ইঞ্চি)", dimLabel: "৮.২৭×১১.৬৯ ইঞ্চি", widthIn: 8.2677, heightIn: 11.6929 },
+    { id: "A4", code: "A4", label: "A4 (৮.২৭×১১.৬৯ ইঞ্চি)", dimLabel: "৮.২৭×১১.৬৯ ইঞ্চি", widthIn: 8.27, heightIn: 11.69 },
   ];
 
   const FONT_CHOICES = {
@@ -57,7 +57,6 @@
   // falling back to the Bengali fonts inside each stack.
   const FONT_ROLE_STACKS = {
     "Great Vibes": '"Great Vibes", "Noto Serif Bengali", "Hind Siliguri", cursive',
-    Italianno: '"Italianno", "Noto Serif Bengali", "Hind Siliguri", cursive',
     Allura: '"Allura", "Noto Serif Bengali", "Hind Siliguri", cursive',
     "Dancing Script": '"Dancing Script", "Noto Serif Bengali", "Hind Siliguri", cursive',
     Pacifico: '"Pacifico", "Noto Serif Bengali", "Hind Siliguri", cursive',
@@ -68,7 +67,7 @@
     "Hind Siliguri": '"Hind Siliguri", "Noto Sans Bengali", sans-serif',
   };
   const FONT_ROLE_CHOICES = {
-    script: ["Great Vibes", "Italianno", "Allura", "Dancing Script", "Pacifico"],
+    script: ["Great Vibes", "Allura", "Dancing Script", "Pacifico"],
     display: ["Fredoka", "Baloo 2", "Quicksand", "Poppins"],
     info: ["Poppins", "Quicksand", "Hind Siliguri"],
   };
@@ -205,47 +204,6 @@
     { zoom: 1.7663, offsetX: -18.96, offsetY: -4.74, rotation: 0 },
     { zoom: 1.0615, offsetX: -0.49, offsetY: 1.2, rotation: 0 },
     { zoom: 1.4979, offsetX: 21.78, offsetY: -5.25, rotation: 0 },
-  ];
-  // ---------------------------------------------------------------------
-  // PDF A4 design (owner's own Figma-exported PDF, "A4.pdf", 368×521pt =
-  // A4 ratio, portrait; analysed with PyMuPDF — capture in
-  // design-uploads/a4-capture.json): the "PDF-ই টেমপ্লেট" method — the
-  // PDF page IS the design, nothing is redrawn in code. Layers: (1) the
-  // full-page hero photo (slot 0), (2) the overlay artwork below — the
-  // design's own black page border (10pt ring), its black bottom
-  // gradient and the three black-bordered photo frames, captured from
-  // the design itself with the sample photos/text removed (2480×3512 =
-  // the PDF page rendered at 300 DPI), (3) the three window photos
-  // (slots 1–3) inside the frames' white interiors, (4) the name in the
-  // design's own font (Italianno, owner's file — assets/fonts/FONTS.md),
-  // white, centred, on the captured baseline. Every fraction below was
-  // measured from the file: window rects are the frames' visible white
-  // interiors (pixel-measured), the name's size/baseline are the live
-  // text span's values (70pt, baseline 376pt), its glyph box matched
-  // Italianno's own rendering of the sample word to <0.2pt.
-  // ---------------------------------------------------------------------
-  const PDFA4_ARTWORK = {
-    src: "assets/artwork-pdfa4-overlay.webp",
-    iw: 2480,
-    ih: 3512,
-    windows: [
-      { x0: 0.116848, y0: 0.652591, x1: 0.339674, y1: 0.836852 },
-      { x0: 0.388587, y0: 0.75048, x1: 0.611413, y1: 0.934741 },
-      { x0: 0.660326, y0: 0.652591, x1: 0.883152, y1: 0.836852 },
-    ],
-    // top = baseline − 0.725em (Italianno hhea ascent 0.80 / descent
-    // 0.45 at the CSS line-height 1.1 used by .pdfa4-name).
-    name: { cx: 0.5, base: 0.721689, size: 0.190217, top: 0.62428 },
-    colors: { name: "#ffffff" },
-  };
-  // Default photo crops reproducing the design's own photo placements
-  // (same transform model as BR DAY: each embedded photo's placement
-  // rect vs its window, computed from the capture).
-  const PDFA4_DEFAULT_TRANSFORMS = [
-    { zoom: 1.8952, offsetX: 20.24, offsetY: 31.77, rotation: 0 },
-    { zoom: 1.0625, offsetX: 9.76, offsetY: 1.56, rotation: 0 },
-    { zoom: 1.0638, offsetX: 0.61, offsetY: 2.6, rotation: 0 },
-    { zoom: 0.7813, offsetX: -0.61, offsetY: -0.52, rotation: 0 },
   ];
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -2016,43 +1974,6 @@
         calendarDefault: { year: 2025, month: 9, day: 17 },
       })
     );
-
-    // Owner's own PDF design ("A4.pdf", Figma export) as a template via
-    // the "PDF-ই টেমপ্লেট" method — layout "pdf-fullpage": the PDF page
-    // itself is the design (hero photo + overlay + 3 window photos +
-    // Italianno name); nothing is redrawn in code. Registered only for
-    // the sizes whose centred cover-fit crop keeps every frame fully
-    // inside the print area (safe-zone report in
-    // design-uploads/a4-capture.json): at 8R/10R the crop would cut the
-    // middle frame's bottom edge, so those sizes are not offered.
-    if (["3R", "4R", "5R", "6R", "A4"].includes(size.id)) {
-      TEMPLATES.push(
-        defineFrameTemplate({
-          id: `frame-${sizeKey}-pdf-fullpage`,
-          frameCategory: "baby",
-          sizeId: size.id,
-          title: "বড় ছবি + ৩টি ছোট ফ্রেম",
-          description:
-            "পুরো পেজ জুড়ে বড় ছবি, নিচে তিনটি ছোট ছবির ফ্রেম আর স্ক্রিপ্টে নাম।",
-          layout: "pdf-fullpage",
-          labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
-          name: "Ohi",
-          date: "২৩ অক্টোবর ২০২৫",
-          message: "প্রিয় মুহূর্তগুলো এক ফ্রেমে।",
-          theme: "classic",
-          font: "hind",
-          fontRoles: { script: "Italianno" },
-          artwork: { main: PDFA4_ARTWORK.src },
-          photos: [
-            "assets/sample-pdfa4-hero.jpg",
-            "assets/sample-pdfa4-1.jpg",
-            "assets/sample-pdfa4-2.jpg",
-            "assets/sample-pdfa4-3.jpg",
-          ],
-          photoTransforms: PDFA4_DEFAULT_TRANSFORMS.map((t) => ({ ...t })),
-        })
-      );
-    }
   });
 
   // =========================================================================
@@ -2835,51 +2756,6 @@
     return sheet;
   }
 
-  // --- PDF A4 design (owner's own PDF): hero photo → overlay → windows -
-  // The "PDF-ই টেমপ্লেট" layer order: the full-page hero photo (slot 0)
-  // is the background, the overlay artwork (the design's own border,
-  // gradient and three photo frames, sample content removed) sits over
-  // it, the three window photos fill the frames' white interiors, and
-  // the name sits on top in the design's own font (Italianno) at the
-  // captured size and baseline. Nothing is redrawn in code.
-  function buildPdfFullpageArtworkSheet(sheet, template, data, options = {}) {
-    const spec = PDFA4_ARTWORK;
-    sheet.classList.add("has-artwork", "is-pdf-fullpage");
-    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih);
-
-    const heroBox = buildPhotoBox(template, data, 0, options);
-    heroBox.classList.add("art-slot", "pdfa4-hero");
-    positionArtBox(heroBox, map, 0, 0, 1, 1);
-    heroBox.style.borderRadius = "0";
-    sheet.appendChild(heroBox);
-
-    sheet.appendChild(buildArtworkBg(spec.src));
-
-    spec.windows.forEach((rect, i) => {
-      const box = buildPhotoBox(template, data, i + 1, options);
-      box.classList.add("art-slot");
-      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
-      box.style.borderRadius = "0";
-      sheet.appendChild(box);
-    });
-
-    const nm = (data.name || "").trim();
-    if (nm) {
-      const nameEl = document.createElement("div");
-      nameEl.className = "pdfa4-name";
-      nameEl.textContent = nm;
-      nameEl.style.fontFamily = fontRoleStack(template, "script");
-      nameEl.style.left = `${map.x(spec.name.cx - 0.25)}%`;
-      nameEl.style.width = `${map.w(0.5)}%`;
-      nameEl.style.top = `${map.y(spec.name.top)}%`;
-      nameEl.style.fontSize = `${map.w(spec.name.size)}cqw`;
-      sheet.appendChild(nameEl);
-    }
-
-    return sheet;
-  }
-
   // --- BR DAY design (owner's own file): hero photo → overlay → windows -
   // Layer order follows the design itself: the hero photo (slot 0) is the
   // background, the overlay artwork (white frames, "Happy Birthday"
@@ -3226,9 +3102,6 @@
       if (template.layout === "brday-calendar") {
         return buildBrdayArtworkSheet(sheet, template, data, options);
       }
-      if (template.layout === "pdf-fullpage") {
-        return buildPdfFullpageArtworkSheet(sheet, template, data, options);
-      }
     }
 
     // New design families have their own compositions.
@@ -3247,7 +3120,7 @@
 
     const grid = document.createElement("div");
     grid.className =
-      template.layout === "grid-4" || template.layout === "pdf-fullpage"
+      template.layout === "grid-4"
         ? "collage-grid-4"
         : template.layout === "grid-2"
           ? "collage-grid-2"
@@ -5883,16 +5756,14 @@
     if (
       tpl.artwork &&
       orientation !== "landscape" &&
-      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar" || tpl.layout === "pdf-fullpage")
+      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar")
     ) {
       const artSpec =
         tpl.layout === "birth-info"
           ? BIRTH_ARTWORK[(data.theme || tpl.defaults.theme) === "baby-pink" ? "girl" : "boy"]
           : tpl.layout === "brday-calendar"
             ? BRDAY_ARTWORK
-            : tpl.layout === "pdf-fullpage"
-              ? PDFA4_ARTWORK
-              : BDAY_ARTWORK;
+            : BDAY_ARTWORK;
       const artImg = await loadImage(artSpec.src).catch(() => null);
       if (artImg) {
         const iw = artImg.width;
@@ -5902,10 +5773,9 @@
         const rh = ih * cs;
         const ox = (width - rw) / 2;
         const oy = (height - rh) / 2;
-        // BR DAY / PDF A4: the artwork is an OVERLAY — the hero photo
-        // goes under it, so those branches draw the overlay themselves,
-        // in order.
-        if (tpl.layout !== "brday-calendar" && tpl.layout !== "pdf-fullpage") {
+        // BR DAY: the artwork is an OVERLAY — the hero photo goes under
+        // it, so the branch below draws the overlay itself, in order.
+        if (tpl.layout !== "brday-calendar") {
           ctx.drawImage(artImg, ox, oy, rw, rh);
         }
         const X = (fx) => ox + fx * rw;
@@ -6101,71 +5971,6 @@
               .forEach((line, i) => {
                 ctx.fillText(line, X(artSpec.message.x), Y(artSpec.message.base0 + artSpec.message.linePitch * i));
               });
-          }
-        } else if (tpl.layout === "pdf-fullpage") {
-          // PDF A4 (owner's own PDF, unchanged): hero photo full-bleed →
-          // overlay artwork (border, gradient, frames) → window photos →
-          // the name in the design's own font (Italianno) at the captured
-          // size, centred on the captured baseline, white.
-          const loaded = await Promise.all(
-            artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
-          );
-          ctx.textBaseline = "alphabetic";
-
-          if (loaded[0]) {
-            const img = loaded[0];
-            const tr = artTransforms[0] || {};
-            const zoom = tr.zoom || 1;
-            const rotation = tr.rotation ? normalizeRotation(tr.rotation) : 0;
-            const imgRatio = img.width / img.height;
-            const boxRatio = width / height;
-            let bw = width;
-            let bh = height;
-            if (imgRatio > boxRatio) {
-              bh = height;
-              bw = height * imgRatio;
-            } else {
-              bw = width;
-              bh = width / imgRatio;
-            }
-            const dw = bw * zoom;
-            const dh = bh * zoom;
-            if (rotation) {
-              const cx = width / 2 + ((tr.offsetX || 0) / 100) * width;
-              const cy = height / 2 + ((tr.offsetY || 0) / 100) * height;
-              ctx.save();
-              ctx.translate(cx, cy);
-              ctx.rotate((rotation * Math.PI) / 180);
-              ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
-              ctx.restore();
-            } else {
-              const dx = (width - dw) / 2 + ((tr.offsetX || 0) / 100) * width;
-              const dy = (height - dh) / 2 + ((tr.offsetY || 0) / 100) * height;
-              ctx.drawImage(img, dx, dy, dw, dh);
-            }
-          }
-
-          ctx.drawImage(artImg, ox, oy, rw, rh);
-
-          artSpec.windows.forEach((rect, i) => {
-            if (!loaded[i + 1]) return;
-            drawRoundedImageCover(
-              ctx,
-              loaded[i + 1],
-              X(rect.x0),
-              Y(rect.y0),
-              SW(rect.x1 - rect.x0),
-              SH(rect.y1 - rect.y0),
-              0,
-              artTransforms[i + 1]
-            );
-          });
-
-          const nm = (data.name || "").trim();
-          if (nm) {
-            ctx.fillStyle = artSpec.colors.name;
-            ctx.font = `400 ${SW(artSpec.name.size)}px ${fontRoleStack(tpl, "script")}`;
-            ctx.fillText(nm, X(artSpec.name.cx), Y(artSpec.name.base));
           }
         } else {
           const C = artSpec.colors;
@@ -6596,7 +6401,7 @@
     const gap = Math.round(24 * u);
     let dividerY = photoTopY + photoAreaH + photoToDividerGap;
 
-    if (tpl.layout === "grid-4" || tpl.layout === "pdf-fullpage") {
+    if (tpl.layout === "grid-4") {
       const cell = Math.min((contentW - gap) / 2, (photoAreaH - gap) / 2);
       const gridW = cell * 2 + gap;
       const gridH = cell * 2 + gap;
