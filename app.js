@@ -1677,6 +1677,7 @@
   const viewModeSwitch = document.getElementById("viewModeSwitch");
   const modeSwitchBtns = document.querySelectorAll(".mode-switch-btn");
   const previewModeLabel = document.getElementById("previewModeLabel");
+  const previewDesignOnlyBtn = document.getElementById("previewDesignOnlyBtn");
 
   const landingHomeView = document.getElementById("landingHomeView");
   const landingFrameVisual = document.getElementById("landingFrameVisual");
@@ -2315,10 +2316,6 @@
       viewModeSwitch.setAttribute("aria-checked", String(!isView));
     }
 
-    if (previewModeLabel) {
-      previewModeLabel.textContent = "লাইভ প্রিভিউ";
-    }
-
     document.querySelectorAll(".template-card[data-template-id]").forEach((card) => {
       const tpl = getTemplateById(card.dataset.templateId);
       if (!tpl) return;
@@ -2907,8 +2904,17 @@
     }
   }
 
+  function setDesignOnlyMode(enabled) {
+    const active = Boolean(enabled);
+    editorView.classList.toggle("is-design-only", active);
+    if (previewDesignOnlyBtn) {
+      previewDesignOnlyBtn.setAttribute("aria-pressed", String(active));
+    }
+  }
+
   function closeEditor(scrollTargetId = null) {
     clearLiveTimers();
+    setDesignOnlyMode(false);
     state.activeTemplateId = null;
     editorView.classList.add("hidden");
     homeView.classList.remove("hidden");
@@ -3883,6 +3889,12 @@
       guestMsgInput.value = "";
       renderGuestWishes(state.activeTemplateId);
     });
+
+    if (previewDesignOnlyBtn) {
+      previewDesignOnlyBtn.addEventListener("click", () => {
+        setDesignOnlyMode(!editorView.classList.contains("is-design-only"));
+      });
+    }
 
     downloadPdfBtn.addEventListener("click", openPdfModal);
     closeModalBtn.addEventListener("click", closePdfModal);
