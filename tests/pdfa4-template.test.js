@@ -118,7 +118,7 @@ const click = (el) =>
   check("card exists", Boolean(card));
   if (card) {
     check("card title", card.querySelector(".template-card-title").textContent === "বড় ছবি + ৩টি ছোট ফ্রেম");
-    check("card price ৳৩০০", card.querySelector(".price-tag").textContent.includes("৳৩০০"));
+    check("card price ৳২০ (owner price table)", card.querySelector(".price-tag").textContent.includes("৳২০"));
     check("card slot info ৪টি", card.querySelector(".template-card-footer span").textContent.includes("৪টি ছবির স্লট"));
     const sheet = card.querySelector(".artwork-sheet");
     check("sheet has-artwork + is-pdf-fullpage", sheet.classList.contains("has-artwork") && sheet.classList.contains("is-pdf-fullpage"));

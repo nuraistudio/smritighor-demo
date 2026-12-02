@@ -5,10 +5,12 @@
    in preview CSS + canvas export, (3) uploaded photos default to FIT
    (whole photo visible, no auto-crop) with zoom allowed below 1,
    (4) tap-to-edit on slot types generally, (5) design popup: edit from
-   inside + zoom/scroll isolation, (6) the button label
-   "ছবি দেখতে এখানে ক্লিক করুন", and the mode rule: the full template
-   editor + all photo editing work in PUBLIC mode too, while the design
-   upload panel and per-template font replacement stay admin-only. */
+   inside + zoom/scroll isolation, (6) the two preview buttons
+   "ছবি দেখুন" / "এখানে এডিট করুন" (split, owner 2026-12-03), and the
+   mode rule: the full template editor + all photo editing work in
+   PUBLIC mode too, while the design upload panel and per-template
+   font replacement stay admin-only. The editor has NO step boxes
+   anymore — editing is direct on the design. */
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
@@ -37,12 +39,13 @@ const cssBlock = (re) => {
   return m ? m[0] : "";
 };
 
-console.log("== Static: label (item 6) ==");
-check("preview label in HTML", html.includes('<span id="previewModeLabel">ছবি দেখতে এখানে ক্লিক করুন</span>'));
-check("popup title in HTML", html.includes('<h3 id="designViewTitle">ছবি দেখতে এখানে ক্লিক করুন</h3>'));
-check("label set in syncViewModeUI", js.includes('previewModeLabel.textContent = "ছবি দেখতে এখানে ক্লিক করুন"'));
-check("old label gone from HTML text", !html.includes(">ছবি দেখুন<"));
-check("old label gone from JS strings", !js.includes('"ছবি দেখুন"'));
+console.log("== Static: two preview buttons (item 6, split) ==");
+check("view button in HTML", html.includes('id="viewDesignBtn"') && html.includes("<span>ছবি দেখুন</span>"));
+check("edit button in HTML", html.includes('id="editDesignBtn"') && html.includes("<span>এখানে এডিট করুন</span>"));
+check("old single button gone", !html.includes('id="designViewToggle"') && !html.includes('id="previewModeLabel"') && !html.includes("ছবি দেখতে এখানে ক্লিক করুন"));
+check("popup title in HTML (feedback round: tap-to-edit line)", html.includes('<h3 id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</h3>'));
+check("pure view modal in HTML", html.includes('id="pureViewModal"') && html.includes('id="pureViewStage"') && html.includes('id="closePureViewBtn"'));
+check("pure view has no instruction line", !html.slice(html.indexOf('id="pureViewModal"'), html.indexOf('id="textEditModal"')).includes("যেকোনো ছবিতে"));
 
 console.log("== Static: square corners (item 2) ==");
 check(".photo-slot-box radius 0", /\.photo-slot-box \{[^}]*border-radius: 0;/.test(cssBlock(/(^|\n)\.photo-slot-box \{[^}]*\}/)));
@@ -85,8 +88,8 @@ console.log("== Fit-zoom math (extracted from app.js) ==");
 }
 
 console.log("== Static: design popup (item 5) ==");
-check("edit button in popup HTML", html.includes('id="designViewEditBtn"') && html.includes("ছবি এডিট করুন"));
-check("actions wrap in popup HTML", html.includes('id="designViewActions"'));
+check("no edit button in popup HTML (feedback round)", !html.includes('id="designViewEditBtn"') && !html.includes('id="designViewActions"'));
+check("no edit-button wiring left in JS (feedback round)", !js.includes("designViewEditBtn") && !js.includes("designViewActions"));
 check("stage touch-action none", /\.design-view-stage \{\s*touch-action: none;/.test(css));
 check("modal overscroll contained", /#designViewModal \{[^}]*overscroll-behavior: contain;/.test(css));
 check("gesturestart guard wired", js.includes('"gesturestart"'));
@@ -155,21 +158,20 @@ async function openCard(dom, sizeCode, id) {
     }
 
     console.log("== DOM public mode: editor completeness + admin-only stays hidden ==");
-    check("name input enabled (public)", Boolean(d.querySelector("#inputName")) && !d.querySelector("#inputName").disabled);
-    check("print size group visible for frames (public)", !d.querySelector("#printSizeControlGroup").classList.contains("hidden"));
+    check("editor step boxes all gone (public)", !d.querySelector("#inputName") && !d.querySelector("#inputDate") && !d.querySelector("#inputMessage") && !d.querySelector("#themeSwatches") && !d.querySelector("#fontControlGroup") && !d.querySelector("#printSizeControlGroup") && !d.querySelector("#previewSizeTag"));
     check("download button present (public)", Boolean(d.querySelector("#downloadPdfBtn")));
     check("font-role group hidden (public, admin-only)", d.querySelector("#fontRoleControlGroup").classList.contains("hidden"));
     check("design upload group hidden (public, admin-only)", d.querySelector("#designUploadGroup").classList.contains("hidden"));
-    check("preview label is the new text", d.querySelector("#previewModeLabel").textContent === "ছবি দেখতে এখানে ক্লিক করুন");
+    check("two preview buttons present and apart", d.querySelector("#viewDesignBtn").textContent.includes("ছবি দেখুন") && d.querySelector("#editDesignBtn").textContent.includes("এখানে এডিট করুন") && d.querySelector("#viewDesignBtn") !== d.querySelector("#editDesignBtn"));
 
     console.log("== DOM public mode: design popup editing ==");
-    click(d.querySelector("#designViewToggle"));
+    click(d.querySelector("#editDesignBtn"));
     const dvOpen = await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
     check("design popup opens (public)", dvOpen);
     const cloneBoxes = d.querySelectorAll("#designViewStage .photo-slot-box");
     check("popup clone has 4 photo boxes", cloneBoxes.length === 4);
-    check("popup actions visible for frame template", !d.querySelector("#designViewActions").classList.contains("hidden"));
-    check("popup title is the new label", d.querySelector("#designViewTitle").textContent === "ছবি দেখতে এখানে ক্লিক করুন");
+    check("no edit button inside popup (feedback round)", !d.querySelector("#designViewEditBtn"));
+    check("popup header is the tap-to-edit line", d.querySelector("#designViewTitle").textContent === "যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে");
     if (cloneBoxes.length) {
       click(cloneBoxes[1]);
       const swapped = await until(() =>
@@ -178,13 +180,13 @@ async function openCard(dom, sizeCode, id) {
       check("tapping popup photo opens its editor", swapped);
       check("editor targets slot 2", d.querySelector("#photoEditTitle").textContent.includes("ছবি ২"));
       click(d.querySelector("#photoDoneBtn"));
+      const backInPopup = await until(() =>
+        !d.querySelector("#designViewModal").classList.contains("hidden") &&
+        d.querySelector("#photoEditModal").classList.contains("hidden"));
+      check("finishing the photo edit returns to the popup", backInPopup);
     }
-    click(d.querySelector("#designViewToggle"));
-    await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
-    click(d.querySelector("#designViewEditBtn"));
-    const viaBtn = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
-    check("popup edit button opens photo editor", viaBtn);
-    click(d.querySelector("#photoDoneBtn"));
+    click(d.querySelector("#closeDesignViewBtn"));
+    check("popup closes with the ✕ button", d.querySelector("#designViewModal").classList.contains("hidden"));
   }
 
   console.log("== DOM admin mode: BR DAY hero tappable ==");

@@ -106,7 +106,7 @@ const click = (el) =>
   await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-brday-calendar"]'));
   const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-brday-calendar"]');
   check("card title", card.querySelector(".template-card-title").textContent === "BR Day জন্মদিন ক্যালেন্ডার ফ্রেম");
-  check("card price ৳৩০০", card.querySelector(".price-tag").textContent.includes("৳৩০০"));
+  check("card price ৳২০ (owner price table)", card.querySelector(".price-tag").textContent.includes("৳২০"));
   check("card slot info ৫টি", card.querySelector(".template-card-footer span").textContent.includes("৫টি ছবির স্লট"));
   const sheet = card.querySelector(".artwork-sheet");
   check("sheet has-artwork + is-brday-calendar", sheet.classList.contains("has-artwork") && sheet.classList.contains("is-brday-calendar"));
