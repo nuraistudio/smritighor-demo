@@ -913,18 +913,21 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  /* Plain text link, not a button (owner, 2026-12-03): no filled
+     background, border or shadow — padding stays for the tap target. */
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--primary);
   padding: 7px 13px;
-  border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btn-back:hover {
-  background: var(--surface-soft);
+  background: transparent;
+  text-decoration: underline;
 }
 
 .editor-meta {
@@ -936,7 +939,7 @@ textarea {
 
 .editor-title {
   margin: 0;
-  font-size: 1.32rem;
+  font-size: 1.12rem;
   line-height: 1.3;
 }
 
@@ -1115,7 +1118,7 @@ textarea {
 }
 
 .field label {
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -1126,7 +1129,10 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 10px 12px;
-  font-size: 0.94rem;
+  font-size: 0.88rem;
+  /* Small text inside inputs uses the site's small Bangla font
+     (owner, 2026-12-03). */
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
   color: var(--text);
   background: var(--surface);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -1300,15 +1306,15 @@ textarea {
   background: var(--surface);
 }
 
-/* "ছবি দেখতে এখানে ক্লিক করুন" — blinking eye button; opens the design popup */
+/* Preview-header buttons ("ছবি দেখুন" / "এখানে এডিট করুন") — small, not bold, brand blue */
 .live-indicator {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--primary);
   background: none;
   border: none;
   padding: 4px 6px;
@@ -1324,6 +1330,9 @@ textarea {
 }
 
 .eye-icon {
+  /* The eye keeps its original colour — only the label text turned
+     brand blue (owner, 2026-12-03). */
+  color: var(--text);
   display: inline-flex;
   align-items: center;
   transform-origin: center;
@@ -1388,19 +1397,56 @@ textarea {
   cursor: pointer;
 }
 
-.design-view-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
+.design-view-card h3 {
+  /* The instruction line sits at the top, opposite the ✕ (owner,
+     2026-12-03); keep clear of the close button. */
+  padding-right: 44px;
 }
 
-.design-view-hint {
-  margin: 0;
-  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
-  font-size: 0.78rem;
-  color: var(--text-light);
+#designViewTitle {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Texts inside the popup are tappable — a tap opens that text's own
+   edit popup (app.js tags them). */
+.design-view-stage .dv-text-tap {
+  cursor: pointer;
+}
+
+/* In the live preview these name/message layers are display-only
+   (taps pass through to the hero photo); inside the popup they must
+   receive the tap themselves so the text can be edited. */
+.design-view-stage .pdfa4-name,
+.design-view-stage .brday-name,
+.design-view-stage .brday-message {
+  pointer-events: auto;
+}
+
+.design-view-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dv-zoom-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dv-zoom-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  min-width: 46px;
   text-align: center;
 }
 
@@ -1546,11 +1592,20 @@ textarea {
 }
 
 .preview-stage {
-  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
-  padding: 22px 14px;
+  /* The surround around the design is plain white, equal on all four
+     sides (owner, 2026-12-03). */
+  background: #ffffff;
+  padding: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* The template frame itself keeps square corners in the editor
+   preview and in the design popup (owner, 2026-12-03). */
+.preview-stage .artwork-sheet,
+.design-view-stage .artwork-sheet {
+  border-radius: 0;
 }
 
 /* =========================================================
@@ -1725,6 +1780,8 @@ textarea {
   position: relative;
   width: 100%;
   max-width: 320px;
+  /* Fallback only: app.js sets the edited slot's own aspect ratio
+     inline when the editor opens (owner, 2026-12-03). */
   aspect-ratio: 1 / 1;
   border-radius: 14px;
   overflow: hidden;
@@ -1852,7 +1909,7 @@ textarea {
   }
 
   .preview-stage {
-    padding: 30px 24px;
+    padding: 24px;
   }
 }
 
@@ -2511,6 +2568,10 @@ body.mode-view .preview-stage .artwork-sheet::after {
 
 .swatch-navy {
   background: #0f172a;
+}
+
+.swatch-black {
+  background: #111111;
 }
 
 .swatch-baby-blue {
@@ -4454,4 +4515,429 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
 .template-thumb .artwork-sheet.is-wish.is-thumb .invite-vertical-body {
   display: block;
   width: 100%;
+}
+
+/* =========================================================
+   REVIEW FIXES (2026-12-03): filter chips, FAQ, TrxID field,
+   wish delivery actions, slideshow player, profile view toggle
+   ========================================================= */
+.filter-tabs {
+  margin: 2px 0 18px;
+}
+
+.faq-section {
+  padding: 34px 0 10px;
+}
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.faq-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+}
+.faq-item summary {
+  font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.faq-item p {
+  margin: 8px 0 2px;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.9rem;
+  color: var(--text-light, #475569);
+  line-height: 1.65;
+}
+
+.trx-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+}
+.trx-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--surface);
+  color: var(--text);
+}
+.trx-input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.trx-error {
+  margin: 0 0 10px;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.82rem;
+  color: #dc2626;
+  text-align: left;
+}
+.modal-payment-step .btn + .btn,
+.modal-payment-step a.btn {
+  margin-top: 10px;
+}
+
+.wish-delivery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+.wish-delivery-note {
+  margin: 0;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-light, #475569);
+  text-align: left;
+}
+
+.slideshow-player-card {
+  max-width: 480px;
+  width: calc(100% - 32px);
+}
+.slideshow-player-stage {
+  display: flex;
+  justify-content: center;
+}
+.slideshow-player-stage .artwork-sheet {
+  width: 100%;
+}
+
+/* Header দেখা/সাজানো switch (owner only, ON = দেখা) */
+.header-view-switch {
+  margin-left: 2px;
+}
+.ios-switch {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  flex: none;
+  width: 46px;
+  height: 27px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  position: relative;
+  transition: background 0.18s ease;
+  padding: 0;
+}
+.ios-switch .ios-switch-knob {
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+  transition: left 0.18s ease;
+}
+.ios-switch.is-on {
+  background: var(--primary);
+}
+.ios-switch.is-on .ios-switch-knob {
+  left: 21px;
+}
+
+/* Date wheel picker (owner, 2026-12-03) — iPhone-style দিন/মাস/বছর
+   wheels under the editor's date field. Typing stays possible in the
+   text input above (the plain fallback); the wheels write into that
+   same input and fire its normal input event, so every consumer of
+   the date (preview, BR Day calendar, export) updates as before.
+   Geometry: item height 34px — JS DATE_WHEEL_ITEM_H must match. Each
+   wheel shows 5 rows (170px padding box): content height 34px plus
+   68px padding top/bottom, so scrollTop = index * 34 centres an item. */
+.date-wheels {
+  position: relative;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  padding: 8px 8px 10px;
+}
+
+.date-wheels-row {
+  display: flex;
+  gap: 6px;
+}
+
+.wheel-col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wheel-col-month {
+  flex-grow: 1.6;
+}
+
+.wheel-cap {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-light);
+  padding: 2px 0 4px;
+}
+
+button.wheel-cap-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wheel-frame {
+  position: relative;
+}
+
+.wheel-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 68px;
+  height: 34px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(37, 99, 235, 0.06);
+  pointer-events: none;
+}
+
+.wheel-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 68px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.wheel-fade-top {
+  top: 0;
+  background: linear-gradient(to bottom, var(--surface-soft), rgba(241, 245, 249, 0));
+}
+
+.wheel-fade-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--surface-soft), rgba(241, 245, 249, 0));
+}
+
+.wheel {
+  height: 34px;
+  padding: 68px 0;
+  box-sizing: content-box;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  position: relative;
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 34px;
+  line-height: 34px;
+  text-align: center;
+  scroll-snap-align: center;
+  font-size: 0.92rem;
+  color: var(--text-light);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.wheel-item.is-selected {
+  color: var(--primary);
+  font-weight: 700;
+  transform: scale(1.14);
+}
+
+/* Fast year jump: a scrollable grid (1950–2030) over the wheels. */
+.year-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+}
+
+.year-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.year-grid-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.year-grid-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px 10px 10px;
+  align-content: start;
+}
+
+.year-grid-btn {
+  padding: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.year-grid-btn.is-current {
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 700;
+  background: var(--primary-soft);
+}
+
+/* ==========================================================================
+   Pure view popup + design-popup missing-field chips (owner, 2026-12-03)
+   "ছবি দেখুন" opens ONLY the design on a light shade; the glossy ✕ is a
+   direct child of the fixed modal, so it never moves with the image.
+   ========================================================================== */
+.pure-view-backdrop {
+  background: rgba(226, 232, 240, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 0;
+}
+
+.pure-view-stage {
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+  padding: 26px 16px;
+  touch-action: none;
+  scrollbar-width: none;
+}
+
+.pure-view-stage::-webkit-scrollbar {
+  display: none;
+}
+
+.pure-view-scale {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+
+.pure-view-scale > * {
+  transform-origin: top left;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+.pure-view-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: 14px;
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 6px 20px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #334155;
+  font-size: 1.05rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pure-view-close:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+/* Missing-field chips inside the edit (design) popup */
+.design-view-missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 10px 4px 2px;
+}
+
+.design-view-missing.hidden {
+  display: none;
+}
+
+.dv-missing-chip {
+  font: inherit;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.8rem;
+  color: var(--primary);
+  background: var(--surface-soft);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.dv-missing-chip:hover {
+  border-color: var(--primary);
+}
+
+/* Composed date readout under the wheels in the text-edit popup */
+.text-edit-date-preview {
+  margin: 10px 0 0;
+  text-align: center;
+  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--primary);
 }

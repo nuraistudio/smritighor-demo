@@ -1,9 +1,86 @@
 (() => {
   "use strict";
 
-  const UNIT_PRICE = 300;
+  // ===== Owner config (review fix, 2026-12-03) =====
+  // Payment / order contact — the owner's real number; the SAME number is
+  // used for bKash and WhatsApp. Change here only — every screen, the
+  // checkout box, the footer values in index.html and the WhatsApp order
+  // message all read from these constants.
+  const BKASH_NUMBER = "01739172291";
+  const WHATSAPP_NUMBER = "01739172291";
+  const WHATSAPP_WA_NUMBER = "8801739172291"; // wa.me format: country code + number
+
+  // ===== Prices — ONE place (review fix, 2026-12-03) =====
+  // Initial prices set by the owner: ছবির ফ্রেম ৳২০ per template at EVERY
+  // size; শুভেচ্ছা (slideshow) ৳৫০ per template (wishes have no print
+  // size, only direction). To change prices later, edit ONLY this table —
+  // cards, selection totals, the checkout box and the download modal all
+  // read from here.
+  const PRICE_TABLE = {
+    "3R": 20,
+    "4R": 20,
+    "5R": 20,
+    "6R": 20,
+    "8R": 20,
+    "10R": 20,
+    A4: 20,
+    wish: 50,
+  };
+  const UNIT_PRICE = PRICE_TABLE.wish; // legacy fallback only; prefer the helpers below
   const PRINT_DPI = 300;
+
+  function priceForSize(sizeId) {
+    return Object.prototype.hasOwnProperty.call(PRICE_TABLE, sizeId)
+      ? PRICE_TABLE[sizeId]
+      : PRICE_TABLE.wish;
+  }
+  function priceForTemplate(tpl) {
+    if (!tpl) return PRICE_TABLE.wish;
+    if (tpl.category === "wish") return PRICE_TABLE.wish;
+    return priceForSize(tpl.sizeId);
+  }
+  function formatPrice(amount) {
+    return `৳${toBanglaNumber(amount)}`;
+  }
+  function totalPriceForIds(ids) {
+    return (ids || []).reduce((sum, id) => sum + priceForTemplate(getTemplateById(id)), 0);
+  }
+
+  // Filter vocabularies (review fix): keys are the data values already on
+  // the templates (frameCategory / occasion); labels are the chip texts.
+  const FRAME_CATEGORY_ORDER = ["baby", "birthday", "family", "couple", "wedding", "travel"];
+  const FRAME_CATEGORY_LABELS = {
+    baby: "বেবি",
+    birthday: "জন্মদিন",
+    family: "পরিবার",
+    couple: "যুগল",
+    wedding: "বিয়ে",
+    travel: "ভ্রমণ",
+  };
+  const WISH_OCCASION_ORDER = [
+    "birthday",
+    "akika",
+    "anniversary",
+    "wedding",
+    "mukhe-bhaat",
+    "eid",
+    "shop-opening",
+    "congratulations",
+    "thank-you",
+  ];
+  const WISH_OCCASION_LABELS = {
+    birthday: "জন্মদিন",
+    akika: "আকিকা",
+    anniversary: "বিবাহবার্ষিকী",
+    wedding: "বিয়ে",
+    "mukhe-bhaat": "মুখে ভাত",
+    eid: "ঈদ",
+    "shop-opening": "দোকান উদ্বোধন",
+    congratulations: "অভিনন্দন",
+    "thank-you": "ধন্যবাদ",
+  };
   const USER_STORAGE_KEY = "smritighor-user";
+  const VIEW_MODE_STORAGE_KEY = "smritighor-view-mode"; // owner দেখা/সাজানো choice (review fix)
   const OWNER_EMAIL = "nurmohammod346@gmail.com";
   const GOOGLE_CLIENT_ID = "535218206264-900q4pui6fvjhd98tg6se2ahqhuuml8d.apps.googleusercontent.com";
   const STATE_STORAGE_KEY = "smritighor_state_v2";
@@ -41,6 +118,7 @@
     rose: { bg: "#fff1f2", border: "#fecdd3", accent: "#be123c", text: "#4c0519", sub: "#57534e" },
     gold: { bg: "#fefce8", border: "#eab308", accent: "#a16207", text: "#422006", sub: "#57534e" },
     navy: { bg: "#0f172a", border: "#334155", accent: "#f59e0b", text: "#f8fafc", sub: "#cbd5e1" },
+    black: { bg: "#101010", border: "#000000", accent: "#f59e0b", text: "#fafafa", sub: "#a3a3a3" },
     "baby-blue": { bg: "#eef6ff", border: "#bfdbfe", accent: "#3b82f6", text: "#1e3a5f", sub: "#52677d" },
     "baby-pink": { bg: "#fff5f8", border: "#fbcfe8", accent: "#db2777", text: "#571233", sub: "#6d5462" },
   };
@@ -466,7 +544,12 @@
   // The header switch is gone: the mode now comes from who is logged in.
   // Owner email -> admin (সাজানো) mode; anyone else / logged out -> public.
   function loadInitialViewMode() {
-    return isOwnerUser(loadSavedUser()) ? "arrange" : "view";
+    if (!isOwnerUser(loadSavedUser())) return "view";
+    try {
+      return localStorage.getItem(VIEW_MODE_STORAGE_KEY) === "view" ? "view" : "arrange";
+    } catch (e) {
+      return "arrange";
+    }
   }
 
   // =========================================================================
@@ -1441,7 +1524,7 @@
     {
       id: "birthday-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • জন্মদিন",
+      categoryLabel: "শুভেচ্ছা • জন্মদিন",
       occasion: "birthday",
       orientation: "vertical",
       lockedHeadline: "শুভ জন্মদিন",
@@ -1473,7 +1556,7 @@
     {
       id: "birthday-modern",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • জন্মদিন",
+      categoryLabel: "শুভেচ্ছা • জন্মদিন",
       occasion: "birthday",
       orientation: "landscape",
       lockedHeadline: "শুভ জন্মদিন",
@@ -1506,7 +1589,7 @@
     {
       id: "akika-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • আকিকা",
+      categoryLabel: "শুভেচ্ছা • আকিকা",
       occasion: "akika",
       orientation: "vertical",
       lockedHeadline: "আকিকা ও দোয়া মাহফিলের সাদর আমন্ত্রণ",
@@ -1538,7 +1621,7 @@
     {
       id: "akika-modern",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • আকিকা",
+      categoryLabel: "শুভেচ্ছা • আকিকা",
       occasion: "akika",
       orientation: "landscape",
       lockedHeadline: "আকিকা ও দোয়া মাহফিলের সাদর আমন্ত্রণ",
@@ -1571,7 +1654,7 @@
     {
       id: "anniversary-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিবাহবার্ষিকী",
+      categoryLabel: "শুভেচ্ছা • বিবাহবার্ষিকী",
       occasion: "anniversary",
       orientation: "vertical",
       lockedHeadline: "শুভ বিবাহবার্ষিকী",
@@ -1603,7 +1686,7 @@
     {
       id: "anniversary-modern",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিবাহবার্ষিকী",
+      categoryLabel: "শুভেচ্ছা • বিবাহবার্ষিকী",
       occasion: "anniversary",
       orientation: "landscape",
       lockedHeadline: "শুভ বিবাহবার্ষিকী",
@@ -1636,7 +1719,7 @@
     {
       id: "wedding-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিয়ে ও ওয়ালিমা",
+      categoryLabel: "শুভেচ্ছা • বিয়ে ও ওয়ালিমা",
       occasion: "wedding",
       orientation: "vertical",
       lockedHeadline: "শুভ বিবাহ আমন্ত্রণ",
@@ -1668,7 +1751,7 @@
     {
       id: "wedding-modern",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • বিয়ে ও ওয়ালিমা",
+      categoryLabel: "শুভেচ্ছা • বিয়ে ও ওয়ালিমা",
       occasion: "wedding",
       orientation: "landscape",
       lockedHeadline: "শুভ বিবাহ আমন্ত্রণ",
@@ -1701,7 +1784,7 @@
     {
       id: "mukhe-bhaat-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • মুখে ভাত",
+      categoryLabel: "শুভেচ্ছা • মুখে ভাত",
       occasion: "mukhe-bhaat",
       orientation: "vertical",
       lockedHeadline: "শুভ অন্নপ্রাশন ও মুখে ভাত আমন্ত্রণ",
@@ -1734,7 +1817,7 @@
     {
       id: "eid-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • ঈদ শুভেচ্ছা",
+      categoryLabel: "শুভেচ্ছা • ঈদ শুভেচ্ছা",
       occasion: "eid",
       orientation: "vertical",
       lockedHeadline: "ঈদ মোবারক",
@@ -1765,7 +1848,7 @@
     {
       id: "eid-royal",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • ঈদ শুভেচ্ছা",
+      categoryLabel: "শুভেচ্ছা • ঈদ শুভেচ্ছা",
       occasion: "eid",
       orientation: "vertical",
       lockedHeadline: "ঈদ মোবারক",
@@ -1798,7 +1881,7 @@
     {
       id: "shop-opening-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • দোকান উদ্বোধন",
+      categoryLabel: "শুভেচ্ছা • দোকান উদ্বোধন",
       occasion: "shop-opening",
       orientation: "vertical",
       lockedHeadline: "শুভ উদ্বোধন",
@@ -1831,7 +1914,7 @@
     {
       id: "congratulations-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • অভিনন্দন",
+      categoryLabel: "শুভেচ্ছা • অভিনন্দন",
       occasion: "congratulations",
       orientation: "vertical",
       lockedHeadline: "আন্তরিক অভিনন্দন",
@@ -1864,7 +1947,7 @@
     {
       id: "thank-you-classic",
       category: "wish",
-      categoryLabel: "শুভেচ্ছা ও আমন্ত্রণ • ধন্যবাদ",
+      categoryLabel: "শুভেচ্ছা • ধন্যবাদ",
       occasion: "thank-you",
       orientation: "vertical",
       lockedHeadline: "আন্তরিক ধন্যবাদ ও কৃতজ্ঞতা",
@@ -2072,6 +2155,12 @@
 
   const persisted = loadPersistedState();
 
+  // Display prices are derived from PRICE_TABLE only (review fix) — the
+  // per-template price literals in the data above are never read directly.
+  TEMPLATES.forEach((tpl) => {
+    tpl.price = formatPrice(priceForTemplate(tpl));
+  });
+
   const state = {
     viewMode: loadInitialViewMode(),
     user: loadSavedUser(),
@@ -2080,6 +2169,8 @@
     activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
     activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
+    frameCategoryFilter: typeof persisted.frameCategoryFilter === "string" ? persisted.frameCategoryFilter : "all",
+    wishOccasionFilter: typeof persisted.wishOccasionFilter === "string" ? persisted.wishOccasionFilter : "all",
     selectedIds: Array.isArray(persisted.selectedIds) ? persisted.selectedIds : [],
     editorQueueIds: [],
     activeTemplateId: null,
@@ -2122,6 +2213,8 @@
           activeFrameOrientation: state.activeFrameOrientation,
           activeWishOrientation: state.activeWishOrientation,
           activeWishMediaType: state.activeWishMediaType,
+          frameCategoryFilter: state.frameCategoryFilter,
+          wishOccasionFilter: state.wishOccasionFilter,
           selectedIds: state.selectedIds,
           drafts: serializableDrafts,
         })
@@ -2242,12 +2335,31 @@
     return list;
   }
 
+  function renderGuestWishes(templateId) {
+    if (!guestWishesList || !guestWishCountBadge) return;
+    const list = getGuestWishes(templateId);
+    guestWishCountBadge.textContent = `${toBanglaNumber(list.length)}টি`;
+    guestWishesList.innerHTML = "";
+    list.forEach((wish) => {
+      const item = document.createElement("div");
+      item.className = "guest-wish-item";
+      const author = document.createElement("span");
+      author.className = "guest-wish-author";
+      author.textContent = wish.author || "";
+      const text = document.createElement("p");
+      text.className = "guest-wish-text";
+      text.textContent = wish.message || "";
+      item.appendChild(author);
+      item.appendChild(text);
+      guestWishesList.appendChild(item);
+    });
+  }
+
   // =========================================================================
   // 4. DOM References
   // =========================================================================
   const homeView = document.getElementById("homeView");
   const editorView = document.getElementById("editorView");
-  const previewModeLabel = document.getElementById("previewModeLabel");
   const profileBtn = document.getElementById("profileBtn");
   const profileBtnIcon = document.getElementById("profileBtnIcon");
   const profileBtnInitial = document.getElementById("profileBtnInitial");
@@ -2309,6 +2421,12 @@
   const wishOrientationPicker = document.getElementById("wishOrientationPicker");
   const wishMediaTabs = document.getElementById("wishMediaTabs");
   const wishTemplatesGrid = document.getElementById("wishTemplatesGrid");
+  const frameCategoryTabs = document.getElementById("frameCategoryTabs");
+  const wishOccasionTabs = document.getElementById("wishOccasionTabs");
+  const framePriceNote = document.getElementById("framePriceNote");
+  const wishPriceNote = document.getElementById("wishPriceNote");
+  const faqFooterLink = document.getElementById("faqFooterLink");
+  const profileViewToggle = document.getElementById("profileViewToggle");
 
   const selectionBar = document.getElementById("selectionBar");
   const selectionCountBadge = document.getElementById("selectionCountBadge");
@@ -2330,7 +2448,6 @@
 
   const editorCategoryBadge = document.getElementById("editorCategoryBadge");
   const editorTemplateTitle = document.getElementById("editorTemplateTitle");
-  const previewSizeTag = document.getElementById("previewSizeTag");
 
   const lockedHeadlineBox = document.getElementById("lockedHeadlineBox");
   const lockedHeadlineMeta = document.getElementById("lockedHeadlineMeta");
@@ -2341,34 +2458,25 @@
   const photoSlotsContainer = document.getElementById("photoSlotsContainer");
   const resetSamplePhotosBtn = document.getElementById("resetSamplePhotosBtn");
 
-  const textControlHeading = document.getElementById("textControlHeading");
-  const labelName = document.getElementById("labelName");
-  const labelDate = document.getElementById("labelDate");
-  const labelMessage = document.getElementById("labelMessage");
-  const inputName = document.getElementById("inputName");
-  const inputDate = document.getElementById("inputDate");
-  const eventDateField = document.getElementById("eventDateField");
-  const inputEventDateTime = document.getElementById("inputEventDateTime");
-  const venueField = document.getElementById("venueField");
-  const inputVenue = document.getElementById("inputVenue");
-  const mapUrlField = document.getElementById("mapUrlField");
-  const inputMapUrl = document.getElementById("inputMapUrl");
-  const inputMessage = document.getElementById("inputMessage");
-  const presetMessageChips = document.getElementById("presetMessageChips");
-  const headlineField = document.getElementById("headlineField");
-  const inputHeadline = document.getElementById("inputHeadline");
-  const detailFieldsWrap = document.getElementById("detailFieldsWrap");
-  const detailFieldsContainer = document.getElementById("detailFieldsContainer");
+  // The editor has NO step boxes anymore (owner, 2026-12-03): the
+  // text/info form, font step, print-size step and frame-colour/theme
+  // step are all removed — every edit happens directly on the design
+  // (tap a photo, tap a text; the date wheels live in the text popup).
+  // The wheel elements now live inside the text-edit popup.
+  const wheelDay = document.getElementById("wheelDay");
+  const wheelMonth = document.getElementById("wheelMonth");
+  const wheelYear = document.getElementById("wheelYear");
+  const yearJumpBtn = document.getElementById("yearJumpBtn");
+  const yearGrid = document.getElementById("yearGrid");
+  const yearGridList = document.getElementById("yearGridList");
+  const yearGridClose = document.getElementById("yearGridClose");
+  const textEditWheels = document.getElementById("textEditWheels");
+  const textEditDatePreview = document.getElementById("textEditDatePreview");
+  const textEditDateTime = document.getElementById("textEditDateTime");
+  const designViewMissing = document.getElementById("designViewMissing");
 
-  const printSizeControlGroup = document.getElementById("printSizeControlGroup");
-  const editorSizeName = document.getElementById("editorSizeName");
-  const sizeDpiInfo = document.getElementById("sizeDpiInfo");
-  const fontControlHeading = document.getElementById("fontControlHeading");
-  const fontOptions = document.getElementById("fontOptions");
   const fontRoleControlGroup = document.getElementById("fontRoleControlGroup");
   const fontRoleSelects = Array.from(document.querySelectorAll(".font-role-select"));
-  const themeControlHeading = document.getElementById("themeControlHeading");
-  const themeSwatches = document.getElementById("themeSwatches");
 
   const previewStage = document.getElementById("previewStage");
   const frameDragHint = document.getElementById("frameDragHint");
@@ -2404,14 +2512,38 @@
   const paymentStep = document.getElementById("paymentStep");
   const paymentStepAmount = document.getElementById("paymentStepAmount");
   const confirmPaymentBtn = document.getElementById("confirmPaymentBtn");
+  const bkashTrxInput = document.getElementById("bkashTrxInput");
+  const bkashTrxError = document.getElementById("bkashTrxError");
+  const whatsappOrderBtn = document.getElementById("whatsappOrderBtn");
+  const wishDeliveryActions = document.getElementById("wishDeliveryActions");
+  const downloadVideoBtn = document.getElementById("downloadVideoBtn");
+  const copySlideshowLinkBtn = document.getElementById("copySlideshowLinkBtn");
+  const videoStatus = document.getElementById("videoStatus");
+  const slideshowPlayerModal = document.getElementById("slideshowPlayerModal");
+  const slideshowPlayerStage = document.getElementById("slideshowPlayerStage");
+  const slideshowPlayerClose = document.getElementById("slideshowPlayerClose");
+  const slideshowPlayerTitle = document.getElementById("slideshowPlayerTitle");
   const paymentConfirmedMsg = document.getElementById("paymentConfirmedMsg");
 
-  const designViewToggle = document.getElementById("designViewToggle");
+  const viewDesignBtn = document.getElementById("viewDesignBtn");
+  const editDesignBtn = document.getElementById("editDesignBtn");
+  const pureViewModal = document.getElementById("pureViewModal");
+  const pureViewStage = document.getElementById("pureViewStage");
+  const closePureViewBtn = document.getElementById("closePureViewBtn");
   const designViewModal = document.getElementById("designViewModal");
   const designViewStage = document.getElementById("designViewStage");
   const closeDesignViewBtn = document.getElementById("closeDesignViewBtn");
-  const designViewActions = document.getElementById("designViewActions");
-  const designViewEditBtn = document.getElementById("designViewEditBtn");
+  const designViewZoomIn = document.getElementById("designViewZoomIn");
+  const designViewZoomOut = document.getElementById("designViewZoomOut");
+  const designViewZoomReset = document.getElementById("designViewZoomReset");
+  const designViewZoomLabel = document.getElementById("designViewZoomLabel");
+  const textEditModal = document.getElementById("textEditModal");
+  const textEditTitle = document.getElementById("textEditTitle");
+  const textEditLabel = document.getElementById("textEditLabel");
+  const textEditInput = document.getElementById("textEditInput");
+  const textEditArea = document.getElementById("textEditArea");
+  const textEditDoneBtn = document.getElementById("textEditDoneBtn");
+  const closeTextEditBtn = document.getElementById("closeTextEditBtn");
 
   const designUploadGroup = document.getElementById("designUploadGroup");
   const designPdfInput = document.getElementById("designPdfInput");
@@ -2619,6 +2751,7 @@
     items.forEach((item) => {
       const cell = document.createElement("div");
       cell.className = "details-icon-item";
+      cell.dataset.detailKey = item.key;
       const iconWrap = document.createElement("span");
       iconWrap.className = "details-icon";
       iconWrap.innerHTML = detailIconSvg(item.icon);
@@ -3204,7 +3337,14 @@
   function buildFrameArtworkElement(template, data, options = {}) {
     const isThumb = Boolean(options.isThumb);
     const interactiveDrag = Boolean(options.interactiveDrag);
-    const orientation = options.orientationOverride || data.orientation || "vertical";
+    let orientation = options.orientationOverride || data.orientation || "vertical";
+    // Artwork templates are portrait-only (review fix): in landscape the
+    // sheet used to swap the owner's artwork for a generic code-drawn
+    // layout — that swap was also the BR Day editor-preview bug (the
+    // overlay, incl. its dark bottom band, never rendered). Force the
+    // artwork orientation here so gallery, editor, popup and print all
+    // agree.
+    if (template.artwork && orientation === "landscape") orientation = "vertical";
     const sheet = document.createElement("div");
     sheet.className = "artwork-sheet" + (orientation === "landscape" ? " is-frame-landscape" : "");
     applySheetThemeAndFont(sheet, template, data, isThumb);
@@ -3520,22 +3660,6 @@
     bodyWrap.appendChild(detailsCol);
     sheet.appendChild(bodyWrap);
 
-    // Print QR placeholder box (visible on Print/Save-as-PDF)
-    if (isPrint) {
-      const qrBox = document.createElement("div");
-      qrBox.className = "print-qr-box";
-      qrBox.appendChild(createPlaceholderQrSvg(54));
-      const qrText = document.createElement("div");
-      qrText.className = "print-qr-text";
-      const qrTitle = document.createElement("strong");
-      qrTitle.textContent = "শুভেচ্ছা ও আমন্ত্রণ লিংকের জন্য QR কোড (Demo)";
-      const qrSub = document.createElement("span");
-      qrSub.textContent = "স্ক্যান করে ডিজিটাল আমন্ত্রণ, ম্যাপ ও অতিথি শুভেচ্ছা দেখুন";
-      qrText.appendChild(qrTitle);
-      qrText.appendChild(qrSub);
-      qrBox.appendChild(qrText);
-      sheet.appendChild(qrBox);
-    }
 
     // Start Animated Slideshow in live preview
     if (!isThumb && !isPrint && options.bindLiveTimers && mediaList.length > 0) {
@@ -3624,12 +3748,12 @@
 
   function syncSelectionUI() {
     const count = state.selectedIds.length;
-    const totalPrice = count * UNIT_PRICE;
+    const totalPrice = totalPriceForIds(state.selectedIds);
     const isHomeVisible = !homeView.classList.contains("hidden");
     const isEditorVisible = !editorView.classList.contains("hidden");
 
     selectionCountBadge.textContent = `${toBanglaNumber(count)}টি টেমপ্লেট নির্বাচিত`;
-    selectionPriceSub.textContent = `মোট ডেমো মূল্য: ৳${toBanglaNumber(totalPrice)} (প্রতিটি ৳৩০০)`;
+    selectionPriceSub.textContent = `মোট মূল্য: ${formatPrice(totalPrice)}`;
     editSelectedBtn.textContent = `নির্বাচিতগুলো এডিট ও ডাউনলোড করুন (${toBanglaNumber(count)})`;
 
     // Customer purchase flow: the selection bar works in BOTH modes —
@@ -3668,17 +3792,13 @@
     document.body.classList.toggle("mode-view", isView);
     document.body.classList.toggle("mode-arrange", !isView);
 
-    if (previewModeLabel) {
-      previewModeLabel.textContent = "ছবি দেখতে এখানে ক্লিক করুন";
-    }
-
     document.querySelectorAll(".template-card[data-template-id]").forEach((card) => {
       const tpl = getTemplateById(card.dataset.templateId);
       if (!tpl) return;
       const priceEl = card.querySelector(".price-tag");
       const ctaEl = card.querySelector(".card-cta");
       if (priceEl) {
-        priceEl.textContent = isView ? tpl.price : `${tpl.price} (ডেমো)`;
+        priceEl.textContent = tpl.price;
       }
       if (ctaEl) {
         ctaEl.textContent = "এডিট করুন →";
@@ -3688,8 +3808,12 @@
     syncSelectionUI();
     syncFontRoleControls();
     syncDesignUploadPanel();
+    syncViewToggleUI();
     syncProfileUI();
     if (state.activeTemplateId && !editorView.classList.contains("hidden")) {
+      const tplNow = getTemplateById(state.activeTemplateId);
+      const draftNow = getOrCreateDraft(state.activeTemplateId);
+      if (tplNow && draftNow) renderEditorSectionVisibility(tplNow, draftNow);
       updateCheckoutBox();
       renderLivePreview();
     }
@@ -3698,7 +3822,25 @@
   function setViewMode(mode) {
     const nextMode = mode === "arrange" ? "arrange" : "view";
     state.viewMode = nextMode;
+    if (isOwnerUser(state.user)) {
+      try {
+        localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextMode);
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
     syncViewModeUI();
+  }
+
+  function syncViewToggleUI() {
+    // Header switch, owner-only. ON = দেখা (client preview), OFF = সাজানো.
+    const isOwner = isOwnerUser(state.user);
+    if (profileViewToggle) {
+      profileViewToggle.classList.toggle("hidden", !isOwner);
+      const isView = state.viewMode === "view";
+      profileViewToggle.setAttribute("aria-checked", String(isView));
+      profileViewToggle.classList.toggle("is-on", isView);
+    }
   }
 
   // =========================================================================
@@ -3759,14 +3901,16 @@
         : "লগইন করে নিজের ডিজাইন সেভ করুন";
     }
     if (profileAdminBadge) {
-      profileAdminBadge.classList.toggle("hidden", !isOwnerUser(user));
+      profileAdminBadge.classList.toggle("hidden", !(isOwnerUser(user) && state.viewMode === "arrange"));
     }
     if (menuLogin) menuLogin.classList.toggle("hidden", loggedIn);
     if (menuLogout) menuLogout.classList.toggle("hidden", !loggedIn);
-    // Template-upload entries are owner-only (admin mode).
-    const isOwner = isOwnerUser(user);
-    if (menuAddFrame) menuAddFrame.classList.toggle("hidden", !isOwner);
-    if (menuAddWish) menuAddWish.classList.toggle("hidden", !isOwner);
+    // Template-upload entries are owner-only AND arrange-mode only: in
+    // দেখা mode the owner sees exactly what a client sees.
+    const isOwnerAdmin = isOwnerUser(user) && state.viewMode === "arrange";
+    if (menuAddFrame) menuAddFrame.classList.toggle("hidden", !isOwnerAdmin);
+    if (menuAddWish) menuAddWish.classList.toggle("hidden", !isOwnerAdmin);
+    syncViewToggleUI();
   }
 
   function closeProfileMenu() {
@@ -3879,6 +4023,7 @@
     state.user = null;
     try {
       localStorage.removeItem(USER_STORAGE_KEY);
+      localStorage.removeItem(VIEW_MODE_STORAGE_KEY);
     } catch (e) {
       // ignore
     }
@@ -3933,7 +4078,7 @@
     badge.textContent = template.sizeTag;
     const price = document.createElement("span");
     price.className = "price-tag";
-    price.textContent = state.viewMode === "view" ? template.price : `${template.price} (ডেমো)`;
+    price.textContent = template.price;
     top.appendChild(badge);
     top.appendChild(price);
 
@@ -4034,8 +4179,81 @@
     });
   }
 
+  function buildFilterChips(container, items, activeId, onPick) {
+    if (!container) return;
+    container.innerHTML = "";
+    items.forEach((item) => {
+      const active = item.id === activeId;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab-btn" + (active ? " active" : "");
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(active));
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => {
+        if (item.id === activeId) return;
+        onPick(item.id);
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderFrameCategoryTabs() {
+    const present = FRAME_CATEGORY_ORDER.filter((key) =>
+      TEMPLATES.some((t) => t.category === "frame" && t.frameCategory === key)
+    );
+    if (state.frameCategoryFilter !== "all" && !present.includes(state.frameCategoryFilter)) {
+      state.frameCategoryFilter = "all";
+    }
+    buildFilterChips(
+      frameCategoryTabs,
+      [{ id: "all", label: "সব" }, ...present.map((k) => ({ id: k, label: FRAME_CATEGORY_LABELS[k] }))],
+      state.frameCategoryFilter,
+      (id) => {
+        state.frameCategoryFilter = id;
+        saveStateToStorage();
+        renderFrameGallery();
+      }
+    );
+  }
+
+  function renderWishOccasionTabs() {
+    const present = WISH_OCCASION_ORDER.filter((key) =>
+      TEMPLATES.some((t) => t.category === "wish" && t.occasion === key)
+    );
+    if (state.wishOccasionFilter !== "all" && !present.includes(state.wishOccasionFilter)) {
+      state.wishOccasionFilter = "all";
+    }
+    buildFilterChips(
+      wishOccasionTabs,
+      [{ id: "all", label: "সব" }, ...present.map((k) => ({ id: k, label: WISH_OCCASION_LABELS[k] }))],
+      state.wishOccasionFilter,
+      (id) => {
+        state.wishOccasionFilter = id;
+        saveStateToStorage();
+        renderWishGalleryByOccasion();
+      }
+    );
+  }
+
+  function renderPriceNotes() {
+    if (framePriceNote) {
+      const framePrices = [
+        ...new Set(PRINT_SIZES.map((sz) => PRICE_TABLE[sz.id]).filter((v) => typeof v === "number")),
+      ];
+      framePriceNote.textContent =
+        framePrices.length === 1
+          ? `প্রতিটি ডিজাইনের মূল্য: ${formatPrice(framePrices[0])}`
+          : "মূল্য সাইজ অনুযায়ী — প্রতিটি কার্ডে দেওয়া আছে";
+    }
+    if (wishPriceNote) {
+      wishPriceNote.textContent = `প্রতিটি ডিজাইনের মূল্য: ${formatPrice(PRICE_TABLE.wish)}`;
+    }
+  }
+
   function renderFrameGallery() {
     renderFrameSizePicker();
+    renderFrameCategoryTabs();
     renderBareOrientationPicker(frameOrientationPicker, state.activeFrameOrientation, (nextOrient) => {
       if (state.activeFrameOrientation === nextOrient) return;
       state.activeFrameOrientation = nextOrient;
@@ -4046,7 +4264,10 @@
     frameGalleryGrid.innerHTML = "";
 
     TEMPLATES.filter(
-      (tpl) => tpl.category === "frame" && tpl.sizeId === state.activeFrameSize
+      (tpl) =>
+        tpl.category === "frame" &&
+        tpl.sizeId === state.activeFrameSize &&
+        (state.frameCategoryFilter === "all" || tpl.frameCategory === state.frameCategoryFilter)
     ).forEach((tpl) => {
       frameGalleryGrid.appendChild(
         createTemplateCard(tpl, { orientationOverride: state.activeFrameOrientation })
@@ -4141,6 +4362,7 @@
 
   function renderWishGalleryByOccasion() {
     renderWishMediaTabs();
+    renderWishOccasionTabs();
     renderBareOrientationPicker(wishOrientationPicker, state.activeWishOrientation, (nextOrient) => {
       if (state.activeWishOrientation === nextOrient) return;
       state.activeWishOrientation = nextOrient;
@@ -4151,7 +4373,11 @@
     if (!wishTemplatesGrid) return;
 
     wishTemplatesGrid.innerHTML = "";
-    TEMPLATES.filter((tpl) => tpl.category === "wish").forEach((tpl) => {
+    TEMPLATES.filter(
+      (tpl) =>
+        tpl.category === "wish" &&
+        (state.wishOccasionFilter === "all" || tpl.occasion === state.wishOccasionFilter)
+    ).forEach((tpl) => {
       wishTemplatesGrid.appendChild(
         createTemplateCard(tpl, {
           orientationOverride: state.activeWishOrientation,
@@ -4197,7 +4423,7 @@
   }
 
   function navigateToPage(pageName) {
-    const valid = ["home", "photo-frames", "wishes-invites", "affiliate"].includes(pageName)
+    const valid = ["home", "photo-frames", "wishes-invites"].includes(pageName)
       ? pageName
       : "home";
     state.activePage = valid;
@@ -4239,133 +4465,21 @@
     loadTemplateIntoEditor(targetId, false);
   }
 
-  function updatePreviewSizeBadge(tpl, draft) {
-    if (tpl.category === "frame") {
-      const sizeObj = getPrintSizeById(tpl.sizeId);
-      previewSizeTag.textContent = `${sizeObj.label}`;
-    } else {
-      previewSizeTag.textContent = tpl.sizeTag;
-    }
-  }
-
+  // With every editor step box removed (owner, 2026-12-03), this only
+  // keeps the wish locked-headline line and the frame drag hint in
+  // step; size lives in the bottom size bar, fonts/themes are the
+  // template's own defaults.
   function renderEditorSectionVisibility(tpl, draft) {
     const isFrame = tpl.category === "frame";
-
     lockedHeadlineBox.classList.toggle("hidden", isFrame);
-    eventDateField.classList.toggle("hidden", isFrame);
-    venueField.classList.toggle("hidden", isFrame);
-    mapUrlField.classList.toggle("hidden", isFrame);
-    printSizeControlGroup.classList.toggle("hidden", !isFrame);
-    inviteExtrasCard.classList.toggle("hidden", isFrame);
-    frameDragHint.classList.toggle("hidden", !isFrame);
-
-    if (isFrame) {
-      textControlHeading.textContent = "১. লেখা ও তথ্য সম্পাদনা";
-      fontControlHeading.textContent = "৩. বাংলা ফন্ট";
-      themeControlHeading.textContent = "৪. ফ্রেম রঙ / থিম";
-
-      const activeSize = getOrientedFrameSize(tpl.sizeId, (draft && draft.orientation) || "vertical");
-      const pxW = Math.round(activeSize.widthIn * PRINT_DPI);
-      const pxH = Math.round(activeSize.heightIn * PRINT_DPI);
-      sizeDpiInfo.textContent = `${toBanglaNumber(pxW)}×${toBanglaNumber(pxH)} px`;
-      editorSizeName.textContent = activeSize.label;
-    } else {
+    if (!isFrame) {
       if (lockedHeadlineMeta) {
         lockedHeadlineMeta.textContent = "🔒 নির্ধারিত শিরোনাম (অপরিবর্তনীয়)";
       }
       lockedHeadlineValue.textContent = tpl.lockedHeadline;
-      textControlHeading.textContent = "১. নাম, তারিখ, ভেন্যু ও বার্তা";
-      fontControlHeading.textContent = "২. বাংলা ফন্ট";
-      themeControlHeading.textContent = "৩. কার্ড রঙ / থিম";
     }
-  }
-
-  function renderPresetMessageChips(tpl, draft) {
-    presetMessageChips.innerHTML = "";
-    const presets =
-      tpl.category === "frame"
-        ? FRAME_MESSAGE_PRESETS
-        : WISH_MESSAGE_PRESETS[tpl.occasion] || FRAME_MESSAGE_PRESETS;
-
-    presets.forEach((text) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "preset-chip";
-      chip.textContent = text;
-      chip.addEventListener("click", () => {
-        draft.message = text;
-        draft.touched = true;
-        inputMessage.value = text;
-        saveStateToStorage();
-        renderLivePreview();
-        renderBatchControls();
-      });
-      presetMessageChips.appendChild(chip);
-    });
-  }
-
-  // Builds the তথ্য সারি (details) editor inputs for templates that declare
-  // detailsFields — only those fields appear, and each saves straight into
-  // draft.details like name/date/message save into the draft.
-  function renderDetailFields(tpl, draft) {
-    if (!detailFieldsContainer || !detailFieldsWrap) return;
-    detailFieldsContainer.innerHTML = "";
-    const fields = (tpl.detailsFields || []).filter(
-      (key) => key !== "date" && DETAIL_FIELD_DEFS[key]
-    );
-    detailFieldsWrap.classList.toggle("hidden", fields.length === 0);
-    if (!draft.details) draft.details = {};
-
-    fields.forEach((key) => {
-      const def = DETAIL_FIELD_DEFS[key];
-      const wrap = document.createElement("div");
-      wrap.className = "field";
-
-      const lab = document.createElement("label");
-      lab.textContent = def.label;
-      lab.setAttribute("for", `inputDetail_${key}`);
-
-      const inp = document.createElement("input");
-      inp.type = "text";
-      inp.id = `inputDetail_${key}`;
-      inp.maxLength = 90;
-      inp.placeholder = def.placeholder || "";
-      inp.value = draft.details[key] || "";
-
-      inp.addEventListener("input", () => {
-        const d = getOrCreateDraft(state.activeTemplateId);
-        if (!d) return;
-        if (!d.details) d.details = {};
-        d.details[key] = inp.value;
-        d.touched = true;
-        saveStateToStorage();
-        renderLivePreview();
-        renderBatchControls();
-      });
-
-      wrap.appendChild(lab);
-      wrap.appendChild(inp);
-      detailFieldsContainer.appendChild(wrap);
-    });
-  }
-
-  function renderGuestWishes(templateId) {
-    const list = getGuestWishes(templateId);
-    guestWishCountBadge.textContent = `${toBanglaNumber(list.length)}টি`;
-    guestWishesList.innerHTML = "";
-    list.forEach((item) => {
-      const box = document.createElement("div");
-      box.className = "guest-wish-item";
-      const author = document.createElement("span");
-      author.className = "guest-wish-author";
-      author.textContent = item.author;
-      const msg = document.createElement("p");
-      msg.className = "guest-wish-text";
-      msg.textContent = item.message;
-      box.appendChild(author);
-      box.appendChild(msg);
-      guestWishesList.appendChild(box);
-    });
+    inviteExtrasCard.classList.add("hidden"); // review fix: guest wishes / WhatsApp share stay hidden until a real server exists
+    frameDragHint.classList.toggle("hidden", !isFrame);
   }
 
   function loadTemplateIntoEditor(templateId, skipHashUpdate = false) {
@@ -4374,41 +4488,24 @@
     if (!tpl || !draft) return;
 
     state.activeTemplateId = tpl.id;
+    // Artwork templates are portrait-only (review fix) — never let a
+    // leftover landscape gallery state swap the design in the editor.
+    if (tpl.artwork && draft.orientation === "landscape") {
+      draft.orientation = "vertical";
+    }
     editorCategoryBadge.textContent = tpl.categoryLabel;
     editorTemplateTitle.textContent = tpl.title;
-    updatePreviewSizeBadge(tpl, draft);
 
-    labelName.textContent = tpl.labels.name;
-    labelDate.textContent = tpl.labels.date;
-    labelMessage.textContent = tpl.labels.message;
-
-    inputName.value = draft.name;
-    inputDate.value = draft.date;
-    inputMessage.value = draft.message;
-
-    // Optional headline + তথ্য সারি (details) fields — only for templates
-    // that declare them.
-    if (headlineField && inputHeadline) {
-      const hasHeadline = tpl.category === "frame" && tpl.defaults.headline !== undefined;
-      headlineField.classList.toggle("hidden", !hasHeadline);
-      if (hasHeadline) inputHeadline.value = draft.headline || "";
-    }
-    renderDetailFields(tpl, draft);
-
+    // No editor form to fill anymore (owner, 2026-12-03): the draft is
+    // edited directly on the design through the design popup.
     if (tpl.category === "wish") {
-      inputEventDateTime.value = draft.eventDateTime || "";
-      inputVenue.value = draft.venue || "";
-      inputMapUrl.value = draft.mapUrl || "";
       whatsappShareStatus.classList.add("hidden");
       renderGuestWishes(tpl.id);
     }
 
     renderEditorSectionVisibility(tpl, draft);
-    renderPresetMessageChips(tpl, draft);
-    updateFontButtons();
     syncFontRoleControls();
     syncDesignUploadPanel();
-    updateSwatchButtons();
     renderPhotoSlotControls();
     renderLivePreview();
     renderBatchControls();
@@ -4472,23 +4569,29 @@
   }
 
   function updateCheckoutBox() {
-    const count = state.editorQueueIds.length || 1;
-    const total = count * UNIT_PRICE;
+    const queue = state.editorQueueIds;
+    const count = queue.length || 1;
+    const activeTpl = getTemplateById(state.activeTemplateId);
+    const total = queue.length
+      ? totalPriceForIds(queue)
+      : activeTpl
+        ? priceForTemplate(activeTpl)
+        : PRICE_TABLE.wish;
 
     if (count > 1) {
-      checkoutLabel.textContent = `${toBanglaNumber(count)}টি ফাইলের মোট ডেমো মূল্য (৳৩০০ × ${toBanglaNumber(count)})`;
-      checkoutPrice.textContent = `৳${toBanglaNumber(total)}`;
+      checkoutLabel.textContent = `${toBanglaNumber(count)}টি ফাইলের মোট মূল্য`;
+      checkoutPrice.textContent = formatPrice(total);
       downloadBtnText.textContent = "HD JPG ডাউনলোড";
       if (downloadCountLine) downloadCountLine.textContent = `সবগুলো • ${toBanglaNumber(count)}টি`;
       checkoutDisclaimer.textContent =
-        "ডেমো মোড: সবগুলো নির্বাচিত টেমপ্লেট একসাথে একটি মাল্টি-পেজ HD PDF হিসেবে ডাউনলোড বা প্রিন্ট করতে পারবেন।";
+        "সবগুলো নির্বাচিত টেমপ্লেট একসাথে ডাউনলোড হবে — একাধিক হলে একটি মাল্টি-পেজ HD PDF হিসেবে, প্রিন্টও করা যাবে।";
     } else {
-      checkoutLabel.textContent = state.viewMode === "view" ? "ফাইল মূল্য" : "ডেমো ফাইল মূল্য";
-      checkoutPrice.textContent = "৳৩০০";
+      checkoutLabel.textContent = "ফাইল মূল্য";
+      checkoutPrice.textContent = formatPrice(total);
       downloadBtnText.textContent = "HD JPG ডাউনলোড";
       if (downloadCountLine) downloadCountLine.textContent = "১টি";
       checkoutDisclaimer.textContent =
-        "ডেমো মোড: ডাউনলোডে ক্লিক করলে প্রিভিউ ও ডেমো PDF এক্সপোর্ট অপশন দেখাবে (কোনো আসল পেমেন্ট কাটা হবে না)।";
+        "ডাউনলোডে ক্লিক করলে পেমেন্টের ধাপসহ ডাউনলোড অপশন দেখাবে।";
     }
   }
 
@@ -4515,16 +4618,6 @@
   // photo changes; it has no panel to render into anymore.
   function renderPhotoSlotControls() {
     return;
-  }
-
-  function updateFontButtons() {
-    const draft = getOrCreateDraft(state.activeTemplateId);
-    if (!draft) return;
-    fontOptions.querySelectorAll(".font-btn").forEach((btn) => {
-      const active = btn.dataset.font === draft.font;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-checked", String(active));
-    });
   }
 
   // Admin-only per-role font replacement. Visible only in সাজানো (arrange)
@@ -4561,7 +4654,7 @@
   }
 
   // =========================================================================
-  // "ছবি দেখতে এখানে ক্লিক করুন" popup + admin design upload (PDF / font capture)
+  // design popups (pure view / edit) + admin design upload (PDF / font capture)
   // =========================================================================
   // The eye button opens a modal popup holding a scaled clone of the live
   // preview sheet (the user's current photos/text included); closing the
@@ -4571,51 +4664,204 @@
   // Everything here is defensive: a failure in this panel must never break
   // the editor.
   let designViewOpen = false;
+  // Zoom state for the popup (owner feedback, 2026-12-03): the clone is
+  // first scaled to fit (designViewFit), then zoomed further with the
+  // +/− buttons or a pinch; panning rides the stage's own scrolling.
+  const designViewFit = { scale: 1, natW: 0, natH: 0 };
+  let designViewZoomFactor = 1;
+  const DESIGN_VIEW_ZOOM_MIN = 1;
+  const DESIGN_VIEW_ZOOM_MAX = 3.5;
+  // Set by the stage's pointer handlers when a drag/pinch actually
+  // moved, so the click that ends the gesture does not also open an
+  // editor.
+  let designViewGestureMoved = false;
 
-  function openDesignView() {
-    if (!designViewModal || !designViewStage || !previewStage) return;
+  function applyDesignViewZoom() {
+    if (!designViewStage) return;
+    const wrap = designViewStage.querySelector(".design-view-scale");
+    const clone = wrap ? wrap.firstElementChild : null;
+    if (!wrap || !clone) return;
+    const s = designViewFit.scale * designViewZoomFactor;
+    clone.style.transform = `scale(${s})`;
+    wrap.style.width = `${Math.round(designViewFit.natW * s)}px`;
+    wrap.style.height = `${Math.round(designViewFit.natH * s)}px`;
+    if (designViewZoomLabel) {
+      designViewZoomLabel.textContent = `${toBanglaNumber(Math.round(designViewZoomFactor * 100))}%`;
+    }
+  }
+
+  function setDesignViewZoom(factor) {
+    designViewZoomFactor = Math.max(
+      DESIGN_VIEW_ZOOM_MIN,
+      Math.min(DESIGN_VIEW_ZOOM_MAX, factor)
+    );
+    applyDesignViewZoom();
+  }
+
+  // Sheet text elements a tap can edit inside the popup, mapped to the
+  // draft field they feed. The details icon row carries its key on the
+  // cell (data-detail-key) and is wired separately below.
+  const DESIGN_VIEW_TEXT_FIELDS = [
+    { cls: "artwork-name", field: "name" },
+    { cls: "art-name", field: "name" },
+    { cls: "pdfa4-name", field: "name" },
+    { cls: "brday-name", field: "name" },
+    { cls: "birth-name", field: "name" },
+    { cls: "art-nameline", field: "name" },
+    { cls: "art-parents", field: "detail:parents" },
+    { cls: "artwork-headline", field: "headline" },
+    { cls: "artwork-date", field: "date" },
+    { cls: "artwork-message", field: "message" },
+    { cls: "art-message", field: "message" },
+    { cls: "brday-message", field: "message" },
+  ];
+
+  function renderDesignViewClone() {
+    if (!designViewStage || !previewStage) return;
     const sheet =
       previewStage.querySelector(".artwork-sheet") || previewStage.firstElementChild;
     designViewStage.innerHTML = "";
-    if (sheet) {
-      const clone = sheet.cloneNode(true);
-      clone.removeAttribute("id");
-      clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
-      const natW = sheet.offsetWidth || 410;
-      const natH = sheet.offsetHeight || Math.round(natW * 1.25);
-      clone.style.width = `${natW}px`;
-      clone.style.maxWidth = "none";
-      clone.style.margin = "0";
-      const wrap = document.createElement("div");
-      wrap.className = "design-view-scale";
-      wrap.appendChild(clone);
-      designViewStage.appendChild(wrap);
-      const availW =
-        designViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 72, 860));
-      const availH = Math.round(window.innerHeight * 0.7) || 480;
-      const scale = Math.max(0.2, Math.min(availW / natW, availH / natH));
-      clone.style.transform = `scale(${scale})`;
-      wrap.style.width = `${Math.round(natW * scale)}px`;
-      wrap.style.height = `${Math.round(natH * scale)}px`;
+    if (!sheet) return;
+    const clone = sheet.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    const natW = sheet.offsetWidth || 410;
+    const natH = sheet.offsetHeight || Math.round(natW * 1.25);
+    clone.style.width = `${natW}px`;
+    clone.style.maxWidth = "none";
+    clone.style.margin = "0";
+    const wrap = document.createElement("div");
+    wrap.className = "design-view-scale";
+    wrap.appendChild(clone);
+    designViewStage.appendChild(wrap);
+    const availW =
+      designViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 72, 860));
+    const availH = Math.round(window.innerHeight * 0.7) || 480;
+    designViewFit.scale = Math.max(0.2, Math.min(availW / natW, availH / natH));
+    designViewFit.natW = natW;
+    designViewFit.natH = natH;
+    designViewZoomFactor = 1;
+    applyDesignViewZoom();
 
-      // Editing from inside the popup (owner, 2026-12-03): the clone's
-      // own tap handlers are not copied by cloneNode, so wire each photo
-      // box (DOM order = slot order, same as the live preview) to open
-      // that photo's editor. Works in public mode too — customers edit
-      // their own photos before checkout; nothing here is owner-gated.
-      clone.querySelectorAll(".photo-slot-box").forEach((box, i) => {
-        box.addEventListener("click", () => {
-          closeDesignView();
-          openPhotoEditor(i);
+    // Editing from inside the popup (owner, 2026-12-03): the clone's
+    // own tap handlers are not copied by cloneNode, so wire each photo
+    // box (DOM order = slot order, same as the live preview) to open
+    // that photo's editor; finishing there returns to this popup.
+    // Works in public mode too — customers edit their own photos
+    // before checkout; nothing here is owner-gated. There is no
+    // separate "ছবি এডিট করুন" button anymore (owner feedback).
+    clone.querySelectorAll(".photo-slot-box").forEach((box, i) => {
+      box.addEventListener("click", () => {
+        if (designViewGestureMoved) return;
+        closeDesignView();
+        openPhotoEditor(i, { fromDesignView: true });
+      });
+    });
+
+    // Text taps open a small popup for that text alone.
+    DESIGN_VIEW_TEXT_FIELDS.forEach(({ cls, field }) => {
+      clone.querySelectorAll(`.${cls}`).forEach((el) => {
+        el.classList.add("dv-text-tap");
+        el.addEventListener("click", () => {
+          if (designViewGestureMoved) return;
+          openTextEditPopup(field);
         });
       });
-    }
-    // The edit button + hint only make sense for frame templates (the
-    // photo editor exists only for them).
+    });
+    clone.querySelectorAll("[data-detail-key]").forEach((cell) => {
+      const key = cell.dataset.detailKey;
+      const target = cell.querySelector(".details-icon-value") || cell;
+      target.classList.add("dv-text-tap");
+      target.addEventListener("click", () => {
+        if (designViewGestureMoved) return;
+        openTextEditPopup(key === "date" ? "date" : `detail:${key}`);
+      });
+    });
+    // Wish venue line and countdown: rendered only when they hold a
+    // value, but when present they are tappable like any other text.
+    clone.querySelectorAll(".invite-venue-row span").forEach((el) => {
+      el.classList.add("dv-text-tap");
+      el.addEventListener("click", () => {
+        if (designViewGestureMoved) return;
+        openTextEditPopup("venue");
+      });
+    });
+    clone.querySelectorAll(".countdown-container").forEach((el) => {
+      el.classList.add("dv-text-tap");
+      el.addEventListener("click", () => {
+        if (designViewGestureMoved) return;
+        openTextEditPopup("eventDateTime");
+      });
+    });
+    renderDesignViewMissing(clone);
+  }
+
+  // Fields with no tappable element in this design (an empty details
+  // value renders nothing; a band design shows name+date combined so
+  // the date is not separately tappable; the map link is a link, not
+  // a text) get a small chip under the design in the popup, so every
+  // field stays reachable by tapping (owner, 2026-12-03).
+  function renderDesignViewMissing(clone) {
+    if (!designViewMissing) return;
+    designViewMissing.innerHTML = "";
     const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
-    if (designViewActions) {
-      designViewActions.classList.toggle("hidden", !(tpl && tpl.category === "frame"));
+    const draft = state.activeTemplateId ? getOrCreateDraft(state.activeTemplateId) : null;
+    if (!tpl || !draft || !clone) {
+      designViewMissing.classList.add("hidden");
+      return;
     }
+    const has = (sel) => Boolean(clone.querySelector(sel));
+    const missing = [];
+    if (!has(".artwork-name, .art-name, .pdfa4-name, .brday-name, .birth-name, .art-nameline")) {
+      missing.push({ field: "name", label: tpl.labels.name });
+    }
+    if (!has(".artwork-date") && !has("[data-detail-key='date']")) {
+      missing.push({ field: "date", label: tpl.labels.date });
+    }
+    if (!has(".artwork-message, .art-message, .brday-message")) {
+      missing.push({ field: "message", label: tpl.labels.message });
+    }
+    if (tpl.defaults && tpl.defaults.headline !== undefined && !has(".artwork-headline")) {
+      missing.push({ field: "headline", label: "শিরোনাম (হেডলাইন)" });
+    }
+    (tpl.detailsFields || []).forEach((key) => {
+      if (key === "date" || !DETAIL_FIELD_DEFS[key]) return;
+      const val = draft.details && draft.details[key];
+      if (key === "parents") {
+        if (!val && !has(".art-parents")) {
+          missing.push({ field: "detail:parents", label: DETAIL_FIELD_DEFS.parents.label });
+        }
+        return;
+      }
+      if (!val && !has(`[data-detail-key='${key}']`)) {
+        missing.push({ field: `detail:${key}`, label: DETAIL_FIELD_DEFS[key].label });
+      }
+    });
+    if (tpl.category === "wish") {
+      if (!has(".invite-venue-row span")) {
+        missing.push({ field: "venue", label: "ভেন্যু / অনুষ্ঠানের স্থান" });
+      }
+      if (!has(".countdown-container")) {
+        missing.push({ field: "eventDateTime", label: "ইভেন্টের তারিখ ও সময়" });
+      }
+      // The map URL never renders as editable text — always offer it.
+      missing.push({ field: "mapUrl", label: "গুগল ম্যাপ লিংক" });
+    }
+    missing.forEach(({ field, label }) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "dv-missing-chip";
+      chip.dataset.field = field;
+      chip.textContent = `✎ ${label} যোগ করুন`;
+      chip.addEventListener("click", () => openTextEditPopup(field));
+      designViewMissing.appendChild(chip);
+    });
+    designViewMissing.classList.toggle("hidden", missing.length === 0);
+  }
+
+  function openDesignView() {
+    if (!designViewModal || !designViewStage || !previewStage) return;
+    renderDesignViewClone();
     designViewModal.classList.remove("hidden");
     designViewOpen = true;
     // Keep the page behind the popup fixed: pinch/scroll gestures in
@@ -4628,6 +4874,359 @@
     if (designViewOpen) {
       designViewOpen = false;
       unlockBodyScroll();
+    }
+  }
+
+  // =========================================================================
+  // Pure view popup (owner, 2026-12-03) — opened by "ছবি দেখুন": ONLY
+  // the design itself, full and clean. No text, no instruction line,
+  // no controls inside; a single glossy ✕ sits fixed on the modal
+  // (outside the moving stage, so it never moves with the image).
+  // Pinch / wheel zoom is generous (up to 5x) and drag pans through
+  // the stage's own scrolling; the page behind stays scroll-locked.
+  // =========================================================================
+  const pureViewFit = { scale: 1, natW: 0, natH: 0 };
+  let pureViewZoomFactor = 1;
+  const PURE_VIEW_ZOOM_MIN = 1;
+  const PURE_VIEW_ZOOM_MAX = 5;
+  let pureViewOpen = false;
+
+  function applyPureViewZoom() {
+    if (!pureViewStage) return;
+    const wrap = pureViewStage.querySelector(".pure-view-scale");
+    const clone = wrap ? wrap.firstElementChild : null;
+    if (!wrap || !clone) return;
+    const s = pureViewFit.scale * pureViewZoomFactor;
+    clone.style.transform = `scale(${s})`;
+    wrap.style.width = `${Math.round(pureViewFit.natW * s)}px`;
+    wrap.style.height = `${Math.round(pureViewFit.natH * s)}px`;
+  }
+
+  function setPureViewZoom(factor) {
+    pureViewZoomFactor = Math.max(
+      PURE_VIEW_ZOOM_MIN,
+      Math.min(PURE_VIEW_ZOOM_MAX, factor)
+    );
+    applyPureViewZoom();
+  }
+
+  function renderPureViewClone() {
+    if (!pureViewStage || !previewStage) return;
+    const sheet =
+      previewStage.querySelector(".artwork-sheet") || previewStage.firstElementChild;
+    pureViewStage.innerHTML = "";
+    if (!sheet) return;
+    const clone = sheet.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    const natW = sheet.offsetWidth || 410;
+    const natH = sheet.offsetHeight || Math.round(natW * 1.25);
+    clone.style.width = `${natW}px`;
+    clone.style.maxWidth = "none";
+    clone.style.margin = "0";
+    const wrap = document.createElement("div");
+    wrap.className = "pure-view-scale";
+    wrap.appendChild(clone);
+    pureViewStage.appendChild(wrap);
+    const availW =
+      pureViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 36, 900));
+    const availH = Math.round(window.innerHeight * 0.86) || 520;
+    pureViewFit.scale = Math.max(0.2, Math.min(availW / natW, availH / natH));
+    pureViewFit.natW = natW;
+    pureViewFit.natH = natH;
+    pureViewZoomFactor = 1;
+    applyPureViewZoom();
+  }
+
+  function openPureView() {
+    if (!pureViewModal || !pureViewStage || !previewStage) return;
+    renderPureViewClone();
+    pureViewModal.classList.remove("hidden");
+    pureViewOpen = true;
+    lockBodyScroll();
+  }
+
+  function closePureView() {
+    if (pureViewModal) pureViewModal.classList.add("hidden");
+    if (pureViewOpen) {
+      pureViewOpen = false;
+      unlockBodyScroll();
+    }
+  }
+
+  // =========================================================================
+  // Text edit popup — opened by tapping a text inside the design popup.
+  // Saving writes the draft field, refreshes the editor + preview, and
+  // re-renders the design popup's clone, so the customer lands back in
+  // the popup they came from (owner, 2026-12-03).
+  // =========================================================================
+  let textEditTarget = null; // "name" | "date" | "message" | "headline" | "venue" | "mapUrl" | "eventDateTime" | "detail:<key>"
+
+  // kind: "text" (single line) | "multiline" | "wheels" (date) |
+  // "datetime" (wish countdown target).
+  function textEditFieldMeta(field) {
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    if (field.startsWith("detail:")) {
+      const key = field.slice("detail:".length);
+      const def = DETAIL_FIELD_DEFS[key];
+      return { label: def ? def.label : "তথ্য", kind: "text", detailKey: key };
+    }
+    const labels = tpl ? tpl.labels : {};
+    if (field === "name") return { label: labels.name || "নাম", kind: "text" };
+    if (field === "date") return { label: labels.date || "তারিখ", kind: "wheels" };
+    if (field === "headline") return { label: "শিরোনাম (হেডলাইন)", kind: "text" };
+    if (field === "venue") return { label: "ভেন্যু / অনুষ্ঠানের স্থান", kind: "text" };
+    if (field === "mapUrl") return { label: "গুগল ম্যাপ লিংক (ঐচ্ছিক)", kind: "text" };
+    if (field === "eventDateTime") return { label: "ইভেন্টের তারিখ ও সময়", kind: "datetime" };
+    return { label: labels.message || "বার্তা", kind: "multiline" };
+  }
+
+  function openTextEditPopup(field) {
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    const draft = state.activeTemplateId ? getOrCreateDraft(state.activeTemplateId) : null;
+    if (!tpl || !draft || !textEditModal) return;
+    textEditTarget = field;
+    const meta = textEditFieldMeta(field);
+    if (textEditTitle) textEditTitle.textContent = `${meta.label} সম্পাদনা`;
+    if (textEditLabel) textEditLabel.textContent = meta.label;
+    const value = meta.detailKey
+      ? (draft.details && draft.details[meta.detailKey]) || ""
+      : draft[field] || "";
+    const showWheels = meta.kind === "wheels";
+    const showDateTime = meta.kind === "datetime";
+    if (textEditInput) {
+      textEditInput.classList.toggle("hidden", meta.kind !== "text");
+      if (meta.kind === "text") textEditInput.value = value;
+    }
+    if (textEditArea) {
+      textEditArea.classList.toggle("hidden", meta.kind !== "multiline");
+      if (meta.kind === "multiline") textEditArea.value = value;
+    }
+    if (textEditDateTime) {
+      textEditDateTime.classList.toggle("hidden", !showDateTime);
+      if (showDateTime) textEditDateTime.value = value;
+    }
+    if (textEditWheels) {
+      textEditWheels.classList.toggle("hidden", !showWheels);
+      if (showWheels) {
+        closeYearGrid();
+        syncDateWheelPicker(draft.date || "");
+        updateWheelDatePreview();
+      }
+    }
+    textEditModal.classList.remove("hidden");
+  }
+
+  function closeTextEditPopup() {
+    if (textEditModal) textEditModal.classList.add("hidden");
+    closeYearGrid();
+    textEditTarget = null;
+  }
+
+  function saveTextEditPopup() {
+    const draft = state.activeTemplateId ? getOrCreateDraft(state.activeTemplateId) : null;
+    if (!draft || !textEditTarget) {
+      closeTextEditPopup();
+      return;
+    }
+    const field = textEditTarget;
+    const meta = textEditFieldMeta(field);
+    let value = "";
+    if (meta.kind === "wheels") value = composeWheelDate();
+    else if (meta.kind === "datetime") value = textEditDateTime ? textEditDateTime.value : "";
+    else if (meta.kind === "multiline") value = textEditArea ? textEditArea.value : "";
+    else value = textEditInput ? textEditInput.value : "";
+    if (meta.detailKey) {
+      if (!draft.details) draft.details = {};
+      draft.details[meta.detailKey] = value;
+    } else {
+      draft[field] = value;
+    }
+    draft.touched = true;
+    saveStateToStorage();
+    renderLivePreview();
+    renderBatchControls();
+    renderDesignViewClone();
+    closeTextEditPopup();
+  }
+
+  // =========================================================================
+  // Date wheel picker (owner, 2026-12-03) — iPhone-style দিন/মাস/বছর
+  // wheels, now living inside the text-edit popup (the editor form is
+  // gone): tapping a DATE text on the design opens the popup with the
+  // wheels instead of a typed field. A flick spins with the browser's
+  // native momentum; when scrolling settles, the centred value snaps
+  // in and the composed Bangla date shows under the wheels; সম্পন্ন
+  // saves it into draft.date — so the preview and the BR Day calendar
+  // (which parse the same text) update exactly as before. Tapping
+  // "বছর ▾" opens a scrollable 1950–2030 grid so a far year (e.g.
+  // 1997) is one tap away.
+  // =========================================================================
+  const DATE_WHEEL_ITEM_H = 34; // px — must match .wheel-item in styles.css
+  const DATE_WHEEL_YEAR_MIN = 1950;
+  const DATE_WHEEL_YEAR_MAX = 2030;
+  const dateWheelState = { day: 1, month: 0, year: 2026 };
+  let wheelSettleTimer = null;
+
+  function daysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+  }
+
+  function buildWheelItems(wheel, labels) {
+    if (!wheel) return;
+    wheel.innerHTML = "";
+    labels.forEach((label) => {
+      const item = document.createElement("div");
+      item.className = "wheel-item";
+      item.textContent = label;
+      wheel.appendChild(item);
+    });
+  }
+
+  function wheelIndex(wheel) {
+    if (!wheel || !wheel.children.length) return 0;
+    const max = wheel.children.length - 1;
+    return Math.max(0, Math.min(max, Math.round(wheel.scrollTop / DATE_WHEEL_ITEM_H)));
+  }
+
+  function markWheelSelected(wheel) {
+    if (!wheel) return;
+    const idx = wheelIndex(wheel);
+    [...wheel.children].forEach((child, i) =>
+      child.classList.toggle("is-selected", i === idx)
+    );
+  }
+
+  function scrollWheelTo(wheel, idx, smooth) {
+    if (!wheel) return;
+    const top = idx * DATE_WHEEL_ITEM_H;
+    if (smooth && typeof wheel.scrollTo === "function") {
+      wheel.scrollTo({ top, behavior: "smooth" });
+    } else {
+      wheel.scrollTop = top;
+    }
+    markWheelSelected(wheel);
+  }
+
+  // Reads the three wheels and returns the composed Bangla date text
+  // (day clamped to the days in the picked month).
+  function composeWheelDate() {
+    const v = {
+      day: wheelIndex(wheelDay) + 1,
+      month: wheelIndex(wheelMonth),
+      year: DATE_WHEEL_YEAR_MIN + wheelIndex(wheelYear),
+    };
+    const dim = daysInMonth(v.year, v.month);
+    if (v.day > dim) {
+      v.day = dim;
+      scrollWheelTo(wheelDay, dim - 1, true);
+    }
+    dateWheelState.day = v.day;
+    dateWheelState.month = v.month;
+    dateWheelState.year = v.year;
+    return `${toBanglaNumber(String(v.day).padStart(2, "0"))} ${BANGLA_MONTHS[v.month]} ${toBanglaNumber(v.year)}`;
+  }
+
+  function updateWheelDatePreview() {
+    if (textEditDatePreview) textEditDatePreview.textContent = composeWheelDate();
+  }
+
+  function applyWheelDate() {
+    updateWheelDatePreview();
+  }
+
+  function onWheelScroll() {
+    [wheelDay, wheelMonth, wheelYear].forEach(markWheelSelected);
+    if (wheelSettleTimer) window.clearTimeout(wheelSettleTimer);
+    wheelSettleTimer = window.setTimeout(() => {
+      // Snap easing: glide each wheel's centred item exactly into the
+      // band, then commit the composed date.
+      [wheelDay, wheelMonth, wheelYear].forEach((w) => {
+        if (!w) return;
+        const top = wheelIndex(w) * DATE_WHEEL_ITEM_H;
+        if (typeof w.scrollTo === "function") {
+          w.scrollTo({ top, behavior: "smooth" });
+        } else {
+          w.scrollTop = top;
+        }
+      });
+      applyWheelDate();
+    }, 120);
+  }
+
+  function syncDateWheelPicker(dateText) {
+    if (!wheelDay || !wheelMonth || !wheelYear) return;
+    if (!wheelDay.children.length) return; // not built yet — init syncs
+    const parsed = parseDateParts(dateText || "");
+    const now = new Date();
+    let year = parsed ? parsed.year : now.getFullYear();
+    year = Math.max(DATE_WHEEL_YEAR_MIN, Math.min(DATE_WHEEL_YEAR_MAX, year));
+    const month = parsed ? parsed.month : now.getMonth();
+    const rawDay = parsed && parsed.day ? parsed.day : dateWheelState.day;
+    dateWheelState.day = Math.min(rawDay, daysInMonth(year, month));
+    dateWheelState.month = month;
+    dateWheelState.year = year;
+    scrollWheelTo(wheelDay, dateWheelState.day - 1, false);
+    scrollWheelTo(wheelMonth, month, false);
+    scrollWheelTo(wheelYear, year - DATE_WHEEL_YEAR_MIN, false);
+  }
+
+  function closeYearGrid() {
+    if (yearGrid) yearGrid.classList.add("hidden");
+  }
+
+  function openYearGrid() {
+    if (!yearGrid || !yearGridList) return;
+    yearGridList.innerHTML = "";
+    for (let y = DATE_WHEEL_YEAR_MIN; y <= DATE_WHEEL_YEAR_MAX; y++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "year-grid-btn" + (y === dateWheelState.year ? " is-current" : "");
+      btn.textContent = toBanglaNumber(y);
+      btn.dataset.year = String(y);
+      btn.addEventListener("click", () => {
+        closeYearGrid();
+        scrollWheelTo(wheelYear, y - DATE_WHEEL_YEAR_MIN, true);
+        if (wheelSettleTimer) window.clearTimeout(wheelSettleTimer);
+        wheelSettleTimer = window.setTimeout(applyWheelDate, 60);
+      });
+      yearGridList.appendChild(btn);
+    }
+    yearGrid.classList.remove("hidden");
+    const current = yearGridList.querySelector(".is-current");
+    if (current && typeof current.scrollIntoView === "function") {
+      current.scrollIntoView({ block: "center" });
+    }
+  }
+
+  function initDateWheelPicker() {
+    if (!wheelDay || !wheelMonth || !wheelYear) return;
+    try {
+      buildWheelItems(
+        wheelDay,
+        Array.from({ length: 31 }, (_, i) => toBanglaNumber(String(i + 1).padStart(2, "0")))
+      );
+      buildWheelItems(wheelMonth, BANGLA_MONTHS.slice());
+      const years = [];
+      for (let y = DATE_WHEEL_YEAR_MIN; y <= DATE_WHEEL_YEAR_MAX; y++) {
+        years.push(toBanglaNumber(y));
+      }
+      buildWheelItems(wheelYear, years);
+      [wheelDay, wheelMonth, wheelYear].forEach((wheel) => {
+        wheel.addEventListener("scroll", onWheelScroll, { passive: true });
+        wheel.addEventListener("click", (e) => {
+          const item = e.target.closest(".wheel-item");
+          if (!item) return;
+          const idx = [...wheel.children].indexOf(item);
+          if (idx >= 0) scrollWheelTo(wheel, idx, true);
+        });
+      });
+      if (yearJumpBtn) yearJumpBtn.addEventListener("click", openYearGrid);
+      if (yearGridClose) yearGridClose.addEventListener("click", closeYearGrid);
+      const draft = state.activeTemplateId ? getOrCreateDraft(state.activeTemplateId) : null;
+      syncDateWheelPicker(draft ? draft.date || "" : "");
+    } catch (err) {
+      // Wheels are an enhancement only — other texts still edit fine.
     }
   }
 
@@ -5047,7 +5646,7 @@
     if (templateUploadDesc) {
       templateUploadDesc.textContent =
         templateUploadKind === "wish"
-          ? "শুভেচ্ছা ও আমন্ত্রণ টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।"
+          ? "শুভেচ্ছা টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।"
           : "ছবির ফ্রেম টেমপ্লেটের জন্য তৈরি ডিজাইন ফাইল আপলোড করুন।";
     }
     resetTemplateUploadForm();
@@ -5417,16 +6016,6 @@
     }
   }
 
-  function updateSwatchButtons() {
-    const draft = getOrCreateDraft(state.activeTemplateId);
-    if (!draft) return;
-    themeSwatches.querySelectorAll(".swatch-btn").forEach((btn) => {
-      const active = btn.dataset.theme === draft.theme;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-checked", String(active));
-    });
-  }
-
   function renderLivePreview() {
     clearLiveTimers();
     const tpl = getTemplateById(state.activeTemplateId);
@@ -5509,44 +6098,6 @@
     ctx.restore();
   }
 
-  function drawCanvasQrBox(ctx, x, y, w, h, themeColors, fontFamily, u) {
-    ctx.save();
-    ctx.strokeStyle = "#94a3b8";
-    ctx.setLineDash([Math.round(8 * u), Math.round(6 * u)]);
-    ctx.lineWidth = Math.max(2, Math.round(2 * u));
-    ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, Math.round(12 * u));
-    ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const qrSize = h - Math.round(24 * u);
-    const qrX = x + Math.round(18 * u);
-    const qrY = y + Math.round(12 * u);
-    const cell = qrSize / 7;
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(qrX, qrY, qrSize, qrSize);
-    ctx.fillStyle = "#0f172a";
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const isCorner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
-        if (isCorner || (r + c) % 2 === 0) {
-          ctx.fillRect(qrX + c * cell, qrY + r * cell, cell * 0.88, cell * 0.88);
-        }
-      }
-    }
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#0f172a";
-    ctx.font = `700 ${Math.round(22 * u)}px ${fontFamily}`;
-    ctx.fillText("আমন্ত্রণ লিংকের জন্য QR কোড (Demo)", qrX + qrSize + Math.round(20 * u), y + Math.round(44 * u));
-    ctx.fillStyle = "#475569";
-    ctx.font = `400 ${Math.round(18 * u)}px ${fontFamily}`;
-    ctx.fillText("স্ক্যান করে ডিজিটাল আমন্ত্রণ, ম্যাপ ও অতিথি শুভেচ্ছা দেখুন", qrX + qrSize + Math.round(20 * u), y + Math.round(76 * u));
-    ctx.restore();
-  }
 
   function wrapCanvasText(ctx, text, maxWidth) {
     const words = text.split(/\s+/).filter(Boolean);
@@ -5567,7 +6118,8 @@
 
   async function renderArtworkToCanvas(tpl, data) {
     const isFrame = tpl.category === "frame";
-    const orientation = data.orientation || tpl.orientation || "vertical";
+    let orientation = data.orientation || tpl.orientation || "vertical";
+    if (tpl.artwork && orientation === "landscape") orientation = "vertical"; // portrait-only artwork (review fix)
     const sizeObj = isFrame ? getOrientedFrameSize(tpl.sizeId, orientation) : null;
 
     const width = isFrame
@@ -5664,7 +6216,7 @@
       const coverSrc = firstMedia.type === "video" ? tpl.defaults.media[0].src : firstMedia.src;
       const coverImg = await loadImage(coverSrc);
 
-      const qrHeight = Math.round(108 * u);
+      const qrHeight = 0; // print QR placeholder removed (review fix)
       const watermarkPad = Math.round(34 * u);
 
       if (orientation === "landscape") {
@@ -5734,15 +6286,6 @@
         });
       }
 
-      const qrW = Math.min(contentW, Math.round(760 * u));
-      const qrX = (width - qrW) / 2;
-      const qrY = sheetY + sheetH - qrHeight - Math.round(58 * u);
-      drawCanvasQrBox(ctx, qrX, qrY, qrW, qrHeight, themeColors, fontFamily, u);
-
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = `500 ${Math.round(18 * u)}px ${SMALL_FONT_STACK}`;
-      ctx.fillText("স্মৃতিঘর • ডেমো শুভেচ্ছা ও আমন্ত্রণ প্রিন্ট • মূল্য ৳৩০০", width / 2, sheetY + sheetH - Math.round(24 * u));
 
       return { canvas, pageW, pageH };
     }
@@ -5790,16 +6333,6 @@
       }
     };
 
-    const drawFrameWatermark = () => {
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = `500 ${Math.round(18 * u)}px ${SMALL_FONT_STACK}`;
-      ctx.textAlign = "center";
-      ctx.fillText(
-        `স্মৃতিঘর • ডেমো প্রিন্ট প্রিভিউ • ${sizeObj.code} (${PRINT_DPI} DPI) • মূল্য ৳৩০০`,
-        width / 2,
-        sheetY + sheetH - Math.round(32 * u)
-      );
-    };
 
     const drawCirclePhoto = async (src, cx, cy, diameter, transform) => {
       const img = await loadImage(src);
@@ -6392,7 +6925,6 @@
         await drawDetailsRowCanvas(detailItems, rowTop);
       }
 
-      drawFrameWatermark();
       return { canvas, pageW, pageH };
     }
 
@@ -6449,7 +6981,6 @@
         await drawDetailsRowCanvas(detailItems, sheetY + sheetH - Math.round(150 * u));
       }
 
-      drawFrameWatermark();
       return { canvas, pageW, pageH };
     }
 
@@ -6591,7 +7122,6 @@
           ty += Math.round(38 * u);
         });
 
-      drawFrameWatermark();
       return { canvas, pageW, pageH };
     }
 
@@ -6686,13 +7216,6 @@
       cursorY += msgLineH;
     });
 
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = `500 ${Math.round(18 * u)}px ${SMALL_FONT_STACK}`;
-    ctx.fillText(
-      `স্মৃতিঘর • ডেমো প্রিন্ট প্রিভিউ • ${sizeObj.code} (${PRINT_DPI} DPI) • মূল্য ৳৩০০`,
-      width / 2,
-      sheetY + sheetH - watermarkBottomPad
-    );
 
     return { canvas, pageW, pageH };
   }
@@ -6784,6 +7307,8 @@
     slotIndex: -1,
     history: [],
     savedScrollY: 0,
+    // Opened from the design popup -> finishing returns there (owner).
+    returnToDesignView: false,
   };
 
   function currentPhotoTransform(draft, idx) {
@@ -6910,10 +7435,11 @@
     window.scrollTo(0, photoEditor.savedScrollY);
   }
 
-  function openPhotoEditor(slotIndex) {
+  function openPhotoEditor(slotIndex, options) {
     const tpl = getTemplateById(state.activeTemplateId);
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!tpl || !draft || tpl.category !== "frame" || !photoEditModal) return;
+    photoEditor.returnToDesignView = Boolean(options && options.fromDesignView);
     photoEditor.slotIndex = slotIndex;
     photoEditor.history = [];
     photoEditor.open = true;
@@ -6921,7 +7447,22 @@
       photoEditTitle.textContent = `ছবি ${toBanglaNumber(slotIndex + 1)} — জুম অ্যাডজাস্ট করুন`;
     }
     if (photoEditBox) {
-      photoEditBox.classList.toggle("is-wide", tpl.layout === "single");
+      // The edit box takes the aspect ratio of the design slot being
+      // edited (owner, 2026-12-03): a fixed square box cropped the
+      // photo inside the popup even though the slot itself is not
+      // square. The live preview slot is measured directly — the same
+      // measurement the fit-default zoom already uses — and the old
+      // layout guess remains only as a fallback. With the box matching
+      // the slot, the fit default (whole photo visible) looks in the
+      // popup exactly as it will land in the design.
+      const slotBox = measureSlotBox(slotIndex);
+      if (slotBox) {
+        photoEditBox.style.aspectRatio = `${slotBox.w} / ${slotBox.h}`;
+        photoEditBox.classList.remove("is-wide");
+      } else {
+        photoEditBox.style.aspectRatio = "";
+        photoEditBox.classList.toggle("is-wide", tpl.layout === "single");
+      }
     }
     renderPhotoEditorStage();
     syncPhotoUndoBtn();
@@ -6931,11 +7472,16 @@
 
   function closePhotoEditor() {
     if (!photoEditor.open) return;
+    const backToDesignView = photoEditor.returnToDesignView;
     photoEditor.open = false;
     photoEditor.slotIndex = -1;
     photoEditor.history = [];
+    photoEditor.returnToDesignView = false;
     if (photoEditModal) photoEditModal.classList.add("hidden");
     unlockBodyScroll();
+    // Opened from the design popup -> "সম্পন্ন" lands back in that
+    // popup (with the edited photo), not out in the editor (owner).
+    if (backToDesignView && designViewModal) openDesignView();
   }
 
   function undoPhotoStep() {
@@ -6961,6 +7507,20 @@
     let dragStart = null;
     let pinchStart = null;
     let sliderSnap = null;
+    // Double-tap / double-click on the photo itself opens the same
+    // change/upload path as the "ছবি বদলান / আপলোড করুন" label
+    // (owner, 2026-12-03). Single taps stay inert: drag moves the
+    // photo, pinch + buttons/slider zoom. A short lock keeps the
+    // pointer path and the native dblclick from firing it twice.
+    let tapCandidate = null;
+    let lastTapAt = 0;
+    let uploadTriggerLock = 0;
+    const triggerPhotoUpload = () => {
+      const now = Date.now();
+      if (now - uploadTriggerLock < 600) return;
+      uploadTriggerLock = now;
+      if (photoEditFileInput) photoEditFileInput.click();
+    };
 
     const applyTransform = (tr) => {
       const draft = getOrCreateDraft(state.activeTemplateId);
@@ -6984,6 +7544,8 @@
         // ignore
       }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      tapCandidate =
+        pointers.size === 1 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft || photoEditor.slotIndex < 0) return;
       const snap = snapshotPhotoState(draft, photoEditor.slotIndex);
@@ -7005,6 +7567,12 @@
     photoEditBox.addEventListener("pointermove", (e) => {
       if (!photoEditor.open || !pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (
+        tapCandidate &&
+        Math.hypot(e.clientX - tapCandidate.x, e.clientY - tapCandidate.y) > 10
+      ) {
+        tapCandidate = null;
+      }
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft || photoEditor.slotIndex < 0) return;
       const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
@@ -7025,7 +7593,21 @@
 
     const endPointer = (e) => {
       if (!pointers.has(e.pointerId)) return;
+      const wasTap =
+        e.type === "pointerup" &&
+        tapCandidate &&
+        pointers.size === 1 &&
+        Date.now() - tapCandidate.t < 400;
+      if (pointers.size === 1) tapCandidate = null;
       pointers.delete(e.pointerId);
+      if (wasTap) {
+        if (Date.now() - lastTapAt < 350) {
+          lastTapAt = 0;
+          triggerPhotoUpload();
+        } else {
+          lastTapAt = Date.now();
+        }
+      }
       const draft = getOrCreateDraft(state.activeTemplateId);
       // One finished gesture (drag OR pinch) = one undo step, if it changed anything
       const startSnap = (pinchStart && pinchStart.snap) || (dragStart && dragStart.snap);
@@ -7058,6 +7640,10 @@
     };
     photoEditBox.addEventListener("pointerup", endPointer);
     photoEditBox.addEventListener("pointercancel", endPointer);
+    photoEditBox.addEventListener("dblclick", () => {
+      if (!photoEditor.open) return;
+      triggerPhotoUpload();
+    });
 
     const stepZoom = (delta) => {
       const draft = getOrCreateDraft(state.activeTemplateId);
@@ -7198,19 +7784,43 @@
   // =========================================================================
   // 10. Modal & Event Handlers
   // =========================================================================
-  let demoPaymentConfirmed = false;
+  let paymentConfirmed = false;
+  const orderState = { trxId: "" }; // bKash TrxID for the current order (review fix)
+
+  // Plausible bKash TrxID: 8-12 alphanumeric characters (real ones are 10).
+  function isValidTrxId(value) {
+    return /^[A-Za-z0-9]{8,12}$/.test(String(value || "").trim());
+  }
+
+  function updateWhatsAppOrderLink() {
+    if (!whatsappOrderBtn) return;
+    const queue = state.editorQueueIds;
+    const lines = ["স্মৃতিঘর — নতুন অর্ডার"];
+    queue.forEach((id) => {
+      const tpl = getTemplateById(id);
+      if (!tpl) return;
+      const draft = getOrCreateDraft(id);
+      const sizePart = tpl.category === "frame" ? ` (${tpl.sizeId})` : "";
+      const orientPart = draft && draft.orientation === "landscape" ? " • ল্যান্ডস্কেপ" : "";
+      lines.push(`• ${tpl.title}${sizePart}${orientPart} — ${formatPrice(priceForTemplate(tpl))}`);
+    });
+    lines.push(`মোট মূল্য: ${formatPrice(totalPriceForIds(queue))}`);
+    if (orderState.trxId) lines.push(`বিকাশ TrxID: ${orderState.trxId}`);
+    whatsappOrderBtn.href = `https://wa.me/${WHATSAPP_WA_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
 
   function openPdfModal() {
     const queue = state.editorQueueIds;
     if (!queue.length) return;
 
     const count = queue.length;
-    const total = count * UNIT_PRICE;
+    const total = totalPriceForIds(queue);
+    const singleTpl = count === 1 ? getTemplateById(queue[0]) : null;
 
     if (count > 1) {
       modalTitle.textContent = `${toBanglaNumber(count)}টি টেমপ্লেটের সমন্বিত HD PDF প্রস্তুত`;
       modalDesc.textContent =
-        "আপনার বাছাইকৃত সবগুলো টেমপ্লেট নিজ নিজ সাইজ/দিক অনুযায়ী আলাদা পেজ হিসেবে একটি কম্বাইন্ড HD PDF ফাইলে ডাউনলোড হবে (ডেমো)।";
+        "আপনার বাছাইকৃত সবগুলো টেমপ্লেট নিজ নিজ সাইজ/দিক অনুযায়ী আলাদা পেজ হিসেবে একটি কম্বাইন্ড HD PDF ফাইলে ডাউনলোড হবে।";
       modalTemplateLabel.textContent = "নির্বাচিত টেমপ্লেট";
       modalTemplateName.textContent = `${toBanglaNumber(count)}টি (${queue
         .map((id) => getTemplateById(id)?.title)
@@ -7218,33 +7828,45 @@
         .join(", ")})`;
       confirmPdfDownloadBtn.textContent = "HD JPG ডাউনলোড";
     } else {
-      const tpl = getTemplateById(queue[0]);
       modalTitle.textContent = "আপনার প্রিন্ট-রেডি ডিজাইন প্রস্তুত";
       modalDesc.textContent =
-        state.viewMode === "view"
-          ? "আপনার কাস্টমাইজ করা ডিজাইনটি HD PDF (300 DPI) হিসেবে ডাউনলোড বা প্রিন্ট করার জন্য প্রস্তুত।"
-          : "এটি একটি প্রথম খসড়া ডেমো। বাস্তব প্রোডাক্টে এখানে পেমেন্ট যাচাইয়ের পর হাই-রেজোলিউশন ফাইল আনলক হবে।";
+        singleTpl && singleTpl.category === "wish"
+          ? "আপনার সাজানো শুভেচ্ছাটি প্রস্তুত। পেমেন্ট নিশ্চিত হলে JPG ছবি ডাউনলোড হবে; নিচে থেকে স্লাইডশো ভিডিও ও শেয়ার লিংকও পাবেন।"
+          : "আপনার কাস্টমাইজ করা ডিজাইনটি HD JPG (300 DPI) হিসেবে ডাউনলোড করার জন্য প্রস্তুত। একাধিক টেমপ্লেট বাছাই হলে একসাথে HD PDF-ও হয়।";
       modalTemplateLabel.textContent = "টেমপ্লেট";
-      modalTemplateName.textContent = tpl ? tpl.title : "—";
+      modalTemplateName.textContent = singleTpl ? singleTpl.title : "—";
       confirmPdfDownloadBtn.textContent = "HD JPG ডাউনলোড";
     }
 
-    modalTotalPrice.textContent = `৳${toBanglaNumber(total)}`;
+    modalTotalPrice.textContent = formatPrice(total);
 
-    // bKash payment step (Demo): in public "দেখা" mode the download/print
-    // buttons stay locked until the visitor taps "পেমেন্ট করেছি".
-    // Owner "সাজানো" mode keeps direct demo access (no gate).
-    demoPaymentConfirmed = state.viewMode !== "view";
+    // bKash payment step: in public "দেখা" mode the download/print buttons
+    // stay locked until the visitor pays and enters a plausible TrxID.
+    // Owner "সাজানো" mode keeps direct access (no gate).
+    paymentConfirmed = state.viewMode !== "view";
+    orderState.trxId = "";
+    if (bkashTrxInput) bkashTrxInput.value = "";
+    if (bkashTrxError) bkashTrxError.classList.add("hidden");
     if (paymentStep) {
-      paymentStep.classList.toggle("hidden", demoPaymentConfirmed);
+      paymentStep.classList.toggle("hidden", paymentConfirmed);
       if (paymentStepAmount) {
-        paymentStepAmount.textContent = `৳${toBanglaNumber(total)}`;
+        paymentStepAmount.textContent = formatPrice(total);
       }
     }
     if (paymentConfirmedMsg) paymentConfirmedMsg.classList.add("hidden");
     if (confirmPaymentBtn) confirmPaymentBtn.classList.remove("hidden");
-    confirmPdfDownloadBtn.disabled = !demoPaymentConfirmed;
-    printPdfBtn.disabled = !demoPaymentConfirmed;
+    confirmPdfDownloadBtn.disabled = !paymentConfirmed;
+    printPdfBtn.disabled = !paymentConfirmed;
+
+    // Wish delivery extras (video + share link) — single wish template only.
+    if (wishDeliveryActions) {
+      wishDeliveryActions.classList.toggle("hidden", !(singleTpl && singleTpl.category === "wish"));
+    }
+    if (videoStatus) {
+      videoStatus.classList.add("hidden");
+      videoStatus.textContent = "";
+    }
+    updateWhatsAppOrderLink();
 
     downloadStatusMsg.classList.add("hidden");
     downloadStatusMsg.textContent = "";
@@ -7253,6 +7875,230 @@
 
   function closePdfModal() {
     pdfModal.classList.add("hidden");
+  }
+
+  // =========================================================================
+  // Wish delivery: slideshow video download + shareable slideshow link
+  // (owner decision, 2026-12-03: the client receives a video file, the
+  // photos as JPG, and a shareable link that replays the slideshow.)
+  // =========================================================================
+  const SLIDE_MS = 3200; // per-photo timing — same as the on-screen slideshow
+
+  function slideshowMediaList(tpl, draft) {
+    const list = Array.isArray(draft.media) && draft.media.length ? draft.media : tpl.defaults.media;
+    return list.filter((m) => m && m.src);
+  }
+
+  function setVideoStatus(msg) {
+    if (!videoStatus) return;
+    videoStatus.textContent = msg || "";
+    videoStatus.classList.toggle("hidden", !msg);
+  }
+
+  async function downloadSlideshowVideo() {
+    const queue = state.editorQueueIds;
+    const tpl = queue.length === 1 ? getTemplateById(queue[0]) : null;
+    if (!tpl || tpl.category !== "wish") return;
+    if (
+      typeof MediaRecorder === "undefined" ||
+      typeof HTMLCanvasElement === "undefined" ||
+      !HTMLCanvasElement.prototype.captureStream
+    ) {
+      setVideoStatus("এই ব্রাউজারে ভিডিও তৈরি সমর্থিত নয় — JPG ছবি ও শেয়ার লিংক ব্যবহার করুন।");
+      return;
+    }
+    const draft = getOrCreateDraft(tpl.id);
+    const media = slideshowMediaList(tpl, draft);
+    if (!media.length) {
+      setVideoStatus("স্লাইডশোর জন্য কোনো ছবি পাওয়া যায়নি।");
+      return;
+    }
+    if (downloadVideoBtn) downloadVideoBtn.disabled = true;
+    try {
+      setVideoStatus("স্লাইড তৈরি হচ্ছে…");
+      const slideCanvases = [];
+      for (const item of media) {
+        // The canvas exporter draws the first media item as the cover, so
+        // each slide is rendered with its own photo in front.
+        const slideData = { ...draft, media: [item] };
+        const rendered = await renderArtworkToCanvas(tpl, slideData);
+        slideCanvases.push(rendered.canvas);
+      }
+      const rec = document.createElement("canvas");
+      rec.width = slideCanvases[0].width;
+      rec.height = slideCanvases[0].height;
+      const rctx = rec.getContext("2d");
+      const mime =
+        ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => {
+          try {
+            return MediaRecorder.isTypeSupported(m);
+          } catch (e) {
+            return false;
+          }
+        }) || "";
+      const recorder = new MediaRecorder(rec.captureStream(30), mime ? { mimeType: mime } : undefined);
+      const chunks = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size) chunks.push(e.data);
+      };
+      const stopped = new Promise((resolve) => {
+        recorder.onstop = resolve;
+      });
+      recorder.start();
+      for (let i = 0; i < slideCanvases.length; i += 1) {
+        rctx.drawImage(slideCanvases[i], 0, 0);
+        setVideoStatus(
+          `ভিডিও তৈরি হচ্ছে… স্লাইড ${toBanglaNumber(i + 1)}/${toBanglaNumber(slideCanvases.length)}`
+        );
+        await new Promise((r) => setTimeout(r, SLIDE_MS));
+      }
+      recorder.stop();
+      await stopped;
+      const isMp4 = mime.includes("mp4");
+      const blob = new Blob(chunks, { type: isMp4 ? "video/mp4" : "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `smritighor-slideshow-${tpl.id}.${isMp4 ? "mp4" : "webm"}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setVideoStatus(`ভিডিও ডাউনলোড সম্পন্ন হয়েছে (${isMp4 ? "MP4" : "WebM"})।`);
+    } catch (err) {
+      setVideoStatus("ভিডিও তৈরি করতে সমস্যা হয়েছে — JPG ছবি ও শেয়ার লিংক ব্যবহার করুন।");
+    } finally {
+      if (downloadVideoBtn) downloadVideoBtn.disabled = false;
+    }
+  }
+
+  // Share link: the slideshow state travels in the URL hash. Only media
+  // from the template's own defaults can be referenced (by index) — a
+  // visitor's uploaded photos live only in their browser and cannot be
+  // carried by a link; the copy status says so plainly when that happens.
+  function encodeSlideshowState(tpl, draft) {
+    const defaults = tpl.defaults.media || [];
+    let hasCustomMedia = false;
+    const mediaIdx = slideshowMediaList(tpl, draft).map((item) => {
+      const idx = defaults.findIndex((d) => d.src === item.src);
+      if (idx < 0) hasCustomMedia = true;
+      return idx;
+    });
+    const payload = {
+      v: 1,
+      t: tpl.id,
+      name: draft.name || "",
+      date: draft.date || "",
+      message: draft.message || "",
+      venue: draft.venue || "",
+      mapUrl: draft.mapUrl || "",
+      eventDateTime: draft.eventDateTime || "",
+      theme: draft.theme || tpl.defaults.theme,
+      font: draft.font || tpl.defaults.font,
+      orientation: draft.orientation || tpl.defaults.orientation || "vertical",
+      media: mediaIdx,
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    return { encoded, hasCustomMedia };
+  }
+
+  function decodeSlideshowState(encoded) {
+    try {
+      const payload = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      if (!payload || payload.v !== 1) return null;
+      const tpl = getTemplateById(payload.t);
+      if (!tpl || tpl.category !== "wish") return null;
+      const defaults = tpl.defaults.media || [];
+      const media = (Array.isArray(payload.media) ? payload.media : [])
+        .map((idx) => defaults[idx])
+        .filter(Boolean);
+      const draft = {
+        ...tpl.defaults,
+        name: payload.name || "",
+        date: payload.date || "",
+        message: payload.message || "",
+        venue: payload.venue || "",
+        mapUrl: payload.mapUrl || "",
+        eventDateTime: payload.eventDateTime || "",
+        theme: payload.theme || tpl.defaults.theme,
+        font: payload.font || tpl.defaults.font,
+        orientation: payload.orientation === "landscape" ? "landscape" : "vertical",
+        media: media.length ? media : tpl.defaults.media,
+      };
+      return { tpl, draft };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {
+      // clipboard unavailable
+    }
+    ta.remove();
+  }
+
+  function copySlideshowLink() {
+    const queue = state.editorQueueIds;
+    const tpl = queue.length === 1 ? getTemplateById(queue[0]) : null;
+    if (!tpl || tpl.category !== "wish") return;
+    const draft = getOrCreateDraft(tpl.id);
+    const { encoded, hasCustomMedia } = encodeSlideshowState(tpl, draft);
+    const url = `${window.location.origin}${window.location.pathname}#show=${encoded}`;
+    const done = () =>
+      setVideoStatus(
+        hasCustomMedia
+          ? "লিংক কপি হয়েছে। নোট: আপনার আপলোড করা ছবি লিংকে পাঠানো যায় না — লিংক খুললে টেমপ্লেটের নমুনা ছবি দেখাবে, তবে আপনার লেখা ঠিকই থাকবে।"
+          : "স্লাইডশো লিংক কপি হয়েছে — যেকোনো জায়গায় পাঠাতে পারবেন।"
+      );
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(() => {
+        fallbackCopyText(url);
+        done();
+      });
+    } else {
+      fallbackCopyText(url);
+      done();
+    }
+  }
+
+  function openSlideshowPlayer(encoded) {
+    const decoded = decodeSlideshowState(encoded);
+    if (!decoded || !slideshowPlayerModal || !slideshowPlayerStage) return false;
+    clearLiveTimers();
+    slideshowPlayerStage.innerHTML = "";
+    slideshowPlayerStage.appendChild(
+      buildArtworkElement(decoded.tpl, decoded.draft, { bindLiveTimers: true })
+    );
+    if (slideshowPlayerTitle) slideshowPlayerTitle.textContent = decoded.tpl.title;
+    slideshowPlayerModal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    return true;
+  }
+
+  function closeSlideshowPlayer() {
+    if (!slideshowPlayerModal) return;
+    clearLiveTimers();
+    slideshowPlayerModal.classList.add("hidden");
+    if (slideshowPlayerStage) slideshowPlayerStage.innerHTML = "";
+    document.body.style.overflow = "";
+    if (window.location.hash.startsWith("#show=")) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }
+
+  function maybeOpenSharedSlideshow() {
+    if (window.location.hash.startsWith("#show=")) {
+      openSlideshowPlayer(window.location.hash.slice("#show=".length));
+    }
   }
 
   function bindEvents() {
@@ -7374,7 +8220,7 @@
         const phone = affPhone.value.trim();
         if (!name || !studio || !phone) return;
         affiliateThankYou.textContent =
-          `ধন্যবাদ, ${name} (${studio})! আপনার ডেমো অ্যাফিলিয়েট আবেদন গ্রহণ করা হয়েছে। ডেমো লিংক: smritighor.demo/?ref=studio20 (কোনো আসল ডাটা সংরক্ষণ করা হয়নি)।`;
+          `ধন্যবাদ, ${name} (${studio})! আপনার অ্যাফিলিয়েট আবেদন গ্রহণ করা হয়েছে।`;
         affiliateThankYou.classList.remove("hidden");
         affiliateJoinForm.reset();
       });
@@ -7399,90 +8245,6 @@
       }
     });
 
-    inputName.addEventListener("input", () => {
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      draft.name = inputName.value;
-      draft.touched = true;
-      saveStateToStorage();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
-    inputDate.addEventListener("input", () => {
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      draft.date = inputDate.value;
-      draft.touched = true;
-      saveStateToStorage();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
-    if (inputHeadline) {
-      inputHeadline.addEventListener("input", () => {
-        const draft = getOrCreateDraft(state.activeTemplateId);
-        if (!draft) return;
-        draft.headline = inputHeadline.value;
-        draft.touched = true;
-        saveStateToStorage();
-        renderLivePreview();
-        renderBatchControls();
-      });
-    }
-
-    inputEventDateTime.addEventListener("input", () => {
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      draft.eventDateTime = inputEventDateTime.value;
-      draft.touched = true;
-      saveStateToStorage();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
-    inputVenue.addEventListener("input", () => {
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      draft.venue = inputVenue.value;
-      draft.touched = true;
-      saveStateToStorage();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
-    inputMapUrl.addEventListener("input", () => {
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      draft.mapUrl = inputMapUrl.value;
-      draft.touched = true;
-      saveStateToStorage();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
-    inputMessage.addEventListener("input", () => {
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      draft.message = inputMessage.value;
-      draft.touched = true;
-      saveStateToStorage();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
-    fontOptions.addEventListener("click", (e) => {
-      const btn = e.target.closest(".font-btn");
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!btn || !draft) return;
-      draft.font = btn.dataset.font;
-      draft.touched = true;
-      saveStateToStorage();
-      updateFontButtons();
-      renderLivePreview();
-      renderBatchControls();
-    });
-
     fontRoleSelects.forEach((select) => {
       select.addEventListener("change", () => {
         const tpl = getTemplateById(state.activeTemplateId);
@@ -7494,18 +8256,6 @@
         renderLivePreview();
         renderGallery();
       });
-    });
-
-    themeSwatches.addEventListener("click", (e) => {
-      const btn = e.target.closest(".swatch-btn");
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!btn || !draft) return;
-      draft.theme = btn.dataset.theme;
-      draft.touched = true;
-      saveStateToStorage();
-      updateSwatchButtons();
-      renderLivePreview();
-      renderBatchControls();
     });
 
     // The reset-to-sample button lived in the removed step-1 photo card;
@@ -7533,7 +8283,7 @@
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!tpl || !draft) return;
       const previewMsg = `${tpl.lockedHeadline} — ${draft.name} • ${draft.date}${draft.venue ? ` • স্থান: ${draft.venue}` : ""}`;
-      whatsappShareStatus.textContent = `ডেমো WhatsApp শেয়ার প্রস্তুত: "${previewMsg}"`;
+      whatsappShareStatus.textContent = `WhatsApp শেয়ার প্রস্তুত: "${previewMsg}"`;
       whatsappShareStatus.classList.remove("hidden");
     });
 
@@ -7550,6 +8300,29 @@
     });
 
     downloadPdfBtn.addEventListener("click", openPdfModal);
+
+    if (profileViewToggle) {
+      profileViewToggle.addEventListener("click", () => {
+        if (!isOwnerUser(state.user)) return;
+        setViewMode(state.viewMode === "arrange" ? "view" : "arrange");
+      });
+    }
+    if (downloadVideoBtn) downloadVideoBtn.addEventListener("click", downloadSlideshowVideo);
+    if (copySlideshowLinkBtn) copySlideshowLinkBtn.addEventListener("click", copySlideshowLink);
+    if (slideshowPlayerClose) slideshowPlayerClose.addEventListener("click", closeSlideshowPlayer);
+    if (slideshowPlayerModal) {
+      slideshowPlayerModal.addEventListener("click", (e) => {
+        if (e.target === slideshowPlayerModal) closeSlideshowPlayer();
+      });
+    }
+    if (faqFooterLink) {
+      faqFooterLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        navigateToPage("home");
+        const faqEl = document.getElementById("faqSection");
+        if (faqEl) setTimeout(() => faqEl.scrollIntoView({ behavior: "smooth" }), 80);
+      });
+    }
     closeModalBtn.addEventListener("click", closePdfModal);
     pdfModal.addEventListener("click", (e) => {
       if (e.target === pdfModal) closePdfModal();
@@ -7557,19 +8330,39 @@
 
     if (confirmPaymentBtn) {
       confirmPaymentBtn.addEventListener("click", () => {
-        demoPaymentConfirmed = true;
+        const trx = bkashTrxInput ? bkashTrxInput.value.trim().toUpperCase() : "";
+        if (!isValidTrxId(trx)) {
+          if (bkashTrxError) bkashTrxError.classList.remove("hidden");
+          if (bkashTrxInput) bkashTrxInput.focus();
+          return;
+        }
+        if (bkashTrxError) bkashTrxError.classList.add("hidden");
+        orderState.trxId = trx;
+        paymentConfirmed = true;
         confirmPaymentBtn.classList.add("hidden");
         if (paymentConfirmedMsg) paymentConfirmedMsg.classList.remove("hidden");
         confirmPdfDownloadBtn.disabled = false;
         printPdfBtn.disabled = false;
+        updateWhatsAppOrderLink();
+      });
+    }
+    if (bkashTrxInput) {
+      bkashTrxInput.addEventListener("input", () => {
+        if (bkashTrxError) bkashTrxError.classList.add("hidden");
       });
     }
 
-    // "ছবি দেখতে এখানে ক্লিক করুন" — opens the full design in a popup
-    // (eye icon in the preview header); the old design-only layout
-    // toggle is gone.
-    if (designViewToggle) {
-      designViewToggle.addEventListener("click", openDesignView);
+    // Two separate preview-header buttons (owner, 2026-12-03):
+    // "ছবি দেখুন" opens the pure view popup (design only); "এখানে
+    // এডিট করুন" opens the edit popup (the design popup with taps).
+    if (viewDesignBtn) {
+      viewDesignBtn.addEventListener("click", openPureView);
+    }
+    if (editDesignBtn) {
+      editDesignBtn.addEventListener("click", openDesignView);
+    }
+    if (closePureViewBtn) {
+      closePureViewBtn.addEventListener("click", closePureView);
     }
     if (closeDesignViewBtn) {
       closeDesignViewBtn.addEventListener("click", closeDesignView);
@@ -7579,10 +8372,29 @@
         if (e.target === designViewModal) closeDesignView();
       });
     }
-    if (designViewEditBtn) {
-      designViewEditBtn.addEventListener("click", () => {
-        closeDesignView();
-        openPhotoEditor(0);
+    if (designViewZoomIn) {
+      designViewZoomIn.addEventListener("click", () =>
+        setDesignViewZoom(designViewZoomFactor * 1.25)
+      );
+    }
+    if (designViewZoomOut) {
+      designViewZoomOut.addEventListener("click", () =>
+        setDesignViewZoom(designViewZoomFactor / 1.25)
+      );
+    }
+    if (designViewZoomReset) {
+      designViewZoomReset.addEventListener("click", () => setDesignViewZoom(1));
+    }
+    if (textEditDoneBtn) {
+      textEditDoneBtn.addEventListener("click", saveTextEditPopup);
+    }
+    initDateWheelPicker();
+    if (closeTextEditBtn) {
+      closeTextEditBtn.addEventListener("click", closeTextEditPopup);
+    }
+    if (textEditModal) {
+      textEditModal.addEventListener("click", (e) => {
+        if (e.target === textEditModal) closeTextEditPopup();
       });
     }
     if (designViewStage) {
@@ -7597,6 +8409,107 @@
         { passive: false }
       );
       designViewStage.addEventListener("gesturestart", (e) => e.preventDefault());
+
+      // Pinch to zoom + drag to pan inside the popup (owner, 2026-12-03).
+      const dvPointers = new Map();
+      let dvPinchDist = 0;
+      let dvDragLast = null;
+      let dvDragTotal = 0;
+      designViewStage.addEventListener("pointerdown", (e) => {
+        dvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        dvDragTotal = 0;
+        designViewGestureMoved = false;
+        if (dvPointers.size === 2) {
+          const pts = [...dvPointers.values()];
+          dvPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          dvDragLast = null;
+        } else {
+          dvDragLast = { x: e.clientX, y: e.clientY };
+        }
+      });
+      designViewStage.addEventListener("pointermove", (e) => {
+        if (!dvPointers.has(e.pointerId)) return;
+        const prev = dvPointers.get(e.pointerId);
+        dvDragTotal += Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
+        if (dvDragTotal > 6) designViewGestureMoved = true;
+        dvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (dvPointers.size === 2) {
+          const pts = [...dvPointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (dvPinchDist > 0 && dist > 0) {
+            setDesignViewZoom(designViewZoomFactor * (dist / dvPinchDist));
+          }
+          dvPinchDist = dist;
+        } else if (dvDragLast && designViewZoomFactor > 1) {
+          designViewStage.scrollLeft -= e.clientX - dvDragLast.x;
+          designViewStage.scrollTop -= e.clientY - dvDragLast.y;
+          dvDragLast = { x: e.clientX, y: e.clientY };
+        }
+      });
+      const dvRelease = (e) => {
+        dvPointers.delete(e.pointerId);
+        if (dvPointers.size < 2) dvPinchDist = 0;
+        if (dvPointers.size === 0) dvDragLast = null;
+      };
+      designViewStage.addEventListener("pointerup", dvRelease);
+      designViewStage.addEventListener("pointercancel", dvRelease);
+    }
+
+    if (pureViewStage) {
+      // Same gesture isolation as the edit popup: nothing reaches the
+      // page behind (body is scroll-locked while the popup is open).
+      pureViewStage.addEventListener(
+        "touchmove",
+        (e) => {
+          if (e.cancelable) e.preventDefault();
+        },
+        { passive: false }
+      );
+      pureViewStage.addEventListener("gesturestart", (e) => e.preventDefault());
+      pureViewStage.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          setPureViewZoom(pureViewZoomFactor * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+        },
+        { passive: false }
+      );
+      const pvPointers = new Map();
+      let pvPinchDist = 0;
+      let pvDragLast = null;
+      pureViewStage.addEventListener("pointerdown", (e) => {
+        pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pvPointers.size === 2) {
+          const pts = [...pvPointers.values()];
+          pvPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pvDragLast = null;
+        } else {
+          pvDragLast = { x: e.clientX, y: e.clientY };
+        }
+      });
+      pureViewStage.addEventListener("pointermove", (e) => {
+        if (!pvPointers.has(e.pointerId)) return;
+        pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pvPointers.size === 2) {
+          const pts = [...pvPointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pvPinchDist > 0 && dist > 0) {
+            setPureViewZoom(pureViewZoomFactor * (dist / pvPinchDist));
+          }
+          pvPinchDist = dist;
+        } else if (pvDragLast && pureViewZoomFactor > 1) {
+          pureViewStage.scrollLeft -= e.clientX - pvDragLast.x;
+          pureViewStage.scrollTop -= e.clientY - pvDragLast.y;
+          pvDragLast = { x: e.clientX, y: e.clientY };
+        }
+      });
+      const pvRelease = (e) => {
+        pvPointers.delete(e.pointerId);
+        if (pvPointers.size < 2) pvPinchDist = 0;
+        if (pvPointers.size === 0) pvDragLast = null;
+      };
+      pureViewStage.addEventListener("pointerup", pvRelease);
+      pureViewStage.addEventListener("pointercancel", pvRelease);
     }
 
     // Admin design upload (frame editor, সাজানো mode) — capture + local save
@@ -7635,15 +8548,23 @@
       ) {
         closeDesignView();
       }
+      if (
+        e.key === "Escape" &&
+        pureViewModal &&
+        !pureViewModal.classList.contains("hidden")
+      ) {
+        closePureView();
+      }
     });
 
     confirmPdfDownloadBtn.addEventListener("click", async () => {
       const queue = state.editorQueueIds;
       if (!queue.length) return;
+      if (!paymentConfirmed) return;
 
       confirmPdfDownloadBtn.disabled = true;
       const originalText = confirmPdfDownloadBtn.textContent;
-      confirmPdfDownloadBtn.textContent = "HD PDF তৈরি হচ্ছে...";
+      confirmPdfDownloadBtn.textContent = "ফাইল তৈরি হচ্ছে...";
 
       try {
         const renderedPages = [];
@@ -7655,29 +8576,35 @@
           }
         }
 
-        const blob = createMultiPagePdfBlobFromCanvases(renderedPages);
-        const url = URL.createObjectURL(blob);
-
         const singleTpl = queue.length === 1 ? getTemplateById(queue[0]) : null;
         const sizeSuffix =
           singleTpl && singleTpl.category === "frame" ? `-${singleTpl.sizeId.toLowerCase()}` : "";
+        const total = totalPriceForIds(queue);
 
         const a = document.createElement("a");
-        a.href = url;
-        a.download =
-          renderedPages.length > 1
-            ? `smritighor-combined-${renderedPages.length}-demo.pdf`
-            : `smritighor-${queue[0]}${sizeSuffix}-demo.pdf`;
         document.body.appendChild(a);
-        a.click();
+        if (renderedPages.length === 1) {
+          // Single template: the client receives a real HD JPG file.
+          const page = renderedPages[0].canvas;
+          const jpgBlob = page.toBlob
+            ? await new Promise((resolve) => page.toBlob(resolve, "image/jpeg", 0.95))
+            : await (await fetch(page.toDataURL("image/jpeg", 0.95))).blob();
+          const url = URL.createObjectURL(jpgBlob);
+          a.href = url;
+          a.download = `smritighor-${queue[0]}${sizeSuffix}.jpg`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          downloadStatusMsg.textContent = `HD JPG (300 DPI) ডাউনলোড সম্পন্ন হয়েছে! (মূল্য: ${formatPrice(total)} • বিকাশ: ${BKASH_NUMBER})`;
+        } else {
+          const blob = createMultiPagePdfBlobFromCanvases(renderedPages);
+          const url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `smritighor-combined-${renderedPages.length}.pdf`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          downloadStatusMsg.textContent = `${toBanglaNumber(renderedPages.length)}টি টেমপ্লেটের কম্বাইন্ড HD PDF (300 DPI) ডাউনলোড সম্পন্ন! (মোট মূল্য: ${formatPrice(total)} • বিকাশ: ${BKASH_NUMBER})`;
+        }
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-        const total = renderedPages.length * UNIT_PRICE;
-        downloadStatusMsg.textContent =
-          renderedPages.length > 1
-            ? `${toBanglaNumber(renderedPages.length)}টি টেমপ্লেটের কম্বাইন্ড HD PDF (300 DPI) ডাউনলোড সম্পন্ন! (মোট ডেমো: ৳${toBanglaNumber(total)} • বিকাশ: 01XXXXXXXXX)`
-            : "ডেমো HD PDF (300 DPI) ডাউনলোড সম্পন্ন হয়েছে! (ডেমো মূল্য: ৳৩০০ • বিকাশ: 01XXXXXXXXX)";
         downloadStatusMsg.classList.remove("hidden");
       } catch (err) {
         downloadStatusMsg.textContent =
@@ -7690,7 +8617,7 @@
     });
 
     printPdfBtn.addEventListener("click", () => {
-      if (!demoPaymentConfirmed) return;
+      if (!paymentConfirmed) return;
       const queue = state.editorQueueIds;
       if (!queue.length) return;
 
@@ -7746,7 +8673,9 @@
   // 11. Init
   // =========================================================================
   renderGallery();
+  renderPriceNotes();
   navigateToPage(state.activePage);
+  maybeOpenSharedSlideshow();
   syncViewModeUI();
   bindEvents();
 
