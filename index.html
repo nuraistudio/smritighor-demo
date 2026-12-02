@@ -331,10 +331,10 @@
             <button type="button" id="editorSelectBtn" class="template-select-btn editor-select-btn" aria-pressed="false">+ বাছাই করুন</button>
           </div>
 
-          <div class="editor-meta">
-            <span id="editorCategoryBadge" class="badge">ছবির ফ্রেম</span>
-            <h2 id="editorTemplateTitle" class="editor-title">বেবি ৪-ছবির কোলাজ ফ্রেম</h2>
-          </div>
+          <!-- The category • size + template-name line used to sit here,
+               directly under the back link; the owner (2026-12-03) moved
+               it down beside the "ফাইলের মূল্য" checkout box — see
+               .editor-meta inside .editor-controls-card below. -->
 
           <!-- Multi-Template Switcher Pills -->
           <div id="batchSwitcherWrap" class="batch-switcher-wrap hidden">
@@ -405,6 +405,15 @@
               </div>
             </div>
 
+            <!-- Category • size + template name — moved down here, just
+                 above the "ফাইলের মূল্য" price row (owner, 2026-12-03).
+                 Badge/title are filled by app.js on every editor load
+                 (loadTemplateIntoEditor), so batch prev/next updates it. -->
+            <div class="editor-meta">
+              <span id="editorCategoryBadge" class="badge">ছবির ফ্রেম</span>
+              <h2 id="editorTemplateTitle" class="editor-title">বেবি ৪-ছবির কোলাজ ফ্রেম</h2>
+            </div>
+
             <!-- Demo Pricing & HD PDF Download CTA -->
             <div class="checkout-box">
               <div class="checkout-info">
@@ -436,6 +445,16 @@
           <!-- Right: Live Preview + Invitation Extras -->
           <div class="editor-preview-col">
             <div class="preview-card">
+              <div class="preview-stage" id="previewStage">
+                <!-- Rendered dynamically by app.js -->
+              </div>
+
+              <!-- The two buttons used to sit in a header above the
+                   preview; the owner (2026-12-03) moved them DOWN here,
+                   into the strip where the টিপস line used to be — the
+                   tips are removed. The row keeps the .preview-header
+                   layout (buttons apart, opposite ends) on a BLACK bar;
+                   button text/icons are white so they read on black. -->
               <div class="preview-header">
                 <button type="button" class="live-indicator" id="viewDesignBtn" aria-haspopup="dialog" title="শুধু ডিজাইনটি বড় করে দেখুন">
                   <span class="eye-icon" aria-hidden="true">
@@ -447,17 +466,15 @@
                   <span>ছবি দেখুন</span>
                 </button>
                 <button type="button" class="live-indicator preview-edit-btn" id="editDesignBtn" aria-haspopup="dialog" title="ডিজাইনটি এডিট করুন">
+                  <span class="edit-icon" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                      <path d="m15 5 4 4" />
+                    </svg>
+                  </span>
                   <span>এখানে এডিট করুন</span>
                 </button>
               </div>
-
-              <div class="preview-stage" id="previewStage">
-                <!-- Rendered dynamically by app.js -->
-              </div>
-
-              <p class="drag-hint hidden" id="frameDragHint">
-                টিপস: প্রিভিউর ভেতরে যেকোনো ছবিতে ক্লিক বা ট্যাপ করলে ছবি ঠিক করার পপআপ খুলবে — ওখান থেকে জুম, সরানো বা ঘোরানো যাবে।
-              </p>
             </div>
 
             <!-- Invitation Interactive Extras (Share & Guest Wishes — visible for Wish/Invitation templates) -->

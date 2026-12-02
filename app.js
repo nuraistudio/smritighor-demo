@@ -2492,7 +2492,6 @@
   const fontRoleSelects = Array.from(document.querySelectorAll(".font-role-select"));
 
   const previewStage = document.getElementById("previewStage");
-  const frameDragHint = document.getElementById("frameDragHint");
   const printOnlyArea = document.getElementById("printOnlyArea");
 
   const inviteExtrasCard = document.getElementById("inviteExtrasCard");
@@ -4500,7 +4499,8 @@
       lockedHeadlineValue.textContent = tpl.lockedHeadline;
     }
     inviteExtrasCard.classList.add("hidden"); // review fix: guest wishes / WhatsApp share stay hidden until a real server exists
-    frameDragHint.classList.toggle("hidden", !isFrame);
+    // The editor টিপস line was removed (owner, 2026-12-03) — the
+    // ছবি দেখুন / এখানে এডিট করুন buttons now sit in its place.
   }
 
   function loadTemplateIntoEditor(templateId, skipHashUpdate = false) {
