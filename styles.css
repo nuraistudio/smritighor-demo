@@ -555,6 +555,9 @@ textarea {
   justify-content: center;
   flex-shrink: 0;
   position: relative;
+  /* Thin separator directly under the preview, flush with it — same
+     light colour as the footer line above "এডিট করুন" (NOTES item 16). */
+  border-bottom: 1px solid var(--surface-soft);
 }
 
 .template-featured-tag {
@@ -4171,4 +4174,46 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   font-weight: 600;
   text-align: center;
   line-height: 1.5;
+}
+
+/* =========================================================
+   GALLERY CARD PREVIEWS — exact print ratio, full-bleed,
+   no inner stroke / shadow / rounding (NOTES items 15–16).
+   Scoped to .template-thumb only: the editor sheet and the
+   landing visuals keep their own styling untouched.
+   ========================================================= */
+.template-thumb .artwork-sheet.has-print-size {
+  max-width: none;
+  width: 100%;
+}
+
+.template-thumb .artwork-sheet {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.template-thumb .artwork-sheet.is-wish.is-thumb .slideshow-stage {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* Wish gallery thumbs: the preview is the slideshow alone, full width —
+   no inner sheet padding/cap, no headline/caption inside the preview
+   (his rule, 2026-12-02: প্রিভিউ পুরোটা জুড়ে শুধু স্লাইডশো). */
+.template-thumb .artwork-sheet.is-wish.is-thumb {
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  gap: 0;
+}
+.template-thumb .artwork-sheet.is-wish.is-thumb .invite-locked-headline,
+.template-thumb .artwork-sheet.is-wish.is-thumb .artwork-caption {
+  display: none;
+}
+.template-thumb .artwork-sheet.is-wish.is-thumb .invite-landscape-body,
+.template-thumb .artwork-sheet.is-wish.is-thumb .invite-vertical-body {
+  display: block;
+  width: 100%;
 }

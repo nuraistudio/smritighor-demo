@@ -2499,7 +2499,8 @@
     const spec = BIRTH_ARTWORK[variant];
     sheet.classList.add("has-artwork", "is-birth-info", `art-variant-${variant}`);
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    if (options.isThumb) sheet.style.aspectRatio = `${sizeObj.widthIn} / ${sizeObj.heightIn}`;
+    // Aspect comes from the parent's --frame-aspect (same oriented size,
+    // vertical — this artwork path only runs for vertical sheets).
     const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
 
     sheet.appendChild(buildArtworkBg(spec.src));
@@ -2570,7 +2571,8 @@
     const spec = BDAY_ARTWORK;
     sheet.classList.add("has-artwork", "is-bday-calendar");
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    if (options.isThumb) sheet.style.aspectRatio = `${sizeObj.widthIn} / ${sizeObj.heightIn}`;
+    // Aspect comes from the parent's --frame-aspect (same oriented size,
+    // vertical — this artwork path only runs for vertical sheets).
     const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
 
     sheet.appendChild(buildArtworkBg(spec.src));
@@ -2846,11 +2848,12 @@
     sheet.className = "artwork-sheet" + (orientation === "landscape" ? " is-frame-landscape" : "");
     applySheetThemeAndFont(sheet, template, data, isThumb);
 
-    if (!isThumb) {
-      const sizeObj = getOrientedFrameSize(template.sizeId, orientation);
-      sheet.classList.add("has-print-size");
-      sheet.style.setProperty("--frame-aspect", `${sizeObj.widthIn} / ${sizeObj.heightIn}`);
-    }
+    // Gallery thumbs get the same print-size aspect as the editor sheet,
+    // so every card preview shows the selected size + orientation exactly
+    // (NOTES item 15). Editor/print behaviour is unchanged.
+    const sizeObj = getOrientedFrameSize(template.sizeId, orientation);
+    sheet.classList.add("has-print-size");
+    sheet.style.setProperty("--frame-aspect", `${sizeObj.widthIn} / ${sizeObj.heightIn}`);
 
     // Artwork-layer families (portrait only; landscape keeps the
     // code-drawn composition below so no field is cropped away).
