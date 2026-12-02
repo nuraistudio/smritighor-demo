@@ -4688,9 +4688,12 @@
   // Zoom state for the popup (owner feedback, 2026-12-03): the clone is
   // first scaled to fit (designViewFit), then zoomed further with the
   // +/− buttons or a pinch; panning rides the stage's own scrolling.
+  // Zoom-out may go BELOW the fit, down to half of it (live-verification
+  // fix, 2026-12-03): with the minimum at the fit itself, the − button
+  // was dead at the default state and read as broken.
   const designViewFit = { scale: 1, natW: 0, natH: 0 };
   let designViewZoomFactor = 1;
-  const DESIGN_VIEW_ZOOM_MIN = 1;
+  const DESIGN_VIEW_ZOOM_MIN = 0.5;
   const DESIGN_VIEW_ZOOM_MAX = 3.5;
   // Set by the stage's pointer handlers when a drag/pinch actually
   // moved, so the click that ends the gesture does not also open an
