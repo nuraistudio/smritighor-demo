@@ -554,7 +554,7 @@ console.log("== DOM public mode: pure view +/− buttons and double-click zoom =
   click(d.querySelector("#closePureViewBtn"));
 }
 
-console.log("== DOM public mode: edit popup zoom-out lower bound (fit) ==");
+console.log("== DOM public mode: edit popup zoom-out below fit ==");
 {
   const dom = makeDom(null);
   const d = dom.window.document;
@@ -566,9 +566,16 @@ console.log("== DOM public mode: edit popup zoom-out lower bound (fit) ==");
   const w0 = parseInt(wrap.style.width, 10);
   check("edit popup design fits at ১০০%", w0 > 0 && d.querySelector("#designViewZoomLabel").textContent === "১০০%");
   click(d.querySelector("#designViewZoomOut"));
-  check("zoom-out at fit stays at ১০০% (cannot go below fit)",
+  check("zoom-out at default goes below fit (৮০%, design shrinks)",
+    d.querySelector("#designViewZoomLabel").textContent === "৮০%" &&
+    parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10) < w0);
+  click(d.querySelector("#designViewZoomIn"));
+  check("zoom-in brings it back to ১০০%",
     d.querySelector("#designViewZoomLabel").textContent === "১০০%" &&
     parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10) === w0);
+  for (let i = 0; i < 5; i++) click(d.querySelector("#designViewZoomOut"));
+  check("zoom-out stops at the ৫০% floor",
+    d.querySelector("#designViewZoomLabel").textContent === "৫০%");
   click(d.querySelector("#closeDesignViewBtn"));
 }
 
