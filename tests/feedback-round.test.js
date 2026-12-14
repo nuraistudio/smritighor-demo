@@ -805,12 +805,20 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   const navLinks = [...d.querySelectorAll(".header-nav .nav-link")];
   check("two separate section buttons with their labels",
     navLinks.length === 2 &&
-    navLinks[0].textContent === "ছবির ফ্রেম" &&
-    navLinks[1].textContent === "শুভেচ্ছা");
+    navLinks[0].textContent === "ছবি" &&
+    navLinks[1].textContent === "ভিডিও");
   check("brand is icon + স্মৃতিঘর only, no tagline",
     !d.querySelector(".brand-sub") &&
     d.querySelector(".brand-name").textContent === "স্মৃতিঘর" &&
     Boolean(d.querySelector(".brand .brand-mark")));
+  // Owner view toggle sits beside the profile button (owner,
+  // 2026-12-15); the brand block holds only icon + স্মৃতিঘর.
+  const viewToggle = d.querySelector("#profileViewToggle");
+  check("view toggle beside profile button, brand block holds brand only",
+    viewToggle.parentElement.classList.contains("header-right") &&
+    viewToggle.nextElementSibling.classList.contains("profile-wrap") &&
+    d.querySelector(".header-left").children.length === 1 &&
+    d.querySelector(".header-left").firstElementChild.classList.contains("brand"));
   check("category chip rows present in both sections",
     Boolean(d.querySelector("#frameCategoryTabs.filter-tabs .tab-btn")) &&
     Boolean(d.querySelector("#wishOccasionTabs.filter-tabs .tab-btn")));

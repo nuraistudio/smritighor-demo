@@ -57,7 +57,11 @@ check("WhatsApp order button present", html.includes('id="whatsappOrderBtn"'));
 check("wish delivery actions present", html.includes('id="wishDeliveryActions"') && html.includes('id="downloadVideoBtn"') && html.includes('id="copySlideshowLinkBtn"'));
 check("slideshow player modal present", html.includes('id="slideshowPlayerModal"'));
 check("FAQ section present, design-only framing", html.includes('id="faqSection"') && html.includes("ছাপার কাজ আমরা করি না"));
-check("header view switch present, before profile button", html.includes('id="profileViewToggle"') && html.indexOf('id="profileViewToggle"') < html.indexOf('id="profileBtn"'));
+check("header view switch beside profile button (in header-right, not by the brand)",
+  html.includes('id="profileViewToggle"') &&
+  html.indexOf('class="header-right"') < html.indexOf('id="profileViewToggle"') &&
+  html.indexOf('id="profileViewToggle"') < html.indexOf('class="profile-wrap"') &&
+  html.indexOf('id="profileViewToggle"') < html.indexOf('id="profileBtn"'));
 check("toggle NOT inside profile menu anymore", !html.includes("profileViewToggleRow") && !html.includes("vm-label"));
 check("toggle CSS present", css.includes(".ios-switch") && css.includes(".header-view-switch"));
 check("preview button font stepped down", /\.live-indicator \{[^}]*font-size:\s*0\.8rem/.test(css));
