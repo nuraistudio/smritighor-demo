@@ -5033,16 +5033,19 @@ button.wheel-cap-btn {
 
 /* =========================================================
    INFINITE GALLERY WALL (ছবি gallery icon, owner 2026-12-15)
-   Endless draggable image wall after his reference effect:
-   near-white canvas, offset columns, inertia + idle drift,
-   subtle centre fisheye swell (transforms in app.js).
-   Tile corners are SQUARE — no rounding anywhere (owner).
+   Endless draggable image wall matched to his own Framer
+   template copy (measured 2026-12-15): off-white/light-grey
+   canvas showing through ~14–18px gaps, ~6 columns + partial
+   bleed, varied tile heights, fisheye/barrel magnification
+   (transforms in app.js), NO auto-drift, custom translucent
+   circle cursor on desktop. Tile corners are SQUARE — no
+   rounding on tiles (owner); only the cursor is a circle.
    ========================================================= */
 .gallery-wall {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: #f6f6f3;
+  background: #f2f2ef;
   overflow: hidden;
 }
 
@@ -5058,6 +5061,39 @@ button.wheel-cap-btn {
 
 .gallery-wall-stage.is-dragging {
   cursor: grabbing;
+}
+
+/* Desktop: the template's custom ~36px translucent circle
+   cursor replaces the native one over the wall. */
+@media (hover: hover) and (pointer: fine) {
+  .gallery-wall-stage,
+  .gallery-wall-tile {
+    cursor: none;
+  }
+}
+
+.gallery-wall-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  will-change: transform;
+}
+
+.gallery-wall-cursor.is-visible {
+  opacity: 1;
+}
+
+.gallery-wall-cursor.is-dragging {
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .gallery-wall-tile {
@@ -5080,7 +5116,7 @@ button.wheel-cap-btn {
   overflow: hidden;
   border-radius: 0;
   background: #ffffff;
-  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5120,10 +5156,13 @@ button.wheel-cap-btn {
 
 /* =========================================================
    MOSAIC COLLAGE GALLERY (ভিডিও gallery icon, owner 2026-12-15)
-   Dark editorial mosaic after his reference effect: columns of
-   mixed photo/video tiles on a black canvas with thin gaps,
-   varied tile heights, columns drifting vertically in
-   alternating directions (transforms in app.js).
+   Mosaic matched to his own Framer template copy (measured
+   2026-12-15): pure black canvas, ~10px gaps, tile width
+   ~16.7% (5 columns + partial bleed), uniform portrait tile
+   heights (two alternating), tiles dimmed to ~65% brightness
+   with desktop hover brightening to full (no scaling), slight
+   darkening toward the top/bottom edges, NO auto-drift —
+   drag in any direction (transforms in app.js).
    Tile corners are SQUARE — no rounding anywhere (owner).
    ========================================================= */
 .wish-mosaic {
@@ -5132,6 +5171,22 @@ button.wheel-cap-btn {
   z-index: 55;
   background: #000000;
   overflow: hidden;
+}
+
+/* Slight darkening toward the top/bottom viewport edges. */
+.wish-mosaic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.55),
+    rgba(0, 0, 0, 0) 18%,
+    rgba(0, 0, 0, 0) 82%,
+    rgba(0, 0, 0, 0.55)
+  );
 }
 
 .wish-mosaic-stage {
@@ -5170,6 +5225,16 @@ button.wheel-cap-btn {
   border-radius: 0;
   background: #111111;
   pointer-events: none;
+  /* Tiles sit dimmed (~65% brightness) like the template. */
+  filter: brightness(0.65);
+  transition: filter 0.25s ease;
+}
+
+/* Desktop hover brightens that tile to full — no scaling. */
+@media (hover: hover) and (pointer: fine) {
+  .wish-mosaic-tile:hover .wish-mosaic-thumb {
+    filter: brightness(1);
+  }
 }
 
 /* Like the gallery cards, the tile preview is the slideshow alone,
