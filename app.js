@@ -2181,10 +2181,6 @@
     // (restored 2026-12-15 — removing them was never asked for).
     activeFramePhotoType: persisted.activeFramePhotoType === "ai" ? "ai" : "real",
     activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
-    // Gallery grid density toggle (owner asked for a gallery/grid icon
-    // in front of the direction icons, 2026-12-15; function assumed —
-    // switch card grid between current layout and a denser one).
-    galleryDensity: persisted.galleryDensity === "dense" ? "dense" : "grid",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
     activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
     frameCategoryFilter: typeof persisted.frameCategoryFilter === "string" ? persisted.frameCategoryFilter : "all",
@@ -2229,7 +2225,6 @@
           activePage: state.activePage,
           activeFramePhotoType: state.activeFramePhotoType,
           activeFrameOrientation: state.activeFrameOrientation,
-          galleryDensity: state.galleryDensity,
           activeWishOrientation: state.activeWishOrientation,
           activeWishMediaType: state.activeWishMediaType,
           frameCategoryFilter: state.frameCategoryFilter,
@@ -4369,35 +4364,21 @@
     return svg;
   }
 
-  function applyGalleryDensity() {
-    document.body.classList.toggle("gallery-dense", state.galleryDensity === "dense");
-  }
-
-  function toggleGalleryDensity() {
-    state.galleryDensity = state.galleryDensity === "dense" ? "grid" : "dense";
-    saveStateToStorage();
-    applyGalleryDensity();
-    renderFrameGallery();
-    renderWishGalleryByOccasion();
-    syncViewModeUI();
-  }
-
-  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md", withGalleryToggle = false) {
+  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md", withGalleryIcon = false) {
     if (!container) return;
     container.innerHTML = "";
 
     // Gallery/grid icon in front of the direction icons (owner,
     // 2026-12-15) — gallery bars only, not the upload form picker.
-    if (withGalleryToggle) {
-      const dense = state.galleryDensity === "dense";
+    // ICON ONLY for now: the owner said he will tell us later what
+    // tapping it should do, so it deliberately has no handler.
+    if (withGalleryIcon) {
       const gBtn = document.createElement("button");
       gBtn.type = "button";
-      gBtn.className = "bare-gallery-btn" + (dense ? " active" : "");
-      gBtn.setAttribute("aria-pressed", String(dense));
-      gBtn.setAttribute("aria-label", "গ্যালারি গ্রিড (ঘন / সাধারণ)");
-      gBtn.title = "গ্যালারি গ্রিড (ঘন / সাধারণ)";
+      gBtn.className = "bare-gallery-btn";
+      gBtn.setAttribute("aria-label", "গ্যালারি");
+      gBtn.title = "গ্যালারি";
       gBtn.appendChild(createGalleryGridSvg());
-      gBtn.addEventListener("click", toggleGalleryDensity);
       container.appendChild(gBtn);
     }
 
@@ -8910,7 +8891,6 @@
   // =========================================================================
   // 11. Init
   // =========================================================================
-  applyGalleryDensity();
   renderGallery();
   renderPriceNotes();
   navigateToPage(state.activePage);
