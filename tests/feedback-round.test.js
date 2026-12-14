@@ -21,7 +21,13 @@
    they read on black (owner asked black+black; visibility wins);
    the equal white preview surround is REMOVED after all (his latest
    word) — designs fill the preview edge to edge; the button font
-   stays the previous round's (বাছাই করুন font switch cancelled). */
+   stays the previous round's (বাছাই করুন font switch cancelled);
+   (10) রিয়েল ছবি / AI ছবি round (owner, 2026-12-15): the ছবির ফ্রেম
+   bottom size bar (3R–A4 + দিক icons) is REMOVED — the bar now holds
+   only রিয়েল ছবি / AI ছবি, mirroring শুভেচ্ছা's ছবি / ভিডিও স্লাইডশো;
+   frame templates carry photoType ('real' default, none 'ai' yet, so
+   AI shows the "শীঘ্রই আসছে" empty line); cards show each design's
+   native size ratio and open at that size. */
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
@@ -95,11 +101,16 @@ check("no step markup left in HTML",
   !html.includes('id="presetMessageChips"') && !html.includes('id="detailFieldsContainer"'));
 check("no step wiring left in JS",
   !js.includes("inputName") && !js.includes("themeSwatches") && !js.includes("presetMessageChips"));
-check("edit popup header line in HTML", html.includes('<h3 id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</h3>'));
-check("zoom controls in edit popup", html.includes('id="designViewZoomIn"') && html.includes('id="designViewZoomOut"') && html.includes('id="designViewZoomReset"'));
+check("edit popup header line in HTML (plain <p>, not a heading)", html.includes('<p id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</p>'));
+check("instruction line in a normal small font", /#designViewTitle \{[^}]*font-size: 0\.85rem;[^}]*font-weight: 400;/.test(css));
+check("NO zoom controls in edit popup (owner removed +/−/%)",
+  !html.includes('id="designViewZoom"') && !html.includes('id="designViewZoomLabel"') &&
+  !js.includes("designViewZoomIn") && !js.includes("designViewZoomLabel"));
+check("pinch zoom still wired in the edit popup", js.includes("setDesignViewZoom(designViewZoomFactor * (dist / dvPinchDist))"));
 check("text edit popup in HTML", html.includes('id="textEditModal"') && html.includes('id="textEditInput"') && html.includes('id="textEditDoneBtn"'));
 check("popup text layers receive taps", /\.design-view-stage \.pdfa4-name,\s*\.design-view-stage \.brday-name,\s*\.design-view-stage \.brday-message \{\s*pointer-events: auto;/.test(css));
-check("missing-field chips container in edit popup", html.includes('id="designViewMissing"'));
+check("NO missing-field chips in edit popup (owner removed যোগ করুন)",
+  !html.includes('id="designViewMissing"') && !js.includes("renderDesignViewMissing") && !js.includes("dv-missing-chip"));
 check("black palette kept in JS (designs untouched)", /black: \{ bg: "#101010"/.test(js));
 check("wheels markup in HTML", html.includes('id="wheelDay"') && html.includes('id="wheelMonth"') && html.includes('id="wheelYear"') && html.includes('id="yearJumpBtn"') && html.includes('id="yearGrid"'));
 check("wheels live inside the text popup",
@@ -128,6 +139,12 @@ check("editor title smaller", /\.editor-title \{[^}]*font-size: 1\.12rem;/.test(
 }
 check("preview + popup sheets square-cornered",
   /\.preview-stage \.artwork-sheet,\s*\.design-view-stage \.artwork-sheet \{\s*border-radius: 0;/.test(css));
+check("editor preview card: top corners square, bottom keeps rounding",
+  /\.preview-card \{[^}]*border-radius: 0 0 var\(--radius-md\) var\(--radius-md\);/.test(css));
+check("pure view design square-cornered and borderless (no red line)",
+  /\.pure-view-stage \.artwork-sheet \{[^}]*border: none;[^}]*border-radius: 0;/.test(css));
+check("pure view fit keeps a left/right gap (stage padding subtracted)",
+  js.includes("stagePadX") && js.includes("getComputedStyle(pureViewStage)"));
 check("double-tap upload wired in photo editor",
   js.includes('photoEditBox.addEventListener("dblclick"') && js.includes("triggerPhotoUpload"));
 
@@ -160,9 +177,9 @@ function ptr(window, el, type, x, y) {
 const editorSheetOutside = (d, cls) =>
   [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => !s.closest("#frameGalleryGrid"));
 async function openCard(dom, sizeCode, id) {
+  // sizeCode is historical: the gallery size bar was removed
+  // (2026-12-15) — every design now shows at its native size.
   const d = dom.window.document;
-  const btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === sizeCode);
-  if (btn) click(btn);
   await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
   const card = d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`);
   if (card) click(card);
@@ -176,12 +193,11 @@ const persistedDraft = (dom, id) => {
   const st = JSON.parse(dom.window.localStorage.getItem("smritighor_state_v2") || "{}");
   return st.drafts && st.drafts[id];
 };
-// A date inside the edit popup is reachable through its own element,
-// its details cell, or the missing-field chip — whichever this design
-// renders.
+// A date inside the edit popup is reachable ONLY through its own
+// element or its details cell — the missing-field chips were removed
+// at the owner's word (2026-12-03).
 function findDateEntry(d) {
   return (
-    d.querySelector('#designViewMissing .dv-missing-chip[data-field="date"]') ||
     d.querySelector('#designViewStage [data-detail-key="date"] .details-icon-value') ||
     d.querySelector('#designViewStage [data-detail-key="date"]') ||
     d.querySelector('#designViewStage .artwork-date')
@@ -196,7 +212,7 @@ async function openDatePopup(dom) {
 }
 
 (async () => {
-  console.log("== DOM public mode: no steps; wheels live in the text popup ==");
+  console.log("== DOM public mode: no steps in the editor ==");
   {
     const dom = makeDom(null);
     const d = dom.window.document;
@@ -208,6 +224,23 @@ async function openDatePopup(dom) {
       !d.querySelector("#fontControlGroup") && !d.querySelector("#printSizeControlGroup") && !d.querySelector("#themeSwatches"));
     check("no size tag next to the buttons", !d.querySelector("#previewSizeTag"));
 
+    // The PDF A4 design itself carries NO date text (its only live
+    // text is the name) — so under the owner's tap-the-text-only rule
+    // (2026-12-03) its popup offers no date entry at all. The date
+    // used to be reachable through the removed "তারিখ যোগ করুন" chip
+    // (flagged in NOTES).
+    click(d.querySelector("#editDesignBtn"));
+    await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
+    check("pdfa4 popup offers no date entry (design has no date text)", !findDateEntry(d));
+    click(d.querySelector("#closeDesignViewBtn"));
+  }
+
+  console.log("== DOM public mode: wheels live in the text popup (collage date) ==");
+  {
+    const dom = makeDom(null);
+    const d = dom.window.document;
+    await openCard(dom, "A4", "frame-a4-collage-4");
+    await until(() => editorSheetOutside(d, "has-print-size"));
     // Open the EDIT popup and reach the date through the design.
     click(d.querySelector("#editDesignBtn"));
     await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
@@ -230,8 +263,8 @@ async function openDatePopup(dom) {
       const saved = await until(() =>
         d.querySelector("#textEditModal").classList.contains("hidden") &&
         !d.querySelector("#designViewModal").classList.contains("hidden") &&
-        persistedDraft(dom, "frame-a4-pdf-fullpage") &&
-        persistedDraft(dom, "frame-a4-pdf-fullpage").date === "১৪ ফেব্রুয়ারি ২০২৭", 3000);
+        persistedDraft(dom, "frame-a4-collage-4") &&
+        persistedDraft(dom, "frame-a4-collage-4").date === "১৪ ফেব্রুয়ারি ২০২৭", 3000);
       check("সম্পন্ন saves the wheel date and returns to the edit popup", saved);
 
       // Year grid: one tap jumps far back.
@@ -247,15 +280,15 @@ async function openDatePopup(dom) {
         check("year grid pick composes 1997", jumped);
         click(d.querySelector("#textEditDoneBtn"));
         const saved2 = await until(() =>
-          persistedDraft(dom, "frame-a4-pdf-fullpage") &&
-          persistedDraft(dom, "frame-a4-pdf-fullpage").date === "১৪ ফেব্রুয়ারি ১৯৯৭", 3000);
+          persistedDraft(dom, "frame-a4-collage-4") &&
+          persistedDraft(dom, "frame-a4-collage-4").date === "১৪ ফেব্রুয়ারি ১৯৯৭", 3000);
         check("1997 saved into draft.date", saved2);
       }
     }
     click(d.querySelector("#closeDesignViewBtn"));
   }
 
-  console.log("== DOM public mode: edit popup zoom + text editing ==");
+  console.log("== DOM public mode: edit popup has no controls under the design; text editing ==");
   {
     const dom = makeDom(null);
     const d = dom.window.document;
@@ -266,14 +299,11 @@ async function openDatePopup(dom) {
     check("edit popup header is the instruction line",
       d.querySelector("#designViewTitle").textContent === "যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে");
     check("pure view stays closed", d.querySelector("#pureViewModal").classList.contains("hidden"));
-    const wrap1 = d.querySelector("#designViewStage .design-view-scale");
-    const w1 = parseInt(wrap1.style.width, 10);
-    click(d.querySelector("#designViewZoomIn"));
-    const wrap2 = d.querySelector("#designViewStage .design-view-scale");
-    check("zoom-in grows the design", parseInt(wrap2.style.width, 10) > w1);
-    check("zoom label shows ১২৫%", d.querySelector("#designViewZoomLabel").textContent === "১২৫%");
-    click(d.querySelector("#designViewZoomReset"));
-    check("zoom reset back to ১০০%", d.querySelector("#designViewZoomLabel").textContent === "১০০%");
+    check("nothing under the design: no zoom controls, no chips row",
+      !d.querySelector("#designViewZoom") && !d.querySelector("#designViewZoomLabel") &&
+      !d.querySelector("#designViewMissing") &&
+      !d.querySelector("#designViewModal .dv-missing-chip"));
+    check("the design itself is in the popup", Boolean(d.querySelector("#designViewStage .design-view-scale")));
 
     const nameEl = d.querySelector("#designViewStage .pdfa4-name");
     check("popup clone has the name text", Boolean(nameEl));
@@ -347,33 +377,47 @@ async function openDatePopup(dom) {
     check("body scroll unlocked after close", d.body.style.position === "");
   }
 
-  console.log("== DOM public mode: BR Day calendar follows the popup wheels ==");
+  console.log("== DOM public mode: BR Day — name tap edits the name; calendar shows the date ==");
   {
+    // NOTE (owner, 2026-12-03): the BR Day design renders its name and
+    // message as separate texts (.brday-name / .brday-message), but the
+    // DATE exists only as the calendar (heart on the birth day) — there
+    // is no date text to tap. Its only entry in this popup was the
+    // "তারিখ যোগ করুন" chip, removed at the owner's word along with all
+    // the chips, so the BR Day date is no longer editable inside the
+    // popup (flagged in NOTES for his decision). The wheels themselves
+    // are covered by the collage + wish date sections.
     const dom = makeDom(null);
     const d = dom.window.document;
     await openCard(dom, "A4", "frame-a4-brday-calendar");
     await until(() => editorSheetOutside(d, "is-brday-calendar"));
     click(d.querySelector("#editDesignBtn"));
     await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
-    const dateOk = await openDatePopup(dom);
-    check("BR Day date entry exists in the edit popup", dateOk);
-    if (dateOk) {
-      setWheel(d.querySelector("#wheelDay"), 23 - 1);
-      setWheel(d.querySelector("#wheelMonth"), 9); // অক্টোবর
-      setWheel(d.querySelector("#wheelYear"), 1997 - 1950);
-      const readout = await until(() => d.querySelector("#textEditDatePreview").textContent === "২৩ অক্টোবর ১৯৯৭", 3000);
-      check("wheels compose ২৩ অক্টোবর ১৯৯৭", readout);
+    check("no chips row in the BR Day popup either", !d.querySelector("#designViewMissing"));
+    const nameLine = d.querySelector("#designViewStage .brday-name");
+    check("popup clone has the name text", Boolean(nameLine));
+    if (nameLine) {
+      click(nameLine);
+      const tOpen = await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
+      check("nameline tap opens the name popup", tOpen);
+      check("name popup prefilled with the current name", d.querySelector("#textEditInput").value === "Rubel Ahmed");
+      d.querySelector("#textEditInput").value = "টেস্ট রুবেল";
       click(d.querySelector("#textEditDoneBtn"));
-      await until(() => d.querySelector("#textEditModal").classList.contains("hidden"));
+      const tDone = await until(() =>
+        d.querySelector("#textEditModal").classList.contains("hidden") &&
+        !d.querySelector("#designViewModal").classList.contains("hidden"));
+      check("saving returns to the edit popup", tDone);
+      check("draft name updated", persistedDraft(dom, "frame-a4-brday-calendar").name === "টেস্ট রুবেল");
     }
     click(d.querySelector("#closeDesignViewBtn"));
     const calOk = await until(() => {
       const t = editorSheetOutside(d, "is-brday-calendar");
       const marked = t && t.querySelector(".brday-cal-day.is-marked");
-      // The owner's artwork design prints the day in Latin numerals.
-      return marked && marked.textContent.includes("23") && marked.querySelector(".brday-cal-heart");
+      // The owner's artwork design prints the day in Latin numerals;
+      // the seeded date is ১৭ অক্টোবর ২০২৫.
+      return marked && marked.textContent.includes("17") && marked.querySelector(".brday-cal-heart");
     }, 3000);
-    check("calendar birth day follows the wheels (২৩, heart-marked)", Boolean(calOk));
+    check("calendar still marks the birth day (17, heart-marked)", Boolean(calOk));
   }
 
   console.log("== DOM public mode: photo editor double-tap opens upload ==");
@@ -578,29 +622,103 @@ console.log("== DOM public mode: pure view +/− buttons and double-click zoom =
   click(d.querySelector("#closePureViewBtn"));
 }
 
-console.log("== DOM public mode: edit popup zoom-out below fit ==");
+console.log("== DOM public mode: edit popup pinch zoom still works (controls gone) ==");
 {
+  // The +/−/% controls were removed at the owner's word (2026-12-03);
+  // pinch zoom inside the popup is independent of them and stays.
   const dom = makeDom(null);
   const d = dom.window.document;
+  const w = dom.window;
   await openCard(dom, "A4", "frame-a4-pdf-fullpage");
   await until(() => editorSheetOutside(d, "is-pdf-fullpage"));
   click(d.querySelector("#editDesignBtn"));
   await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
-  const wrap = d.querySelector("#designViewStage .design-view-scale");
-  const w0 = parseInt(wrap.style.width, 10);
-  check("edit popup design fits at ১০০%", w0 > 0 && d.querySelector("#designViewZoomLabel").textContent === "১০০%");
-  click(d.querySelector("#designViewZoomOut"));
-  check("zoom-out at default goes below fit (৮০%, design shrinks)",
-    d.querySelector("#designViewZoomLabel").textContent === "৮০%" &&
-    parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10) < w0);
-  click(d.querySelector("#designViewZoomIn"));
-  check("zoom-in brings it back to ১০০%",
-    d.querySelector("#designViewZoomLabel").textContent === "১০০%" &&
-    parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10) === w0);
-  for (let i = 0; i < 5; i++) click(d.querySelector("#designViewZoomOut"));
-  check("zoom-out stops at the ৫০% floor",
-    d.querySelector("#designViewZoomLabel").textContent === "৫০%");
+  const stage = d.querySelector("#designViewStage");
+  const wrapW = () => parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10);
+  const w0 = wrapW();
+  check("edit popup design fits on open", w0 > 0);
+  const pev = (type, id, x, y) => {
+    const ev = new w.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperty(ev, "pointerId", { value: id });
+    stage.dispatchEvent(ev);
+  };
+  pev("pointerdown", 1, 100, 100);
+  pev("pointerdown", 2, 200, 100);
+  pev("pointermove", 2, 320, 100); // spread the two pointers apart
+  check("pinch-out grows the design", wrapW() > w0);
+  pev("pointerup", 1, 100, 100);
+  pev("pointerup", 2, 320, 100);
   click(d.querySelector("#closeDesignViewBtn"));
+}
+
+console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces the size bar (2026-12-15) ==");
+{
+  check("frame bar holds only the photo-type tabs",
+    html.includes('id="framePhotoTabs"') &&
+    !html.includes('id="frameSizePicker"') &&
+    !html.includes('id="frameOrientationPicker"'));
+  check("photo tabs mirror wish media tabs styling",
+    css.includes(".frame-photo-tabs .tab-btn.active") &&
+    css.includes(".wish-media-tabs .tab-btn.active"));
+  check("gallery empty-state style present", css.includes(".gallery-empty"));
+  check("photoType field + labels in app.js",
+    js.includes("photoType") && js.includes("রিয়েল ছবি") && js.includes("AI ছবি") &&
+    js.includes("AI ছবির ডিজাইন শীঘ্রই আসছে।"));
+  check("no size-bar state left in app.js",
+    !js.includes("activeFrameSize") && !js.includes("activeFrameOrientation"));
+  check("section summary no longer promises size choice",
+    !html.includes("প্রিন্ট সাইজ বেছে নিয়ে"));
+}
+
+console.log("== DOM public mode: রিয়েল/AI toggle filters the frame gallery ==");
+{
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  const tabs = [...d.querySelectorAll("#framePhotoTabs .tab-btn")];
+  check("two photo-type buttons", tabs.length === 2);
+  check("button labels রিয়েল ছবি / AI ছবি",
+    tabs[0] && tabs[0].textContent === "রিয়েল ছবি" &&
+    tabs[1] && tabs[1].textContent === "AI ছবি");
+  check("রিয়েল ছবি selected by default",
+    tabs[0].classList.contains("active") && tabs[0].getAttribute("aria-selected") === "true" &&
+    !tabs[1].classList.contains("active"));
+  check("bar contains nothing else",
+    d.querySelectorAll("#framePhotoHeader button").length === 2);
+  const realCards = d.querySelectorAll("#frameGalleryGrid .template-card");
+  check("real gallery shows every frame design (75)", realCards.length === 75);
+  check("no empty state in real mode", !d.querySelector("#frameGalleryGrid .gallery-empty"));
+  // Cards show each template's native size ratio (no size selection).
+  const card3r = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-3r-mini-polaroid"]');
+  check("3R card aspect is native 3.5 / 5",
+    card3r && (card3r.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
+  const cardA4 = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-pdf-fullpage"]');
+  check("A4 card aspect is native A4",
+    cardA4 && (cardA4.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
+
+  click(tabs[1]);
+  const aiTabs = [...d.querySelectorAll("#framePhotoTabs .tab-btn")];
+  check("AI ছবি selected after tap",
+    aiTabs[1].classList.contains("active") && !aiTabs[0].classList.contains("active"));
+  check("AI gallery has no cards yet",
+    d.querySelectorAll("#frameGalleryGrid .template-card").length === 0);
+  const empty = d.querySelector("#frameGalleryGrid .gallery-empty");
+  check("AI empty state line shown",
+    Boolean(empty) && empty.textContent === "AI ছবির ডিজাইন শীঘ্রই আসছে।");
+  const saved = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
+  check("photo-type choice persisted", saved.activeFramePhotoType === "ai");
+
+  click(aiTabs[0]);
+  check("back to real restores the gallery",
+    d.querySelectorAll("#frameGalleryGrid .template-card").length === 75 &&
+    !d.querySelector("#frameGalleryGrid .gallery-empty"));
+
+  // Category chips still combine with the photo-type filter.
+  const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
+  click(bdayChip);
+  const bdayCards = [...d.querySelectorAll("#frameGalleryGrid .template-card")];
+  check("category filter still applies in real mode",
+    bdayCards.length > 0 && bdayCards.length < 75 &&
+    bdayCards.some((c) => c.dataset.templateId === "frame-8r-brday-calendar"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

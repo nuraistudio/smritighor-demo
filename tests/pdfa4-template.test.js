@@ -91,28 +91,21 @@ const click = (el) =>
   const dom = makeDom();
   const d = dom.window.document;
 
-  console.log("== Gallery: safe-zone sizes only ==");
+  console.log("== Gallery: safe-zone sizes only (no size bar since 2026-12-15) ==");
+  check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
   const OFFERED = ["3R", "4R", "5R", "6R", "A4"];
   const NOT_OFFERED = ["8R", "10R"];
   for (const code of OFFERED) {
-    const btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === code);
-    check(`size tab ${code} exists`, Boolean(btn));
-    if (btn) click(btn);
     const id = `frame-${code.toLowerCase()}-pdf-fullpage`;
     const ok = await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
     check(`card ${id} rendered`, ok);
   }
   for (const code of NOT_OFFERED) {
-    const btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === code);
-    if (btn) click(btn);
-    await sleep(150);
     const id = `frame-${code.toLowerCase()}-pdf-fullpage`;
     check(`card ${id} NOT offered (safe-zone)`, !d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
   }
 
   console.log("== A4 card structure (the design's native size) ==");
-  const a4btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === "A4");
-  click(a4btn);
   await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-pdf-fullpage"]'));
   const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-pdf-fullpage"]');
   check("card exists", Boolean(card));

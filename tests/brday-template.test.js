@@ -89,20 +89,16 @@ const click = (el) =>
   const dom = makeDom();
   const d = dom.window.document;
 
-  console.log("== Gallery: all 7 sizes ==");
+  console.log("== Gallery: all 7 sizes (no size bar since 2026-12-15) ==");
+  check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
   const SIZES = ["3R", "4R", "5R", "6R", "8R", "10R", "A4"];
   for (const code of SIZES) {
-    const btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === code);
-    check(`size tab ${code} exists`, Boolean(btn));
-    if (btn) click(btn);
     const id = `frame-${code.toLowerCase()}-brday-calendar`;
     const ok = await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
     check(`card ${id} rendered`, ok);
   }
 
   console.log("== A4 card structure (the design's native size) ==");
-  const a4btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === "A4");
-  click(a4btn);
   await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-brday-calendar"]'));
   const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-brday-calendar"]');
   check("card title", card.querySelector(".template-card-title").textContent === "BR Day জন্মদিন ক্যালেন্ডার ফ্রেম");
@@ -133,8 +129,6 @@ const click = (el) =>
   check("message element from design", sheet.querySelector(".brday-message") && sheet.querySelector(".brday-message").textContent.includes("Born to shine, made to inspire"));
 
   console.log("== 4R card aspect ==");
-  const rbtn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === "4R");
-  click(rbtn);
   await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-4r-brday-calendar"]'));
   const card4r = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-4r-brday-calendar"]');
   check("4R sheet aspect 4 / 6", (card4r.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("4 / 6"));

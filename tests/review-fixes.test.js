@@ -129,15 +129,17 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("akika filter drops birthday", !wFiltered.some((c) => c.dataset.templateId === "birthday-classic"));
   }
 
-  console.log("== DOM guest: BR Day editor preview with landscape state (item 11 regression) ==");
+  console.log("== DOM guest: BR Day editor preview keeps artwork (item 11 regression) ==");
   {
+    // The gallery size/orientation bar was removed (2026-12-15) — there
+    // is no landscape picker to reach a landscape state from anymore;
+    // the artwork-forced-vertical guard in buildFrameArtworkElement
+    // still covers drafts persisted with a landscape orientation.
     const dom = makeDom(null);
     const d = dom.window.document;
-    const landBtn = [...d.querySelectorAll("#frameOrientationPicker button")].find((b) =>
-      (b.getAttribute("aria-label") || "").includes("ল্যান্ডস্কেপ")
-    );
-    check("landscape picker button found", Boolean(landBtn));
-    if (landBtn) click(landBtn);
+    check("no frame orientation picker anymore", !d.querySelector("#frameOrientationPicker"));
+    check("artwork orientation guard still in source",
+      js.includes('if (template.artwork && orientation === "landscape") orientation = "vertical"'));
     const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-8r-brday-calendar"]');
     click(card);
     const sheet = await until(() =>

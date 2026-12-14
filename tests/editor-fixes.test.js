@@ -43,7 +43,7 @@ console.log("== Static: two preview buttons (item 6, split) ==");
 check("view button in HTML", html.includes('id="viewDesignBtn"') && html.includes("<span>ছবি দেখুন</span>"));
 check("edit button in HTML", html.includes('id="editDesignBtn"') && html.includes("<span>এখানে এডিট করুন</span>"));
 check("old single button gone", !html.includes('id="designViewToggle"') && !html.includes('id="previewModeLabel"') && !html.includes("ছবি দেখতে এখানে ক্লিক করুন"));
-check("popup title in HTML (feedback round: tap-to-edit line)", html.includes('<h3 id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</h3>'));
+check("popup title in HTML (feedback round: tap-to-edit line, plain small <p> since 2026-12-03)", html.includes('<p id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</p>'));
 check("pure view modal in HTML", html.includes('id="pureViewModal"') && html.includes('id="pureViewStage"') && html.includes('id="closePureViewBtn"'));
 check("pure view has no instruction line", !html.slice(html.indexOf('id="pureViewModal"'), html.indexOf('id="textEditModal"')).includes("যেকোনো ছবিতে"));
 
@@ -122,9 +122,9 @@ function tap(window, el) {
 const editorSheetOutside = (d, cls) =>
   [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => !s.closest("#frameGalleryGrid"));
 async function openCard(dom, sizeCode, id) {
+  // sizeCode is historical: the gallery size bar was removed
+  // (2026-12-15) — every design now shows at its native size.
   const d = dom.window.document;
-  const btn = [...d.querySelectorAll("#frameSizePicker .tab-btn")].find((b) => b.textContent === sizeCode);
-  if (btn) click(btn);
   await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
   const card = d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`);
   if (card) click(card);
