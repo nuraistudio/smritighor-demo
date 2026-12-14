@@ -2177,7 +2177,14 @@
     activePage: persisted.activePage || "home",
     // ছবির ফ্রেম gallery filter (owner, 2026-12-15): the bottom size bar
     // is gone — the bar now holds রিয়েল ছবি / AI ছবি, mirroring শুভেচ্ছা.
+    // The portrait/landscape direction icons at the bar's end stay
+    // (restored 2026-12-15 — removing them was never asked for).
     activeFramePhotoType: persisted.activeFramePhotoType === "ai" ? "ai" : "real",
+    activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
+    // Gallery grid density toggle (owner asked for a gallery/grid icon
+    // in front of the direction icons, 2026-12-15; function assumed —
+    // switch card grid between current layout and a denser one).
+    galleryDensity: persisted.galleryDensity === "dense" ? "dense" : "grid",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
     activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
     frameCategoryFilter: typeof persisted.frameCategoryFilter === "string" ? persisted.frameCategoryFilter : "all",
@@ -2221,6 +2228,8 @@
         JSON.stringify({
           activePage: state.activePage,
           activeFramePhotoType: state.activeFramePhotoType,
+          activeFrameOrientation: state.activeFrameOrientation,
+          galleryDensity: state.galleryDensity,
           activeWishOrientation: state.activeWishOrientation,
           activeWishMediaType: state.activeWishMediaType,
           frameCategoryFilter: state.frameCategoryFilter,
@@ -2438,6 +2447,7 @@
   const goPageButtons = document.querySelectorAll("[data-go-page]");
 
   const framePhotoTabs = document.getElementById("framePhotoTabs");
+  const frameOrientationPicker = document.getElementById("frameOrientationPicker");
   const frameGalleryGrid = document.getElementById("frameGalleryGrid");
   const wishOrientationPicker = document.getElementById("wishOrientationPicker");
   const wishMediaTabs = document.getElementById("wishMediaTabs");
@@ -4168,7 +4178,8 @@
 
   // ছবির ফ্রেম bottom bar (owner, 2026-12-15): the size options are
   // gone; the bar mirrors শুভেচ্ছা's ছবি / ভিডিও স্লাইডশো switch with
-  // রিয়েল ছবি / AI ছবি — only these two buttons, nothing else.
+  // রিয়েল ছবি / AI ছবি, and keeps the bare portrait/landscape
+  // direction icons at its end, exactly like the শুভেচ্ছা bar.
   function renderFramePhotoTabs() {
     if (!framePhotoTabs) return;
     framePhotoTabs.innerHTML = "";
@@ -4271,6 +4282,13 @@
 
   function renderFrameGallery() {
     renderFramePhotoTabs();
+    renderBareOrientationPicker(frameOrientationPicker, state.activeFrameOrientation, (nextOrient) => {
+      if (state.activeFrameOrientation === nextOrient) return;
+      state.activeFrameOrientation = nextOrient;
+      saveStateToStorage();
+      renderFrameGallery();
+      syncViewModeUI();
+    }, "lg", true);
     renderFrameCategoryTabs();
     frameGalleryGrid.innerHTML = "";
 
@@ -4278,6 +4296,8 @@
     // shows at its own native size ratio, and opens in the editor at
     // that size — per-template size availability (e.g. the PDF A4
     // design's safe-zone sizes) is the catalog registration itself.
+    // The direction icons still flip every card preview between
+    // portrait and landscape, as they always did.
     const matches = TEMPLATES.filter(
       (tpl) =>
         tpl.category === "frame" &&
@@ -4295,7 +4315,9 @@
       frameGalleryGrid.appendChild(empty);
     } else {
       matches.forEach((tpl) => {
-        frameGalleryGrid.appendChild(createTemplateCard(tpl));
+        frameGalleryGrid.appendChild(
+          createTemplateCard(tpl, { orientationOverride: state.activeFrameOrientation })
+        );
       });
     }
 
@@ -4331,9 +4353,53 @@
     return svg;
   }
 
-  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md") {
+  function createGalleryGridSvg() {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "orientation-svg-icon");
+    svg.setAttribute("width", "24");
+    svg.setAttribute("height", "24");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.innerHTML = `
+      <rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2"/>
+      <rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2"/>
+      <rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2"/>
+      <rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2"/>
+    `;
+    return svg;
+  }
+
+  function applyGalleryDensity() {
+    document.body.classList.toggle("gallery-dense", state.galleryDensity === "dense");
+  }
+
+  function toggleGalleryDensity() {
+    state.galleryDensity = state.galleryDensity === "dense" ? "grid" : "dense";
+    saveStateToStorage();
+    applyGalleryDensity();
+    renderFrameGallery();
+    renderWishGalleryByOccasion();
+    syncViewModeUI();
+  }
+
+  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md", withGalleryToggle = false) {
     if (!container) return;
     container.innerHTML = "";
+
+    // Gallery/grid icon in front of the direction icons (owner,
+    // 2026-12-15) — gallery bars only, not the upload form picker.
+    if (withGalleryToggle) {
+      const dense = state.galleryDensity === "dense";
+      const gBtn = document.createElement("button");
+      gBtn.type = "button";
+      gBtn.className = "bare-gallery-btn" + (dense ? " active" : "");
+      gBtn.setAttribute("aria-pressed", String(dense));
+      gBtn.setAttribute("aria-label", "গ্যালারি গ্রিড (ঘন / সাধারণ)");
+      gBtn.title = "গ্যালারি গ্রিড (ঘন / সাধারণ)";
+      gBtn.appendChild(createGalleryGridSvg());
+      gBtn.addEventListener("click", toggleGalleryDensity);
+      container.appendChild(gBtn);
+    }
 
     const options = [
       { id: "vertical", aria: "ভার্টিক্যাল দিক (Vertical)" },
@@ -4394,7 +4460,7 @@
       saveStateToStorage();
       renderWishGalleryByOccasion();
       syncViewModeUI();
-    }, "lg");
+    }, "lg", true);
     if (!wishTemplatesGrid) return;
 
     wishTemplatesGrid.innerHTML = "";
@@ -8844,6 +8910,7 @@
   // =========================================================================
   // 11. Init
   // =========================================================================
+  applyGalleryDensity();
   renderGallery();
   renderPriceNotes();
   navigateToPage(state.activePage);
