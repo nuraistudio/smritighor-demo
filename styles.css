@@ -312,6 +312,12 @@ textarea {
     gap: 7px;
   }
 
+  /* Toggle + profile sit closer on a phone so the centred buttons
+     keep their room and nothing overlaps. */
+  .header-right {
+    gap: 7px;
+  }
+
   .brand {
     gap: 6px;
   }
@@ -4685,9 +4691,10 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   width: 100%;
 }
 
-/* Header দেখা/সাজানো switch (owner only, ON = দেখা) */
+/* Header দেখা/সাজানো switch (owner only, ON = দেখা) — beside the
+   profile button; spacing comes from .header-right's flex gap. */
 .header-view-switch {
-  margin-left: 2px;
+  flex-shrink: 0;
 }
 .ios-switch {
   appearance: none;

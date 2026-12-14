@@ -42,20 +42,21 @@
             <span class="brand-name">স্মৃতিঘর</span>
           </span>
         </a>
-        <!-- Owner-only দেখা/সাজানো switch (ON = দেখা, client preview). No labels. -->
-        <button type="button" class="ios-switch header-view-switch hidden" id="profileViewToggle" role="switch" aria-checked="false" aria-label="দেখা ও সাজানো মোড বদলান">
-          <span class="ios-switch-knob"></span>
-        </button>
       </div>
 
       <!-- Section switch: two separate buttons, centred in the header
            (owner, 2026-12-15) -->
       <nav class="header-nav" aria-label="প্রধান নেভিগেশন">
-        <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ছবির ফ্রেম</a>
-        <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">শুভেচ্ছা</a>
+        <a href="#photo-frames" class="nav-link" data-nav="photo-frames">ছবি</a>
+        <a href="#wishes-invites" class="nav-link" data-nav="wishes-invites">ভিডিও</a>
       </nav>
 
       <div class="header-right">
+        <!-- Owner-only দেখা/সাজানো switch (ON = দেখা, client preview).
+             No labels. Sits beside the profile button (owner, 2026-12-15). -->
+        <button type="button" class="ios-switch header-view-switch hidden" id="profileViewToggle" role="switch" aria-checked="false" aria-label="দেখা ও সাজানো মোড বদলান">
+          <span class="ios-switch-knob"></span>
+        </button>
         <!-- Profile button + dropdown menu (login state drives পাবলিক/অ্যাডমিন) -->
         <div class="profile-wrap">
           <button
