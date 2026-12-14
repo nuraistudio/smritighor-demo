@@ -5030,3 +5030,90 @@ button.wheel-cap-btn {
   font-weight: 600;
   color: var(--primary);
 }
+
+/* =========================================================
+   INFINITE GALLERY WALL (ছবি gallery icon, owner 2026-12-15)
+   Endless draggable image wall after his reference effect:
+   near-white canvas, offset columns, inertia + idle drift,
+   subtle centre fisheye swell (transforms in app.js).
+   Tile corners are SQUARE — no rounding anywhere (owner).
+   ========================================================= */
+.gallery-wall {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: #f7f7f4;
+  overflow: hidden;
+}
+
+.gallery-wall-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gallery-wall-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.gallery-wall-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.gallery-wall-thumb {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gallery-wall-thumb .artwork-sheet {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.gallery-wall-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.gallery-wall-close:hover {
+  background: #ffffff;
+}

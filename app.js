@@ -4063,6 +4063,23 @@
     showToast("লগআউট হয়েছে");
   }
 
+  // Shared by gallery cards and the infinite gallery wall tiles:
+  // opening a design from either place behaves identically.
+  function openTemplateFromGallery(template, orientationOverride) {
+    if (orientationOverride) {
+      const draft = getOrCreateDraft(template.id);
+      if (draft) {
+        draft.orientation = orientationOverride;
+        saveStateToStorage();
+      }
+    }
+    if (state.selectedIds.includes(template.id) && state.selectedIds.length > 1) {
+      openBatchEditor(state.selectedIds, template.id);
+    } else {
+      openSingleEditor(template.id);
+    }
+  }
+
   function createTemplateCard(template, cardOptions = {}) {
     const orientationOverride = cardOptions.orientationOverride || null;
     const mediaModeOverride = cardOptions.mediaModeOverride || null;
@@ -4146,20 +4163,7 @@
     card.appendChild(thumb);
     card.appendChild(body);
 
-    const open = () => {
-      if (orientationOverride) {
-        const draft = getOrCreateDraft(template.id);
-        if (draft) {
-          draft.orientation = orientationOverride;
-          saveStateToStorage();
-        }
-      }
-      if (state.selectedIds.includes(template.id) && state.selectedIds.length > 1) {
-        openBatchEditor(state.selectedIds, template.id);
-      } else {
-        openSingleEditor(template.id);
-      }
-    };
+    const open = () => openTemplateFromGallery(template, orientationOverride);
     card.addEventListener("click", open);
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -4275,6 +4279,17 @@
     }
   }
 
+  // The ছবি designs currently on show: রিয়েল/AI switch + category
+  // chips. The gallery wall shows exactly this same set.
+  function frameGalleryMatches() {
+    return TEMPLATES.filter(
+      (tpl) =>
+        tpl.category === "frame" &&
+        tpl.photoType === state.activeFramePhotoType &&
+        (state.frameCategoryFilter === "all" || tpl.frameCategory === state.frameCategoryFilter)
+    );
+  }
+
   function renderFrameGallery() {
     renderFramePhotoTabs();
     renderBareOrientationPicker(frameOrientationPicker, state.activeFrameOrientation, (nextOrient) => {
@@ -4283,7 +4298,7 @@
       saveStateToStorage();
       renderFrameGallery();
       syncViewModeUI();
-    }, "lg", true);
+    }, "lg", true, openFrameGalleryWall);
     renderFrameCategoryTabs();
     frameGalleryGrid.innerHTML = "";
 
@@ -4293,12 +4308,7 @@
     // design's safe-zone sizes) is the catalog registration itself.
     // The direction icons still flip every card preview between
     // portrait and landscape, as they always did.
-    const matches = TEMPLATES.filter(
-      (tpl) =>
-        tpl.category === "frame" &&
-        tpl.photoType === state.activeFramePhotoType &&
-        (state.frameCategoryFilter === "all" || tpl.frameCategory === state.frameCategoryFilter)
-    );
+    const matches = frameGalleryMatches();
 
     if (matches.length === 0) {
       const empty = document.createElement("p");
@@ -4317,6 +4327,330 @@
     }
 
     syncSelectionUI();
+  }
+
+  // =========================================================================
+  // Infinite gallery wall (ছবি section gallery icon, owner 2026-12-15)
+  // Behaviour after his reference (borderless.framer.media): an endless
+  // image wall on a near-white canvas — drag/pan in any direction with
+  // inertia, a gentle idle drift, slightly offset columns, and a subtle
+  // fisheye feel (tiles swell a little toward the centre and stretch
+  // with drag velocity). Own implementation; no reference code, text or
+  // images. Tiles are his frame templates (current রিয়েল/AI + category
+  // filter, current direction); tapping a tile opens that template's
+  // editor exactly like its gallery card. Tile corners are SQUARE
+  // (owner: no rounding at all). The ভিডিও gallery icon stays inert.
+  // Only the visible tiles exist in the DOM (recycled pool), so ~75
+  // designs stay smooth on mobile.
+  // =========================================================================
+  const galleryWall = {
+    open: false,
+    root: null,
+    stage: null,
+    templates: [],
+    orientation: "vertical",
+    offsetX: 0,
+    offsetY: 0,
+    velX: 0,
+    velY: 0,
+    dragging: false,
+    dragMoved: 0,
+    pointerId: null,
+    lastX: 0,
+    lastY: 0,
+    lastT: 0,
+    raf: 0,
+    lastFrameT: 0,
+    tiles: new Map(), // "col,row" -> element
+    pool: [],
+    cellW: 260,
+    cellH: 340,
+    gap: 26,
+    patternCols: 9,
+    patternRows: 9,
+  };
+
+  function galleryWallReducedMotion() {
+    return Boolean(
+      window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function buildGalleryWallDom() {
+    if (galleryWall.root) return;
+    const root = document.createElement("div");
+    root.id = "frameGalleryWall";
+    root.className = "gallery-wall hidden";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    root.setAttribute("aria-label", "গ্যালারি");
+
+    const stage = document.createElement("div");
+    stage.className = "gallery-wall-stage";
+    root.appendChild(stage);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "gallery-wall-close";
+    closeBtn.setAttribute("aria-label", "বন্ধ করুন");
+    closeBtn.title = "বন্ধ করুন";
+    closeBtn.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+    closeBtn.addEventListener("click", () => closeFrameGalleryWall());
+    root.appendChild(closeBtn);
+
+    // Drag / pan (mouse + touch via pointer events).
+    stage.addEventListener("pointerdown", (e) => {
+      galleryWall.dragging = true;
+      galleryWall.dragMoved = 0;
+      galleryWall.pointerId = e.pointerId;
+      galleryWall.lastX = e.clientX;
+      galleryWall.lastY = e.clientY;
+      galleryWall.lastT = performance.now();
+      galleryWall.velX = 0;
+      galleryWall.velY = 0;
+      stage.classList.add("is-dragging");
+      if (stage.setPointerCapture) {
+        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!galleryWall.dragging || e.pointerId !== galleryWall.pointerId) return;
+      const now = performance.now();
+      const dx = e.clientX - galleryWall.lastX;
+      const dy = e.clientY - galleryWall.lastY;
+      const dt = Math.max(1, now - galleryWall.lastT);
+      galleryWall.offsetX += dx;
+      galleryWall.offsetY += dy;
+      galleryWall.dragMoved += Math.abs(dx) + Math.abs(dy);
+      // Velocity in px/ms, lightly smoothed for the inertia glide.
+      galleryWall.velX = galleryWall.velX * 0.7 + (dx / dt) * 0.3;
+      galleryWall.velY = galleryWall.velY * 0.7 + (dy / dt) * 0.3;
+      galleryWall.lastX = e.clientX;
+      galleryWall.lastY = e.clientY;
+      galleryWall.lastT = now;
+    });
+    const endDrag = (e) => {
+      if (!galleryWall.dragging || e.pointerId !== galleryWall.pointerId) return;
+      galleryWall.dragging = false;
+      galleryWall.pointerId = null;
+      stage.classList.remove("is-dragging");
+    };
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+
+    // Wheel pans the wall too (trackpads included).
+    stage.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        galleryWall.offsetX -= e.deltaX;
+        galleryWall.offsetY -= e.deltaY;
+        galleryWall.velX = 0;
+        galleryWall.velY = 0;
+      },
+      { passive: false }
+    );
+
+    document.addEventListener("keydown", (e) => {
+      if (!galleryWall.open) return;
+      if (e.key === "Escape") closeFrameGalleryWall();
+    });
+    window.addEventListener("resize", () => {
+      if (galleryWall.open) layoutGalleryWall();
+    });
+
+    document.body.appendChild(root);
+    galleryWall.root = root;
+    galleryWall.stage = stage;
+  }
+
+  function layoutGalleryWall() {
+    const vw = window.innerWidth || 1024;
+    const landscape = galleryWall.orientation === "landscape";
+    // Tile width: ~2.4 tiles across on a phone, larger on desktop.
+    const tileW = Math.round(
+      Math.min(280, Math.max(150, vw / (vw < 640 ? 2.4 : 4.6)))
+    );
+    const tileH = Math.round(landscape ? tileW * 0.74 : tileW / 0.74);
+    galleryWall.gap = vw < 640 ? 18 : 26;
+    galleryWall.cellW = tileW + galleryWall.gap;
+    galleryWall.cellH = tileH + galleryWall.gap;
+    const n = Math.max(1, galleryWall.templates.length);
+    galleryWall.patternCols = Math.max(6, Math.ceil(Math.sqrt(n)));
+    galleryWall.patternRows = Math.max(5, Math.ceil(n / galleryWall.patternCols));
+    // Cell size changed: every pooled tile must be re-placed/rebuilt.
+    galleryWall.tiles.forEach((el) => {
+      el.remove();
+      galleryWall.pool.push(el);
+    });
+    galleryWall.tiles.clear();
+  }
+
+  function galleryWallTemplateAt(col, row) {
+    const list = galleryWall.templates;
+    if (!list.length) return null;
+    const c = ((col % galleryWall.patternCols) + galleryWall.patternCols) % galleryWall.patternCols;
+    const r = ((row % galleryWall.patternRows) + galleryWall.patternRows) % galleryWall.patternRows;
+    return list[(r * galleryWall.patternCols + c) % list.length];
+  }
+
+  function fillGalleryWallTile(el, template) {
+    el.dataset.templateId = template.id;
+    el.setAttribute("aria-label", `${template.title} দেখুন বা এডিট করুন`);
+    el.innerHTML = "";
+    const thumb = document.createElement("div");
+    thumb.className = "gallery-wall-thumb";
+    thumb.appendChild(
+      buildArtworkElement(template, template.defaults, {
+        isThumb: true,
+        orientationOverride: galleryWall.orientation,
+      })
+    );
+    el.appendChild(thumb);
+  }
+
+  function makeGalleryWallTile() {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "gallery-wall-tile";
+    el.addEventListener("click", () => {
+      // A drag that ends on a tile is not a tap.
+      if (galleryWall.dragMoved > 8) return;
+      const tpl = getTemplateById(el.dataset.templateId);
+      if (!tpl) return;
+      const orientation = galleryWall.orientation;
+      closeFrameGalleryWall();
+      openTemplateFromGallery(tpl, orientation);
+    });
+    return el;
+  }
+
+  function renderGalleryWallFrame(now) {
+    if (!galleryWall.open) return;
+    const dt = Math.min(50, now - (galleryWall.lastFrameT || now));
+    galleryWall.lastFrameT = now;
+
+    if (!galleryWall.dragging) {
+      // Inertia glide, then a gentle idle drift (reference feel).
+      galleryWall.offsetX += galleryWall.velX * dt;
+      galleryWall.offsetY += galleryWall.velY * dt;
+      const friction = Math.pow(0.94, dt / 16.7);
+      galleryWall.velX *= friction;
+      galleryWall.velY *= friction;
+      if (
+        !galleryWallReducedMotion() &&
+        Math.abs(galleryWall.velX) < 0.02 &&
+        Math.abs(galleryWall.velY) < 0.02
+      ) {
+        galleryWall.offsetX -= dt * 0.012;
+        galleryWall.offsetY -= dt * 0.008;
+      }
+    }
+
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 768;
+    const { cellW, cellH, gap, offsetX, offsetY } = galleryWall;
+    const tileW = cellW - gap;
+    const tileH = cellH - gap;
+
+    const colMin = Math.floor(-offsetX / cellW) - 1;
+    const colMax = Math.ceil((vw - offsetX) / cellW) + 1;
+    const rowMin = Math.floor((-offsetY - cellH) / cellH) - 1;
+    const rowMax = Math.ceil((vh - offsetY) / cellH) + 1;
+
+    const wanted = new Set();
+    for (let col = colMin; col <= colMax; col++) {
+      for (let row = rowMin; row <= rowMax; row++) {
+        wanted.add(col + "," + row);
+      }
+    }
+    // Recycle tiles that left the viewport.
+    galleryWall.tiles.forEach((el, key) => {
+      if (!wanted.has(key)) {
+        el.remove();
+        galleryWall.pool.push(el);
+        galleryWall.tiles.delete(key);
+      }
+    });
+
+    const cx = vw / 2;
+    const cy = vh / 2;
+    const diag = Math.sqrt(cx * cx + cy * cy) || 1;
+    // Velocity stretch: the wall leans a little while it moves fast.
+    const stretch = Math.min(0.06, Math.hypot(galleryWall.velX, galleryWall.velY) * 0.02);
+
+    wanted.forEach((key) => {
+      const [col, row] = key.split(",").map(Number);
+      let el = galleryWall.tiles.get(key);
+      if (!el) {
+        el = galleryWall.pool.pop() || makeGalleryWallTile();
+        const tpl = galleryWallTemplateAt(col, row);
+        if (tpl) fillGalleryWallTile(el, tpl);
+        el.style.width = tileW + "px";
+        el.style.height = tileH + "px";
+        galleryWall.stage.appendChild(el);
+        galleryWall.tiles.set(key, el);
+      }
+      const stagger = ((col % 2) + 2) % 2 === 1 ? cellH / 2 : 0;
+      const x = col * cellW + offsetX;
+      const y = row * cellH + offsetY + stagger;
+      // Subtle fisheye: tiles swell toward the centre of the screen.
+      const dx = x + tileW / 2 - cx;
+      const dy = y + tileH / 2 - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy) / diag;
+      const scale = 1 + 0.16 * Math.exp(-dist * dist * 3.2) + stretch;
+      el.style.transform =
+        `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+    });
+
+    galleryWall.raf = window.requestAnimationFrame
+      ? window.requestAnimationFrame(renderGalleryWallFrame)
+      : window.setTimeout(() => renderGalleryWallFrame(performance.now()), 16);
+  }
+
+  function syncGalleryWallButton() {
+    const btn = document.querySelector("#frameOrientationPicker .bare-gallery-btn");
+    if (btn && btn.hasAttribute("aria-pressed")) {
+      btn.setAttribute("aria-pressed", String(galleryWall.open));
+    }
+  }
+
+  function openFrameGalleryWall() {
+    const matches = frameGalleryMatches();
+    if (!matches.length) return; // e.g. AI ছবি before any AI design exists
+    buildGalleryWallDom();
+    galleryWall.templates = matches;
+    galleryWall.orientation = state.activeFrameOrientation;
+    galleryWall.offsetX = 0;
+    galleryWall.offsetY = 0;
+    galleryWall.velX = 0;
+    galleryWall.velY = 0;
+    galleryWall.dragMoved = 0;
+    galleryWall.open = true;
+    galleryWall.root.dataset.totalTemplates = String(matches.length);
+    galleryWall.root.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    layoutGalleryWall();
+    syncGalleryWallButton();
+    galleryWall.lastFrameT = 0;
+    renderGalleryWallFrame(performance.now());
+    const closeBtn = galleryWall.root.querySelector(".gallery-wall-close");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeFrameGalleryWall() {
+    if (!galleryWall.open) return;
+    galleryWall.open = false;
+    galleryWall.dragging = false;
+    if (galleryWall.raf && window.cancelAnimationFrame) {
+      window.cancelAnimationFrame(galleryWall.raf);
+    }
+    galleryWall.raf = 0;
+    if (galleryWall.root) galleryWall.root.classList.add("hidden");
+    document.body.style.overflow = "";
+    syncGalleryWallButton();
   }
 
   function createOrientationSvg(kind, variant = "md") {
@@ -4364,14 +4698,15 @@
     return svg;
   }
 
-  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md", withGalleryIcon = false) {
+  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md", withGalleryIcon = false, onGalleryClick = null) {
     if (!container) return;
     container.innerHTML = "";
 
     // Gallery/grid icon in front of the direction icons (owner,
     // 2026-12-15) — gallery bars only, not the upload form picker.
-    // ICON ONLY for now: the owner said he will tell us later what
-    // tapping it should do, so it deliberately has no handler.
+    // ছবি bar: opens the infinite gallery wall (owner's reference
+    // effect, 2026-12-15). ভিডিও bar: still icon-only, no handler —
+    // he will say later what that one should do.
     if (withGalleryIcon) {
       const gBtn = document.createElement("button");
       gBtn.type = "button";
@@ -4379,6 +4714,10 @@
       gBtn.setAttribute("aria-label", "গ্যালারি");
       gBtn.title = "গ্যালারি";
       gBtn.appendChild(createGalleryGridSvg());
+      if (onGalleryClick) {
+        gBtn.setAttribute("aria-pressed", String(galleryWall.open));
+        gBtn.addEventListener("click", onGalleryClick);
+      }
       container.appendChild(gBtn);
     }
 
