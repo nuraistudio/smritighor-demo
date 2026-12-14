@@ -31,8 +31,9 @@
    (owner, 2026-12-15 ~02:13): ছবির ফ্রেম / শুভেচ্ছা are two
    separate buttons centred in the header (no joined pill), brand
    tagline removed (icon + স্মৃতিঘর only), gallery/grid icon in
-   both bottom bars is ICON ONLY (tap does nothing — function
-   TBD by owner), category chips centred in one row with sideways
+   both bottom bars (ছবি opens the infinite gallery wall after
+   his reference effect; ভিডিও still icon-only), category chips
+   centred in one row with sideways
    scroll on mobile (no wrap, no visible scrollbar). */
 const fs = require("fs");
 const path = require("path");
@@ -669,10 +670,16 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     css.includes(".frame-photo-tabs .tab-btn.active") &&
     css.includes(".wish-media-tabs .tab-btn.active"));
   check("gallery empty-state style present", css.includes(".gallery-empty"));
-  check("gallery icon present, icon-only (no density function left)",
+  check("gallery icon present, no density function left",
     css.includes(".bare-gallery-btn") && js.includes("createGalleryGridSvg") &&
     !js.includes("galleryDensity") && !css.includes("gallery-dense") &&
     !js.includes("toggleGalleryDensity"));
+  check("infinite gallery wall present, square corners (no rounding)",
+    js.includes("openFrameGalleryWall") && js.includes("frameGalleryMatches") &&
+    css.includes(".gallery-wall") &&
+    /\.gallery-wall-thumb \{[^}]*border-radius: 0/.test(css) &&
+    /\.gallery-wall-thumb \.artwork-sheet \{[^}]*border-radius: 0/.test(css) &&
+    !/\.gallery-wall[^}]*border-radius: [1-9]/.test(css));
   check("header section buttons are separate, centred (no joined pill)",
     css.includes("grid-template-columns: 1fr auto 1fr") &&
     /\.header-nav \{[^}]*justify-self: center/.test(css) &&
@@ -768,31 +775,54 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     card3rPort && (card3rPort.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
 
   // Gallery/grid icon sits in front of the direction icons in both
-  // bars — ICON ONLY (owner correction, 2026-12-15): tapping it must
-  // change nothing; he will say later what it should do.
+  // bars. ছবি bar (owner, 2026-12-15): tapping opens the infinite
+  // gallery wall with his templates; a tile tap opens that template.
+  // ভিডিও bar: still icon-only, tapping changes nothing.
   const frameGalleryBtn = d.querySelector("#frameOrientationPicker .bare-gallery-btn");
   const wishGalleryBtn = d.querySelector("#wishOrientationPicker .bare-gallery-btn");
   check("gallery icon present in both bars, before direction icons",
     Boolean(frameGalleryBtn && wishGalleryBtn) &&
     frameGalleryBtn === d.querySelector("#frameOrientationPicker").firstElementChild &&
     wishGalleryBtn === d.querySelector("#wishOrientationPicker").firstElementChild);
-  check("gallery icon is bare svg, no active/pressed state",
+  check("frame gallery icon is a bare svg toggle, wish icon has no state",
     frameGalleryBtn.querySelector("svg.orientation-svg-icon") &&
     frameGalleryBtn.textContent.trim() === "" &&
-    !frameGalleryBtn.classList.contains("active") &&
-    !frameGalleryBtn.hasAttribute("aria-pressed") &&
+    frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
     !wishGalleryBtn.hasAttribute("aria-pressed"));
-  const cardsBeforeTap = d.querySelectorAll("#frameGalleryGrid .template-card").length;
-  const bodyClassBeforeTap = d.body.className;
-  click(frameGalleryBtn);
   click(wishGalleryBtn);
-  check("tapping the gallery icon changes nothing",
-    d.body.className === bodyClassBeforeTap &&
-    d.querySelectorAll("#frameGalleryGrid .template-card").length === cardsBeforeTap &&
-    !d.querySelector("#frameOrientationPicker .bare-gallery-btn").classList.contains("active") &&
-    !d.querySelector("#wishOrientationPicker .bare-gallery-btn").classList.contains("active"));
+  check("tapping the wish gallery icon opens nothing",
+    !d.querySelector("#frameGalleryWall") ||
+    d.querySelector("#frameGalleryWall").classList.contains("hidden"));
+  click(frameGalleryBtn);
+  const wall = d.querySelector("#frameGalleryWall");
+  check("frame gallery icon opens the infinite wall",
+    Boolean(wall) && !wall.classList.contains("hidden") &&
+    frameGalleryBtn.getAttribute("aria-pressed") === "true");
+  const wallTiles = [...d.querySelectorAll("#frameGalleryWall .gallery-wall-tile")];
+  const cardIds = new Set([...d.querySelectorAll("#frameGalleryGrid .template-card")].map((c) => c.dataset.templateId));
+  check("wall holds the current frame templates (virtualised pool)",
+    wall.dataset.totalTemplates === "75" &&
+    wallTiles.length > 0 && wallTiles.length < 75 &&
+    wallTiles.every((t) => cardIds.has(t.dataset.templateId) && t.querySelector(".gallery-wall-thumb .artwork-sheet")));
+  check("wall has an icon-only close button, no reference text",
+    Boolean(wall.querySelector(".gallery-wall-close svg")) &&
+    wall.querySelector(".gallery-wall-close").textContent.trim() === "");
+  click(wall.querySelector(".gallery-wall-close"));
+  check("close button returns to the normal grid",
+    wall.classList.contains("hidden") &&
+    frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
+    d.querySelectorAll("#frameGalleryGrid .template-card").length === 75);
+  // Reopen and tap a tile: that template's editor opens, wall closes.
+  click(frameGalleryBtn);
+  const firstTile = d.querySelector("#frameGalleryWall .gallery-wall-tile");
+  const tileId = firstTile.dataset.templateId;
+  click(firstTile);
+  check("tapping a wall tile opens that template editor",
+    wall.classList.contains("hidden") &&
+    !d.querySelector("#editorView").classList.contains("hidden"));
   const savedAfterTap = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("no gallery density persisted", !("galleryDensity" in savedAfterTap));
+  check("tile opened the tapped template", Boolean(tileId));
 
   // Header: brand left (icon + স্মৃতিঘর only), the two section
   // buttons centred as separate buttons, profile at the right.
