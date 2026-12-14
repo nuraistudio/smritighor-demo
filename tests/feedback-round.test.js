@@ -31,8 +31,9 @@
    (owner, 2026-12-15 ~02:13): ছবির ফ্রেম / শুভেচ্ছা are two
    separate buttons centred in the header (no joined pill), brand
    tagline removed (icon + স্মৃতিঘর only), gallery/grid icon in
-   both bottom bars (ছবি opens the infinite gallery wall after
-   his reference effect; ভিডিও still icon-only), category chips
+   both bottom bars (ছবি opens the infinite gallery wall, ভিডিও
+   opens the dark mosaic collage — both after his reference
+   effects), category chips
    centred in one row with sideways
    scroll on mobile (no wrap, no visible scrollbar). */
 const fs = require("fs");
@@ -680,6 +681,14 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     /\.gallery-wall-thumb \{[^}]*border-radius: 0/.test(css) &&
     /\.gallery-wall-thumb \.artwork-sheet \{[^}]*border-radius: 0/.test(css) &&
     !/\.gallery-wall[^}]*border-radius: [1-9]/.test(css));
+  check("mosaic collage present, black canvas, square corners (no rounding)",
+    js.includes("openWishGalleryMosaic") && js.includes("wishGalleryMatches") &&
+    js.includes("WISH_MOSAIC_TAP_PX") &&
+    css.includes(".wish-mosaic") &&
+    /\.wish-mosaic \{[^}]*background: #000000/.test(css) &&
+    /\.wish-mosaic-thumb \{[^}]*border-radius: 0/.test(css) &&
+    /\.wish-mosaic-thumb \.slideshow-stage \{[^}]*border-radius: 0/.test(css) &&
+    !/\.wish-mosaic[^}]*border-radius: [1-9]/.test(css));
   check("header section buttons are separate, centred (no joined pill)",
     css.includes("grid-template-columns: 1fr auto 1fr") &&
     /\.header-nav \{[^}]*justify-self: center/.test(css) &&
@@ -709,6 +718,7 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
 {
   const dom = makeDom(null);
   const d = dom.window.document;
+  const w = dom.window;
   const tabs = [...d.querySelectorAll("#framePhotoTabs .tab-btn")];
   check("two photo-type buttons", tabs.length === 2);
   check("button labels রিয়েল ছবি / AI ছবি",
@@ -777,22 +787,17 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   // Gallery/grid icon sits in front of the direction icons in both
   // bars. ছবি bar (owner, 2026-12-15): tapping opens the infinite
   // gallery wall with his templates; a tile tap opens that template.
-  // ভিডিও bar: still icon-only, tapping changes nothing.
+  // ভিডিও bar: tapping opens the dark mosaic collage (below).
   const frameGalleryBtn = d.querySelector("#frameOrientationPicker .bare-gallery-btn");
   const wishGalleryBtn = d.querySelector("#wishOrientationPicker .bare-gallery-btn");
   check("gallery icon present in both bars, before direction icons",
     Boolean(frameGalleryBtn && wishGalleryBtn) &&
     frameGalleryBtn === d.querySelector("#frameOrientationPicker").firstElementChild &&
     wishGalleryBtn === d.querySelector("#wishOrientationPicker").firstElementChild);
-  check("frame gallery icon is a bare svg toggle, wish icon has no state",
+  check("frame gallery icon is a bare svg toggle",
     frameGalleryBtn.querySelector("svg.orientation-svg-icon") &&
     frameGalleryBtn.textContent.trim() === "" &&
-    frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
-    !wishGalleryBtn.hasAttribute("aria-pressed"));
-  click(wishGalleryBtn);
-  check("tapping the wish gallery icon opens nothing",
-    !d.querySelector("#frameGalleryWall") ||
-    d.querySelector("#frameGalleryWall").classList.contains("hidden"));
+    frameGalleryBtn.getAttribute("aria-pressed") === "false");
   click(frameGalleryBtn);
   const wall = d.querySelector("#frameGalleryWall");
   check("frame gallery icon opens the infinite wall",
@@ -812,17 +817,86 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     wall.classList.contains("hidden") &&
     frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
     d.querySelectorAll("#frameGalleryGrid .template-card").length === 75);
-  // Reopen and tap a tile: that template's editor opens, wall closes.
+  // Reopen: tiles are MIXED sizes like the reference (owner
+  // 2026-12-15: "এক একটা এক এক রকম সাইজ") with ONE equal gap
+  // everywhere ("প্রত্যেকটা ছবির গ্যাপ সমান").
   click(frameGalleryBtn);
+  const mixedTiles = [...d.querySelectorAll("#frameGalleryWall .gallery-wall-tile")];
+  const distinctHeights = new Set(mixedTiles.map((t) => t.style.height));
+  check("wall tiles are mixed sizes with one equal gap",
+    distinctHeights.size >= 3 && wall.dataset.gap === "16");
+  // A real drag ending on a tile must NOT open it…
+  const dragTile = d.querySelector("#frameGalleryWall .gallery-wall-tile");
+  ptr(w, dragTile, "pointerdown", 200, 300);
+  ptr(w, dragTile, "pointermove", 260, 340);
+  ptr(w, dragTile, "pointerup", 260, 340);
+  check("dragging the wall does not open a template",
+    !wall.classList.contains("hidden") &&
+    d.querySelector("#editorView").classList.contains("hidden"));
+  // …but a short touch tap (tiny jitter) opens that template.
+  // (Regression: pointer capture retargets click to the stage, so
+  // tap detection lives on pointerup — owner: tap did nothing.)
   const firstTile = d.querySelector("#frameGalleryWall .gallery-wall-tile");
   const tileId = firstTile.dataset.templateId;
-  click(firstTile);
+  ptr(w, firstTile, "pointerdown", 200, 300);
+  ptr(w, firstTile, "pointermove", 203, 302);
+  ptr(w, firstTile, "pointerup", 203, 302);
   check("tapping a wall tile opens that template editor",
     wall.classList.contains("hidden") &&
     !d.querySelector("#editorView").classList.contains("hidden"));
   const savedAfterTap = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("no gallery density persisted", !("galleryDensity" in savedAfterTap));
   check("tile opened the tapped template", Boolean(tileId));
+
+  // ভিডিও bar (owner, 2026-12-15): tapping opens the dark mosaic
+  // collage with his wish templates; a tile tap opens that template.
+  const wishBtn = () => d.querySelector("#wishOrientationPicker .bare-gallery-btn");
+  const wishCardIds = () =>
+    new Set([...d.querySelectorAll("#wishTemplatesGrid .template-card")].map((c) => c.dataset.templateId));
+  check("wish gallery icon is a bare svg toggle too",
+    wishBtn().querySelector("svg.orientation-svg-icon") &&
+    wishBtn().textContent.trim() === "" &&
+    wishBtn().getAttribute("aria-pressed") === "false");
+  click(wishBtn());
+  const mosaic = d.querySelector("#wishGalleryMosaic");
+  const mosaicTiles = [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")];
+  check("wish gallery icon opens the mosaic collage",
+    Boolean(mosaic) && !mosaic.classList.contains("hidden") &&
+    wishBtn().getAttribute("aria-pressed") === "true");
+  check("mosaic holds the current wish templates (virtualised pool)",
+    mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
+    wishCardIds().size === 14 &&
+    mosaicTiles.length > 0 &&
+    mosaicTiles.every((t) => wishCardIds().has(t.dataset.templateId) &&
+      t.querySelector(".wish-mosaic-thumb .artwork-sheet.is-wish")));
+  check("mosaic has an icon-only close button, no reference text",
+    Boolean(mosaic.querySelector(".wish-mosaic-close svg")) &&
+    mosaic.querySelector(".wish-mosaic-close").textContent.trim() === "");
+  click(mosaic.querySelector(".wish-mosaic-close"));
+  check("mosaic close returns to the normal grid",
+    mosaic.classList.contains("hidden") &&
+    wishBtn().getAttribute("aria-pressed") === "false");
+  // Occasion chips filter the mosaic exactly like the grid.
+  const wishBdayChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
+  click(wishBdayChip);
+  click(wishBtn());
+  check("mosaic follows the occasion filter",
+    mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
+    wishCardIds().size > 0 && wishCardIds().size < 14 &&
+    [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")]
+      .every((t) => wishCardIds().has(t.dataset.templateId)));
+  click(mosaic.querySelector(".wish-mosaic-close"));
+  const wishAllChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "সব");
+  click(wishAllChip);
+  // Reopen and tap a tile: that template's editor opens, mosaic closes.
+  click(wishBtn());
+  const firstMosaicTile = d.querySelector("#wishGalleryMosaic .wish-mosaic-tile");
+  const mosaicTileId = firstMosaicTile.dataset.templateId;
+  click(firstMosaicTile);
+  check("tapping a mosaic tile opens that template editor",
+    mosaic.classList.contains("hidden") &&
+    !d.querySelector("#editorView").classList.contains("hidden") &&
+    Boolean(mosaicTileId));
 
   // Header: brand left (icon + স্মৃতিঘর only), the two section
   // buttons centred as separate buttons, profile at the right.
