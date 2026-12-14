@@ -1295,6 +1295,12 @@ textarea {
 /* Live Preview Card */
 .preview-card {
   overflow: hidden;
+  /* Editor preview card corners (owner, 2026-12-03): the design now
+     fills the card edge to edge, so the TOP two corners are square;
+     the bottom two keep the card's usual rounding (--radius-md from
+     the shared card rule above). Editor preview only — gallery cards
+     use a different class and are unaffected. */
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 /* The button row now sits BELOW the preview stage, where the টিপস
@@ -1426,15 +1432,16 @@ textarea {
   cursor: pointer;
 }
 
-.design-view-card h3 {
-  /* The instruction line sits at the top, opposite the ✕ (owner,
+#designViewTitle {
+  /* The instruction line sits at the top, opposite the ✕, in a
+     NORMAL SMALL font — plain text, not heading-styled (owner,
      2026-12-03); keep clear of the close button. */
   padding-right: 44px;
-}
-
-#designViewTitle {
-  font-size: 1rem;
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 400;
   line-height: 1.5;
+  color: var(--text-muted);
 }
 
 /* Texts inside the popup are tappable — a tap opens that text's own
@@ -1452,32 +1459,9 @@ textarea {
   pointer-events: auto;
 }
 
-.design-view-zoom {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.dv-zoom-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.dv-zoom-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  min-width: 46px;
-  text-align: center;
-}
+/* The edit popup's +/−/% zoom controls and the missing-field chips
+   were removed (owner, 2026-12-03): under the design there is nothing
+   left — pinch zoom inside the popup still works. */
 
 /* Admin design-upload panel (frame editor, সাজানো mode only) */
 .design-pdf-canvas {
@@ -3494,11 +3478,6 @@ body.mode-view .preview-stage .artwork-sheet::after {
   box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.13), 0 -3px 10px rgba(15, 23, 42, 0.05);
 }
 
-#activeSizeHeader.frame-size-bar {
-  gap: 8px;
-  padding: 4px max(16px, calc((100% - 1140px) / 2 + 16px)) 4px max(16px, calc((100% - 1140px) / 2 + 16px));
-}
-
 .frame-size-tabs {
   flex: 1 1 auto;
   min-width: 0;
@@ -3549,11 +3528,6 @@ body.mode-view .preview-stage .artwork-sheet::after {
     height: 60px;
     gap: 12px;
     padding: 12px max(16px, calc((100% - 1140px) / 2 + 16px));
-  }
-
-  #activeSizeHeader.frame-size-bar {
-    gap: 10px;
-    padding: 1px max(16px, calc((100% - 1140px) / 2 + 16px)) 1px max(16px, calc((100% - 1140px) / 2 + 16px));
   }
 
   .frame-size-tabs {
@@ -3630,20 +3604,37 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   flex-shrink: 0;
 }
 
-.wish-media-tabs {
+/* Bottom-bar switches: শুভেচ্ছা ছবি / ভিডিও স্লাইডশো and ছবির ফ্রেম
+   রিয়েল ছবি / AI ছবি share the same look and position. */
+.wish-media-tabs,
+.frame-photo-tabs {
   padding: 4px;
   gap: 4px;
 }
 
-.wish-media-tabs .tab-btn {
+.wish-media-tabs .tab-btn,
+.frame-photo-tabs .tab-btn {
   padding: 6px 13px;
   font-size: 0.84rem;
 }
 
-.wish-media-tabs .tab-btn.active {
+.wish-media-tabs .tab-btn.active,
+.frame-photo-tabs .tab-btn.active {
   background: var(--primary);
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+}
+
+/* Gallery empty state (e.g. AI ছবি before any AI design exists) */
+.gallery-empty {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin: 0;
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 /* Frame Landscape orientation in thumbnails & slideshow media badge */
@@ -4874,7 +4865,7 @@ button.wheel-cap-btn {
 }
 
 /* ==========================================================================
-   Pure view popup + design-popup missing-field chips (owner, 2026-12-03)
+   Pure view popup (owner, 2026-12-03)
    "ছবি দেখুন" opens ONLY the design on a light shade; the glossy ✕ is a
    direct child of the fixed modal, so it never moves with the image.
    ========================================================================== */
@@ -4909,6 +4900,17 @@ button.wheel-cap-btn {
 .pure-view-scale > * {
   transform-origin: top left;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+/* In the pure view the design itself is square-cornered on ALL four
+   sides and carries NO border (owner, 2026-12-03): the sheet's base
+   border-radius (10px) rounded it, and its 1px theme-tinted border
+   (pinkish #fecdd3 on the rose theme, tan on warm) read as a faint
+   red line around the design. The soft shadow above still lifts it
+   off the light shade. */
+.pure-view-stage .artwork-sheet {
+  border: none;
+  border-radius: 0;
 }
 
 .pure-view-close {
@@ -4973,35 +4975,6 @@ button.wheel-cap-btn {
 
 .pure-view-zoom-btn:hover {
   background: rgba(255, 255, 255, 0.95);
-}
-
-/* Missing-field chips inside the edit (design) popup */
-.design-view-missing {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  padding: 10px 4px 2px;
-}
-
-.design-view-missing.hidden {
-  display: none;
-}
-
-.dv-missing-chip {
-  font: inherit;
-  font-family: "Noto Sans Bengali", "Hind Siliguri", sans-serif;
-  font-size: 0.8rem;
-  color: var(--primary);
-  background: var(--surface-soft);
-  border: 1px dashed var(--border);
-  border-radius: 999px;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-.dv-missing-chip:hover {
-  border-color: var(--primary);
 }
 
 /* Composed date readout under the wheels in the text-edit popup */

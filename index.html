@@ -123,7 +123,7 @@
                 <div class="landing-cat-visual" id="landingFrameVisual"></div>
                 <div class="landing-cat-body">
                   <h2>ছবির ফ্রেম</h2>
-                  <p>পছন্দের ডিজাইন ও প্রিন্ট সাইজ বেছে নিয়ে ছবি দিয়ে ফ্রেম সাজান।</p>
+                  <p>পছন্দের ডিজাইন বেছে নিয়ে ছবি দিয়ে ফ্রেম সাজান।</p>
                   <button type="button" class="btn btn-primary" data-go-page="photo-frames">
                     ছবির ফ্রেম দেখুন →
                   </button>
@@ -211,15 +211,14 @@
         <div class="section-head">
           <div>
             <h2>ছবির ফ্রেম</h2>
-            <p>পছন্দের ডিজাইন ও প্রিন্ট সাইজ বেছে নিয়ে ছবি দিয়ে ফ্রেম সাজান।</p>
+            <p>পছন্দের ডিজাইন বেছে নিয়ে ছবি দিয়ে ফ্রেম সাজান।</p>
           </div>
           <span class="section-price-note" id="framePriceNote"></span>
         </div>
 
-        <!-- Sticky Full-Width Bar: LEFT = single-row borderless size options, RIGHT = bare Vertical/Landscape icons -->
-        <div class="active-size-header frame-size-bar" id="activeSizeHeader">
-          <div class="frame-size-tabs" id="frameSizePicker" role="tablist" aria-label="ছবির ফ্রেমের প্রিন্ট সাইজ বাছাই করুন"></div>
-          <div class="bare-orientation-bar" id="frameOrientationPicker" role="tablist" aria-label="ছবির ফ্রেমের দিক বাছাই করুন"></div>
+        <!-- Sticky Full-Width Bar: START = রিয়েল ছবি / AI ছবি switch (mirrors the শুভেচ্ছা bar; size options removed 2026-12-15) -->
+        <div class="active-size-header frame-size-bar" id="framePhotoHeader">
+          <div class="category-tabs frame-photo-tabs" id="framePhotoTabs" role="tablist" aria-label="ছবির ধরন বাছাই করুন"></div>
         </div>
 
         <div class="category-tabs filter-tabs" id="frameCategoryTabs" role="tablist" aria-label="ক্যাটাগরি বাছাই করুন"></div>
@@ -644,15 +643,14 @@
     <div class="modal-card design-view-card">
       <button type="button" class="modal-close" id="closeDesignViewBtn" aria-label="বন্ধ করুন">✕</button>
       <span class="modal-badge">ডিজাইন প্রিভিউ</span>
-      <h3 id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</h3>
+      <!-- Instruction line in a normal small font, not a heading
+           (owner, 2026-12-03). Under the design there is NOTHING:
+           the missing-field "যোগ করুন" chips and the +/−/% zoom
+           controls were removed at his word — date/message edit only
+           by tapping that text in the design itself; pinch zoom
+           inside the popup still works. -->
+      <p id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</p>
       <div class="design-view-stage" id="designViewStage"></div>
-      <div class="design-view-missing hidden" id="designViewMissing"></div>
-      <div class="design-view-zoom" id="designViewZoom">
-        <button type="button" class="dv-zoom-btn" id="designViewZoomOut" aria-label="জুম আউট">−</button>
-        <span class="dv-zoom-label" id="designViewZoomLabel">১০০%</span>
-        <button type="button" class="dv-zoom-btn" id="designViewZoomIn" aria-label="জুম ইন">+</button>
-        <button type="button" class="dv-zoom-btn" id="designViewZoomReset" aria-label="জুম রিসেট">⟲</button>
-      </div>
     </div>
   </div>
 

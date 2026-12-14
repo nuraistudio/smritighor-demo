@@ -646,6 +646,7 @@
   function defineFrameTemplate({
     id,
     frameCategory,
+    photoType,
     sizeId,
     title,
     description,
@@ -670,6 +671,10 @@
       id,
       category: "frame",
       frameCategory,
+      // রিয়েল ছবি / AI ছবি gallery filter (owner, 2026-12-15): every
+      // existing design is a real-photo design; AI designs opt in with
+      // photoType: "ai" when they are added.
+      photoType: photoType === "ai" ? "ai" : "real",
       categoryLabel: `ছবির ফ্রেম • ${sizeObj.code}`,
       sizeId: sizeObj.id,
       title,
@@ -2159,14 +2164,20 @@
   // per-template price literals in the data above are never read directly.
   TEMPLATES.forEach((tpl) => {
     tpl.price = formatPrice(priceForTemplate(tpl));
+    // রিয়েল ছবি / AI ছবি filter: literal catalog entries carry no
+    // photoType yet — they are all real-photo designs.
+    if (tpl.category === "frame" && tpl.photoType !== "ai") {
+      tpl.photoType = "real";
+    }
   });
 
   const state = {
     viewMode: loadInitialViewMode(),
     user: loadSavedUser(),
     activePage: persisted.activePage || "home",
-    activeFrameSize: persisted.activeFrameSize || "8R",
-    activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
+    // ছবির ফ্রেম gallery filter (owner, 2026-12-15): the bottom size bar
+    // is gone — the bar now holds রিয়েল ছবি / AI ছবি, mirroring শুভেচ্ছা.
+    activeFramePhotoType: persisted.activeFramePhotoType === "ai" ? "ai" : "real",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
     activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
     frameCategoryFilter: typeof persisted.frameCategoryFilter === "string" ? persisted.frameCategoryFilter : "all",
@@ -2209,8 +2220,7 @@
         STATE_STORAGE_KEY,
         JSON.stringify({
           activePage: state.activePage,
-          activeFrameSize: state.activeFrameSize,
-          activeFrameOrientation: state.activeFrameOrientation,
+          activeFramePhotoType: state.activeFramePhotoType,
           activeWishOrientation: state.activeWishOrientation,
           activeWishMediaType: state.activeWishMediaType,
           frameCategoryFilter: state.frameCategoryFilter,
@@ -2427,9 +2437,7 @@
   const affiliateThankYou = document.getElementById("affiliateThankYou");
   const goPageButtons = document.querySelectorAll("[data-go-page]");
 
-  const frameSizePicker = document.getElementById("frameSizePicker");
-  const frameOrientationPicker = document.getElementById("frameOrientationPicker");
-  const activeSizeTitle = document.getElementById("activeSizeTitle");
+  const framePhotoTabs = document.getElementById("framePhotoTabs");
   const frameGalleryGrid = document.getElementById("frameGalleryGrid");
   const wishOrientationPicker = document.getElementById("wishOrientationPicker");
   const wishMediaTabs = document.getElementById("wishMediaTabs");
@@ -2486,7 +2494,6 @@
   const textEditWheels = document.getElementById("textEditWheels");
   const textEditDatePreview = document.getElementById("textEditDatePreview");
   const textEditDateTime = document.getElementById("textEditDateTime");
-  const designViewMissing = document.getElementById("designViewMissing");
 
   const fontRoleControlGroup = document.getElementById("fontRoleControlGroup");
   const fontRoleSelects = Array.from(document.querySelectorAll(".font-role-select"));
@@ -2547,10 +2554,6 @@
   const designViewModal = document.getElementById("designViewModal");
   const designViewStage = document.getElementById("designViewStage");
   const closeDesignViewBtn = document.getElementById("closeDesignViewBtn");
-  const designViewZoomIn = document.getElementById("designViewZoomIn");
-  const designViewZoomOut = document.getElementById("designViewZoomOut");
-  const designViewZoomReset = document.getElementById("designViewZoomReset");
-  const designViewZoomLabel = document.getElementById("designViewZoomLabel");
   const textEditModal = document.getElementById("textEditModal");
   const textEditTitle = document.getElementById("textEditTitle");
   const textEditLabel = document.getElementById("textEditLabel");
@@ -3753,7 +3756,7 @@
   }
 
   // =========================================================================
-  // 7. Gallery Rendering (Size-First Frames + Occasion-Separated Wishes)
+  // 7. Gallery Rendering (রিয়েল/AI Frames + Occasion-Separated Wishes)
   // =========================================================================
   function toggleTemplateSelection(templateId) {
     const idx = state.selectedIds.indexOf(templateId);
@@ -4163,39 +4166,34 @@
     return card;
   }
 
-  function renderFrameSizePicker() {
-    if (!frameSizePicker) return;
-    frameSizePicker.innerHTML = "";
+  // ছবির ফ্রেম bottom bar (owner, 2026-12-15): the size options are
+  // gone; the bar mirrors শুভেচ্ছা's ছবি / ভিডিও স্লাইডশো switch with
+  // রিয়েল ছবি / AI ছবি — only these two buttons, nothing else.
+  function renderFramePhotoTabs() {
+    if (!framePhotoTabs) return;
+    framePhotoTabs.innerHTML = "";
 
-    const activeSize = getPrintSizeById(state.activeFrameSize);
-    state.activeFrameSize = activeSize.id;
+    const options = [
+      { id: "real", label: "রিয়েল ছবি" },
+      { id: "ai", label: "AI ছবি" },
+    ];
 
-    if (activeSizeTitle) {
-      activeSizeTitle.textContent = activeSize.label;
-    }
-
-    PRINT_SIZES.forEach((size) => {
-      const count = TEMPLATES.filter((t) => t.category === "frame" && t.sizeId === size.id).length;
-      const isActive = size.id === state.activeFrameSize;
-
+    options.forEach((opt) => {
+      const active = opt.id === state.activeFramePhotoType;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "tab-btn" + (isActive ? " active" : "");
+      btn.className = "tab-btn" + (active ? " active" : "");
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(isActive));
-      btn.setAttribute("aria-label", `${size.label} (${toBanglaNumber(count)}টি ডিজাইন)`);
-      btn.title = `${size.label} (${toBanglaNumber(count)}টি ডিজাইন)`;
-      btn.textContent = size.code;
-
+      btn.setAttribute("aria-selected", String(active));
+      btn.textContent = opt.label;
       btn.addEventListener("click", () => {
-        if (state.activeFrameSize === size.id) return;
-        state.activeFrameSize = size.id;
+        if (state.activeFramePhotoType === opt.id) return;
+        state.activeFramePhotoType = opt.id;
         saveStateToStorage();
         renderFrameGallery();
         syncViewModeUI();
       });
-
-      frameSizePicker.appendChild(btn);
+      framePhotoTabs.appendChild(btn);
     });
   }
 
@@ -4272,27 +4270,34 @@
   }
 
   function renderFrameGallery() {
-    renderFrameSizePicker();
+    renderFramePhotoTabs();
     renderFrameCategoryTabs();
-    renderBareOrientationPicker(frameOrientationPicker, state.activeFrameOrientation, (nextOrient) => {
-      if (state.activeFrameOrientation === nextOrient) return;
-      state.activeFrameOrientation = nextOrient;
-      saveStateToStorage();
-      renderFrameGallery();
-      syncViewModeUI();
-    }, "lg");
     frameGalleryGrid.innerHTML = "";
 
-    TEMPLATES.filter(
+    // No size filter anymore (owner, 2026-12-15): every frame design
+    // shows at its own native size ratio, and opens in the editor at
+    // that size — per-template size availability (e.g. the PDF A4
+    // design's safe-zone sizes) is the catalog registration itself.
+    const matches = TEMPLATES.filter(
       (tpl) =>
         tpl.category === "frame" &&
-        tpl.sizeId === state.activeFrameSize &&
+        tpl.photoType === state.activeFramePhotoType &&
         (state.frameCategoryFilter === "all" || tpl.frameCategory === state.frameCategoryFilter)
-    ).forEach((tpl) => {
-      frameGalleryGrid.appendChild(
-        createTemplateCard(tpl, { orientationOverride: state.activeFrameOrientation })
-      );
-    });
+    );
+
+    if (matches.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "gallery-empty";
+      empty.textContent =
+        state.activeFramePhotoType === "ai"
+          ? "AI ছবির ডিজাইন শীঘ্রই আসছে।"
+          : "এই ক্যাটাগরিতে এখনো কোনো ডিজাইন নেই।";
+      frameGalleryGrid.appendChild(empty);
+    } else {
+      matches.forEach((tpl) => {
+        frameGalleryGrid.appendChild(createTemplateCard(tpl));
+      });
+    }
 
     syncSelectionUI();
   }
@@ -4686,11 +4691,12 @@
   // the editor.
   let designViewOpen = false;
   // Zoom state for the popup (owner feedback, 2026-12-03): the clone is
-  // first scaled to fit (designViewFit), then zoomed further with the
-  // +/− buttons or a pinch; panning rides the stage's own scrolling.
-  // Zoom-out may go BELOW the fit, down to half of it (live-verification
-  // fix, 2026-12-03): with the minimum at the fit itself, the − button
-  // was dead at the default state and read as broken.
+  // first scaled to fit (designViewFit), then zoomed further with a
+  // PINCH; panning rides the stage's own scrolling. The +/− buttons and
+  // the % label that used to sit under the design were removed at the
+  // owner's word (2026-12-03) — pinch zoom stays, the visible controls
+  // are gone. Zoom-out may go BELOW the fit, down to half of it, so a
+  // pinch-out from the default state visibly shrinks the design.
   const designViewFit = { scale: 1, natW: 0, natH: 0 };
   let designViewZoomFactor = 1;
   const DESIGN_VIEW_ZOOM_MIN = 0.5;
@@ -4709,9 +4715,6 @@
     clone.style.transform = `scale(${s})`;
     wrap.style.width = `${Math.round(designViewFit.natW * s)}px`;
     wrap.style.height = `${Math.round(designViewFit.natH * s)}px`;
-    if (designViewZoomLabel) {
-      designViewZoomLabel.textContent = `${toBanglaNumber(Math.round(designViewZoomFactor * 100))}%`;
-    }
   }
 
   function setDesignViewZoom(factor) {
@@ -4857,70 +4860,15 @@
         openTextEditPopup("eventDateTime");
       });
     });
-    renderDesignViewMissing(clone);
-  }
-
-  // Fields with no tappable element in this design (an empty details
-  // value renders nothing; a band design shows name+date combined so
-  // the date is not separately tappable; the map link is a link, not
-  // a text) get a small chip under the design in the popup, so every
-  // field stays reachable by tapping (owner, 2026-12-03).
-  function renderDesignViewMissing(clone) {
-    if (!designViewMissing) return;
-    designViewMissing.innerHTML = "";
-    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
-    const draft = state.activeTemplateId ? getOrCreateDraft(state.activeTemplateId) : null;
-    if (!tpl || !draft || !clone) {
-      designViewMissing.classList.add("hidden");
-      return;
-    }
-    const has = (sel) => Boolean(clone.querySelector(sel));
-    const missing = [];
-    if (!has(".artwork-name, .art-name, .pdfa4-name, .brday-name, .birth-name, .art-nameline")) {
-      missing.push({ field: "name", label: tpl.labels.name });
-    }
-    if (!has(".artwork-date") && !has("[data-detail-key='date']")) {
-      missing.push({ field: "date", label: tpl.labels.date });
-    }
-    if (!has(".artwork-message, .art-message, .brday-message")) {
-      missing.push({ field: "message", label: tpl.labels.message });
-    }
-    if (tpl.defaults && tpl.defaults.headline !== undefined && !has(".artwork-headline")) {
-      missing.push({ field: "headline", label: "শিরোনাম (হেডলাইন)" });
-    }
-    (tpl.detailsFields || []).forEach((key) => {
-      if (key === "date" || !DETAIL_FIELD_DEFS[key]) return;
-      const val = draft.details && draft.details[key];
-      if (key === "parents") {
-        if (!val && !has(".art-parents")) {
-          missing.push({ field: "detail:parents", label: DETAIL_FIELD_DEFS.parents.label });
-        }
-        return;
-      }
-      if (!val && !has(`[data-detail-key='${key}']`)) {
-        missing.push({ field: `detail:${key}`, label: DETAIL_FIELD_DEFS[key].label });
-      }
-    });
-    if (tpl.category === "wish") {
-      if (!has(".invite-venue-row span")) {
-        missing.push({ field: "venue", label: "ভেন্যু / অনুষ্ঠানের স্থান" });
-      }
-      if (!has(".countdown-container")) {
-        missing.push({ field: "eventDateTime", label: "ইভেন্টের তারিখ ও সময়" });
-      }
-      // The map URL never renders as editable text — always offer it.
-      missing.push({ field: "mapUrl", label: "গুগল ম্যাপ লিংক" });
-    }
-    missing.forEach(({ field, label }) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "dv-missing-chip";
-      chip.dataset.field = field;
-      chip.textContent = `✎ ${label} যোগ করুন`;
-      chip.addEventListener("click", () => openTextEditPopup(field));
-      designViewMissing.appendChild(chip);
-    });
-    designViewMissing.classList.toggle("hidden", missing.length === 0);
+    // Nothing sits under the design in this popup (owner, 2026-12-03):
+    // the standing "✎ … যোগ করুন" chips for fields with no tappable
+    // element were removed at his word — a date/message is edited ONLY
+    // by tapping that text in the design itself. (Fields with no text
+    // element of their own therefore have no entry here anymore: the
+    // BR Day date, which lives only in its calendar; the hero-calendar
+    // band's combined name+date line; the wish map link; and anything
+    // that renders nothing while empty, like a cleared birth-info
+    // message or details value — all flagged in NOTES.)
   }
 
   function openDesignView() {
@@ -4999,8 +4947,22 @@
     const trueW = clone.offsetWidth || natW;
     const trueH =
       clone.offsetHeight || sheet.offsetHeight || Math.round(trueW * 1.25);
-    const availW =
-      pureViewStage.clientWidth || Math.max(240, Math.min(window.innerWidth - 36, 900));
+    // Fit INSIDE the stage's own left/right padding (owner, 2026-12-03):
+    // clientWidth includes that padding, so an unadjusted fit scaled
+    // the design into the padding zone and it touched the popup's
+    // sides completely. Subtracting the padding leaves a small gap on
+    // both sides, aligned with the ✕ / +/− controls' 14px inset.
+    const stageCs = window.getComputedStyle
+      ? window.getComputedStyle(pureViewStage)
+      : null;
+    const stagePadX = stageCs
+      ? (parseFloat(stageCs.paddingLeft) || 0) + (parseFloat(stageCs.paddingRight) || 0)
+      : 32;
+    const availW = Math.max(
+      120,
+      (pureViewStage.clientWidth ||
+        Math.max(240, Math.min(window.innerWidth - 36, 900))) - stagePadX
+    );
     const availH = Math.round(window.innerHeight * 0.86) || 520;
     pureViewFit.scale = Math.max(0.2, Math.min(availW / trueW, availH / trueH));
     pureViewFit.natW = trueW;
@@ -8594,19 +8556,6 @@
       designViewModal.addEventListener("click", (e) => {
         if (e.target === designViewModal) closeDesignView();
       });
-    }
-    if (designViewZoomIn) {
-      designViewZoomIn.addEventListener("click", () =>
-        setDesignViewZoom(designViewZoomFactor * 1.25)
-      );
-    }
-    if (designViewZoomOut) {
-      designViewZoomOut.addEventListener("click", () =>
-        setDesignViewZoom(designViewZoomFactor / 1.25)
-      );
-    }
-    if (designViewZoomReset) {
-      designViewZoomReset.addEventListener("click", () => setDesignViewZoom(1));
     }
     if (textEditDoneBtn) {
       textEditDoneBtn.addEventListener("click", saveTextEditPopup);
