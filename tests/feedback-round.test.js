@@ -27,7 +27,13 @@
    only রিয়েল ছবি / AI ছবি, mirroring শুভেচ্ছা's ছবি / ভিডিও স্লাইডশো;
    frame templates carry photoType ('real' default, none 'ai' yet, so
    AI shows the "শীঘ্রই আসছে" empty line); cards show each design's
-   native size ratio and open at that size. */
+   native size ratio and open at that size; (11) header round
+   (owner, 2026-12-15 ~02:13): ছবির ফ্রেম / শুভেচ্ছা are two
+   separate buttons centred in the header (no joined pill), brand
+   tagline removed (icon + স্মৃতিঘর only), gallery/grid icon in
+   both bottom bars is ICON ONLY (tap does nothing — function
+   TBD by owner), category chips centred in one row with sideways
+   scroll on mobile (no wrap, no visible scrollbar). */
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
@@ -663,9 +669,26 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     css.includes(".frame-photo-tabs .tab-btn.active") &&
     css.includes(".wish-media-tabs .tab-btn.active"));
   check("gallery empty-state style present", css.includes(".gallery-empty"));
-  check("gallery grid icon + dense grid styles present",
-    css.includes(".bare-gallery-btn") && css.includes("body.gallery-dense .template-grid") &&
-    js.includes("createGalleryGridSvg") && js.includes("galleryDensity"));
+  check("gallery icon present, icon-only (no density function left)",
+    css.includes(".bare-gallery-btn") && js.includes("createGalleryGridSvg") &&
+    !js.includes("galleryDensity") && !css.includes("gallery-dense") &&
+    !js.includes("toggleGalleryDensity"));
+  check("header section buttons are separate, centred (no joined pill)",
+    css.includes("grid-template-columns: 1fr auto 1fr") &&
+    /\.header-nav \{[^}]*justify-self: center/.test(css) &&
+    !/\.header-nav \{[^}]*background:/.test(css) &&
+    /\.nav-link \{[^}]*border: 1px solid var\(--border\)/.test(css) &&
+    /\.nav-link\.active \{[^}]*background: var\(--primary\)/.test(css));
+  check("brand tagline removed, only স্মৃতিঘর remains",
+    !html.includes("brand-sub") && !css.includes(".brand-sub") &&
+    html.includes('<span class="brand-name">স্মৃতিঘর</span>'));
+  check("category chips centred, one row, sideways scroll, no scrollbar",
+    /\.filter-tabs \{[^}]*flex-wrap: nowrap/.test(css) &&
+    /\.filter-tabs \{[^}]*overflow-x: auto/.test(css) &&
+    /\.filter-tabs \{[^}]*margin: 2px auto 18px/.test(css) &&
+    /\.filter-tabs \{[^}]*scrollbar-width: none/.test(css) &&
+    css.includes(".filter-tabs::-webkit-scrollbar") &&
+    /\.filter-tabs \.tab-btn \{[^}]*flex: 0 0 auto/.test(css));
   check("photoType field + labels in app.js",
     js.includes("photoType") && js.includes("রিয়েল ছবি") && js.includes("AI ছবি") &&
     js.includes("AI ছবির ডিজাইন শীঘ্রই আসছে।"));
@@ -745,29 +768,52 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     card3rPort && (card3rPort.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
 
   // Gallery/grid icon sits in front of the direction icons in both
-  // bars and toggles a denser card grid (assumed function, 2026-12-15).
+  // bars — ICON ONLY (owner correction, 2026-12-15): tapping it must
+  // change nothing; he will say later what it should do.
   const frameGalleryBtn = d.querySelector("#frameOrientationPicker .bare-gallery-btn");
   const wishGalleryBtn = d.querySelector("#wishOrientationPicker .bare-gallery-btn");
   check("gallery icon present in both bars, before direction icons",
     Boolean(frameGalleryBtn && wishGalleryBtn) &&
     frameGalleryBtn === d.querySelector("#frameOrientationPicker").firstElementChild &&
     wishGalleryBtn === d.querySelector("#wishOrientationPicker").firstElementChild);
-  check("gallery icon is bare svg, inactive by default",
+  check("gallery icon is bare svg, no active/pressed state",
     frameGalleryBtn.querySelector("svg.orientation-svg-icon") &&
     frameGalleryBtn.textContent.trim() === "" &&
     !frameGalleryBtn.classList.contains("active") &&
-    !d.body.classList.contains("gallery-dense"));
+    !frameGalleryBtn.hasAttribute("aria-pressed") &&
+    !wishGalleryBtn.hasAttribute("aria-pressed"));
+  const cardsBeforeTap = d.querySelectorAll("#frameGalleryGrid .template-card").length;
+  const bodyClassBeforeTap = d.body.className;
   click(frameGalleryBtn);
-  check("tap turns dense grid on in both bars",
-    d.body.classList.contains("gallery-dense") &&
-    d.querySelector("#frameOrientationPicker .bare-gallery-btn").classList.contains("active") &&
-    d.querySelector("#wishOrientationPicker .bare-gallery-btn").classList.contains("active"));
-  const savedDensity = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
-  check("density choice persisted", savedDensity.galleryDensity === "dense");
-  click(d.querySelector("#wishOrientationPicker .bare-gallery-btn"));
-  check("tap in wish bar turns dense grid back off",
-    !d.body.classList.contains("gallery-dense") &&
-    !d.querySelector("#frameOrientationPicker .bare-gallery-btn").classList.contains("active"));
+  click(wishGalleryBtn);
+  check("tapping the gallery icon changes nothing",
+    d.body.className === bodyClassBeforeTap &&
+    d.querySelectorAll("#frameGalleryGrid .template-card").length === cardsBeforeTap &&
+    !d.querySelector("#frameOrientationPicker .bare-gallery-btn").classList.contains("active") &&
+    !d.querySelector("#wishOrientationPicker .bare-gallery-btn").classList.contains("active"));
+  const savedAfterTap = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
+  check("no gallery density persisted", !("galleryDensity" in savedAfterTap));
+
+  // Header: brand left (icon + স্মৃতিঘর only), the two section
+  // buttons centred as separate buttons, profile at the right.
+  const headerInner = d.querySelector(".header-inner");
+  const headerKids = [...headerInner.children].map((el) => el.className);
+  check("header order: brand, centred nav, profile",
+    headerKids[0].includes("header-left") &&
+    headerKids[1].includes("header-nav") &&
+    headerKids[2].includes("header-right"));
+  const navLinks = [...d.querySelectorAll(".header-nav .nav-link")];
+  check("two separate section buttons with their labels",
+    navLinks.length === 2 &&
+    navLinks[0].textContent === "ছবির ফ্রেম" &&
+    navLinks[1].textContent === "শুভেচ্ছা");
+  check("brand is icon + স্মৃতিঘর only, no tagline",
+    !d.querySelector(".brand-sub") &&
+    d.querySelector(".brand-name").textContent === "স্মৃতিঘর" &&
+    Boolean(d.querySelector(".brand .brand-mark")));
+  check("category chip rows present in both sections",
+    Boolean(d.querySelector("#frameCategoryTabs.filter-tabs .tab-btn")) &&
+    Boolean(d.querySelector("#wishOccasionTabs.filter-tabs .tab-btn")));
 
   // Category chips still combine with the photo-type filter.
   const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
