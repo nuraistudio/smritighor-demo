@@ -131,13 +131,14 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
 
   console.log("== DOM guest: BR Day editor preview keeps artwork (item 11 regression) ==");
   {
-    // The gallery size/orientation bar was removed (2026-12-15) — there
-    // is no landscape picker to reach a landscape state from anymore;
-    // the artwork-forced-vertical guard in buildFrameArtworkElement
-    // still covers drafts persisted with a landscape orientation.
+    // The size options were removed (2026-12-15) but the portrait/
+    // landscape direction icons were restored the same night (owner
+    // never asked to remove them); the artwork-forced-vertical guard
+    // in buildFrameArtworkElement covers landscape gallery state.
     const dom = makeDom(null);
     const d = dom.window.document;
-    check("no frame orientation picker anymore", !d.querySelector("#frameOrientationPicker"));
+    check("frame direction icons restored (2 bare buttons)",
+      d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn").length === 2);
     check("artwork orientation guard still in source",
       js.includes('if (template.artwork && orientation === "landscape") orientation = "vertical"'));
     const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-8r-brday-calendar"]');

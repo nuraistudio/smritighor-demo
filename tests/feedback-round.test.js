@@ -653,19 +653,24 @@ console.log("== DOM public mode: edit popup pinch zoom still works (controls gon
 
 console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces the size bar (2026-12-15) ==");
 {
-  check("frame bar holds only the photo-type tabs",
+  check("frame bar holds photo-type tabs + direction icons, no size picker",
     html.includes('id="framePhotoTabs"') &&
-    !html.includes('id="frameSizePicker"') &&
-    !html.includes('id="frameOrientationPicker"'));
+    html.includes('id="frameOrientationPicker"') &&
+    !html.includes('id="frameSizePicker"'));
+  check("wish bar keeps its direction icons too",
+    html.includes('id="wishOrientationPicker"'));
   check("photo tabs mirror wish media tabs styling",
     css.includes(".frame-photo-tabs .tab-btn.active") &&
     css.includes(".wish-media-tabs .tab-btn.active"));
   check("gallery empty-state style present", css.includes(".gallery-empty"));
+  check("gallery grid icon + dense grid styles present",
+    css.includes(".bare-gallery-btn") && css.includes("body.gallery-dense .template-grid") &&
+    js.includes("createGalleryGridSvg") && js.includes("galleryDensity"));
   check("photoType field + labels in app.js",
     js.includes("photoType") && js.includes("রিয়েল ছবি") && js.includes("AI ছবি") &&
     js.includes("AI ছবির ডিজাইন শীঘ্রই আসছে।"));
-  check("no size-bar state left in app.js",
-    !js.includes("activeFrameSize") && !js.includes("activeFrameOrientation"));
+  check("size state gone, direction state restored in app.js",
+    !js.includes("activeFrameSize") && js.includes("activeFrameOrientation"));
   check("section summary no longer promises size choice",
     !html.includes("প্রিন্ট সাইজ বেছে নিয়ে"));
 }
@@ -682,8 +687,17 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   check("রিয়েল ছবি selected by default",
     tabs[0].classList.contains("active") && tabs[0].getAttribute("aria-selected") === "true" &&
     !tabs[1].classList.contains("active"));
-  check("bar contains nothing else",
-    d.querySelectorAll("#framePhotoHeader button").length === 2);
+  check("bar holds 2 photo tabs + gallery icon + 2 direction icons, nothing else",
+    d.querySelectorAll("#framePhotoHeader button").length === 5);
+  const orientBtns = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
+  check("two bare direction icons (portrait / landscape)", orientBtns.length === 2);
+  check("portrait icon active by default, bare svg only",
+    orientBtns[0].classList.contains("active") &&
+    orientBtns[0].getAttribute("aria-selected") === "true" &&
+    !orientBtns[1].classList.contains("active") &&
+    orientBtns.every((b) => b.querySelector("svg.orientation-svg-icon") && b.textContent.trim() === ""));
+  check("wish bar direction icons untouched",
+    d.querySelectorAll("#wishOrientationPicker .bare-orientation-btn").length === 2);
   const realCards = d.querySelectorAll("#frameGalleryGrid .template-card");
   check("real gallery shows every frame design (75)", realCards.length === 75);
   check("no empty state in real mode", !d.querySelector("#frameGalleryGrid .gallery-empty"));
@@ -711,6 +725,49 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   check("back to real restores the gallery",
     d.querySelectorAll("#frameGalleryGrid .template-card").length === 75 &&
     !d.querySelector("#frameGalleryGrid .gallery-empty"));
+
+  // Direction icons flip card previews portrait <-> landscape.
+  const orientBtns2 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
+  click(orientBtns2[1]); // landscape
+  const orientBtns3 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
+  check("landscape icon active after tap",
+    orientBtns3[1].classList.contains("active") && !orientBtns3[0].classList.contains("active"));
+  const card3rLand = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-3r-mini-polaroid"]');
+  const sheetLand = card3rLand && card3rLand.querySelector(".artwork-sheet");
+  check("landscape flips 3R card aspect to 5 / 3.5",
+    sheetLand && (sheetLand.style.getPropertyValue("--frame-aspect") || "").includes("5 / 3.5") &&
+    sheetLand.classList.contains("is-frame-landscape"));
+  const savedOrient = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
+  check("direction choice persisted", savedOrient.activeFrameOrientation === "landscape");
+  click(orientBtns3[0]); // back to portrait
+  const card3rPort = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-3r-mini-polaroid"]');
+  check("portrait restores 3R card aspect 3.5 / 5",
+    card3rPort && (card3rPort.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
+
+  // Gallery/grid icon sits in front of the direction icons in both
+  // bars and toggles a denser card grid (assumed function, 2026-12-15).
+  const frameGalleryBtn = d.querySelector("#frameOrientationPicker .bare-gallery-btn");
+  const wishGalleryBtn = d.querySelector("#wishOrientationPicker .bare-gallery-btn");
+  check("gallery icon present in both bars, before direction icons",
+    Boolean(frameGalleryBtn && wishGalleryBtn) &&
+    frameGalleryBtn === d.querySelector("#frameOrientationPicker").firstElementChild &&
+    wishGalleryBtn === d.querySelector("#wishOrientationPicker").firstElementChild);
+  check("gallery icon is bare svg, inactive by default",
+    frameGalleryBtn.querySelector("svg.orientation-svg-icon") &&
+    frameGalleryBtn.textContent.trim() === "" &&
+    !frameGalleryBtn.classList.contains("active") &&
+    !d.body.classList.contains("gallery-dense"));
+  click(frameGalleryBtn);
+  check("tap turns dense grid on in both bars",
+    d.body.classList.contains("gallery-dense") &&
+    d.querySelector("#frameOrientationPicker .bare-gallery-btn").classList.contains("active") &&
+    d.querySelector("#wishOrientationPicker .bare-gallery-btn").classList.contains("active"));
+  const savedDensity = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
+  check("density choice persisted", savedDensity.galleryDensity === "dense");
+  click(d.querySelector("#wishOrientationPicker .bare-gallery-btn"));
+  check("tap in wish bar turns dense grid back off",
+    !d.body.classList.contains("gallery-dense") &&
+    !d.querySelector("#frameOrientationPicker .bare-gallery-btn").classList.contains("active"));
 
   // Category chips still combine with the photo-type filter.
   const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
