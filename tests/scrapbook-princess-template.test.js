@@ -229,7 +229,7 @@ const click = (el) =>
       click(cloneTitle);
       await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
       check("title tap opens text editor", !d.querySelector("#textEditModal").classList.contains("hidden"));
-      const input = d.querySelector("#textEditInput");
+      const input = d.querySelector("#textEditArea");
       check("editor holds current title", Boolean(input) &&
         input.value === "Happy 16th Birthday Zoty Buri ♡");
     }

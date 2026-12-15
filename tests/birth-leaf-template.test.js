@@ -187,7 +187,7 @@ const click = (el) =>
       click(cloneName);
       await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
       check("name tap opens text editor", !d.querySelector("#textEditModal").classList.contains("hidden"));
-      const input = d.querySelector("#textEditInput");
+      const input = d.querySelector("#textEditArea");
       check("editor holds current name", Boolean(input) && input.value === "Maisha Islam Maya");
     }
   }

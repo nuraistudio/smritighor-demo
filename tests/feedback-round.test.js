@@ -327,15 +327,15 @@ async function openDatePopup(dom) {
       click(nameEl);
       await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
       check("wheels hidden for a name", d.querySelector("#textEditWheels").classList.contains("hidden"));
-      d.querySelector("#textEditInput").value = "আগের নাম";
+      d.querySelector("#textEditArea").value = "আগের নাম";
       click(d.querySelector("#textEditDoneBtn"));
       await until(() => d.querySelector("#textEditModal").classList.contains("hidden"));
       const nameEl2 = d.querySelector("#designViewStage .pdfa4-name");
       click(nameEl2);
       const tOpen = await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
       check("text tap opens its own popup", tOpen);
-      check("text popup prefilled with current name", d.querySelector("#textEditInput").value === "আগের নাম");
-      d.querySelector("#textEditInput").value = "টেস্ট নাম";
+      check("text popup prefilled with current name", d.querySelector("#textEditArea").value === "আগের নাম");
+      d.querySelector("#textEditArea").value = "টেস্ট নাম";
       click(d.querySelector("#textEditDoneBtn"));
       const tDone = await until(() =>
         d.querySelector("#textEditModal").classList.contains("hidden") &&
@@ -415,8 +415,8 @@ async function openDatePopup(dom) {
       click(nameLine);
       const tOpen = await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
       check("nameline tap opens the name popup", tOpen);
-      check("name popup prefilled with the current name", d.querySelector("#textEditInput").value === "Rubel Ahmed");
-      d.querySelector("#textEditInput").value = "টেস্ট রুবেল";
+      check("name popup prefilled with the current name", d.querySelector("#textEditArea").value === "Rubel Ahmed");
+      d.querySelector("#textEditArea").value = "টেস্ট রুবেল";
       click(d.querySelector("#textEditDoneBtn"));
       const tDone = await until(() =>
         d.querySelector("#textEditModal").classList.contains("hidden") &&

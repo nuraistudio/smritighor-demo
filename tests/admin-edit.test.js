@@ -162,6 +162,69 @@ const TPL = "frame-a4-anniversary-hero-vertical";
       thumbs.some((el) => /translate\(10(\.0+)?cqw/.test(el.style.transform)));
   }
 
+  console.log("== Inline typing in the box + Enter line break ==");
+  {
+    const dom = makeDom(OWNER);
+    const d = dom.window.document;
+    const w = dom.window;
+    await openEditor(dom, TPL);
+    const nameEl = d.querySelector("#previewStage .four-name");
+    pointer(w, nameEl, "pointerdown", 100, 100);
+    pointer(w, d, "pointerup", 100, 100);
+    check("first tap only selects", nameEl.contentEditable !== "true");
+    // Second tap on the boxed text: type right there.
+    pointer(w, nameEl, "pointerdown", 100, 100);
+    pointer(w, d, "pointerup", 100, 100);
+    check("second tap starts inline typing", nameEl.contentEditable === "true");
+    check("inline editing class", nameEl.classList.contains("admin-inline-editing"));
+    // Enter inserts a line break, does not finish editing.
+    let inserted = null;
+    d.execCommand = (cmd) => { inserted = cmd; return true; };
+    nameEl.dispatchEvent(new w.KeyboardEvent("keydown",
+      { key: "Enter", bubbles: true, cancelable: true }));
+    check("Enter = line break", inserted === "insertLineBreak");
+    check("still editing after Enter", nameEl.contentEditable === "true");
+    nameEl.textContent = "Shakib\n& Farhana";
+    nameEl.dispatchEvent(new w.Event("blur", { bubbles: true }));
+    check("blur ends inline typing", nameEl.contentEditable !== "true");
+    const saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
+    check("multiline name saved to draft",
+      saved.drafts[TPL].name === "Shakib\n& Farhana");
+    check("line breaks render (has-line-breaks)",
+      nameEl.classList.contains("has-line-breaks"));
+    // Toolbar লেখা বদল also goes inline, not a popup.
+    click(d.querySelector('[data-att="edit"]'));
+    check("toolbar লেখা বদল = inline", nameEl.contentEditable === "true");
+    check("no popup for inline edit",
+      d.querySelector("#textEditModal").classList.contains("hidden"));
+    nameEl.dispatchEvent(new w.KeyboardEvent("keydown",
+      { key: "Escape", bubbles: true, cancelable: true }));
+  }
+
+  console.log("== Public popup: Enter line break in name ==");
+  {
+    const dom = makeDom(null);
+    const d = dom.window.document;
+    const w = dom.window;
+    await openEditor(dom, TPL);
+    click(d.querySelector("#previewStage .four-name"));
+    await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
+    const area = d.querySelector("#textEditArea");
+    check("name uses multiline textarea", !area.classList.contains("hidden"));
+    area.value = "Nur\n& Naima";
+    click(d.querySelector("#textEditDoneBtn"));
+    await sleep(80);
+    const saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
+    check("public multiline name saved", saved.drafts[TPL].name === "Nur\n& Naima");
+    const nameEl = d.querySelector("#previewStage .four-name");
+    check("preview renders line break",
+      nameEl.classList.contains("has-line-breaks") &&
+      nameEl.textContent.includes("\n"));
+  }
+
+  check("canvas export splits line breaks", js.includes('String(text).split("\\n")'));
+  check("wrap respects line breaks", js.includes("wrapCanvasParagraph"));
+
   console.log(`\nadmin-edit: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
