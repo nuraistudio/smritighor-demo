@@ -396,15 +396,26 @@
     }
     if (st.font && FONT_ROLE_STACKS[st.font]) el.style.fontFamily = FONT_ROLE_STACKS[st.font];
     if (st.color) el.style.color = st.color;
-    // Facebook-style text panel (owner, 2026-12-15 22:44-22:47):
-    // style chips Classic / Deco / Bubble, alignment, and a text
-    // background box toggle — saved in textStyles like the rest.
+    // Text panel (owner, 2026-12-15 22:44-23:32): alignment,
+    // text background box, stroke (amount + its own colour) and
+    // shadow (amount) — saved in textStyles like the rest.
+    // Amounts are 0-100; 0 = none. Old Deco saves keep their
+    // look until the owner moves a slider (explicit 0 wins).
     if (["left", "center", "right"].includes(st.align)) el.style.textAlign = st.align;
-    if (st.style === "deco") {
-      el.style.textShadow = "0 0.035em 0 rgba(0,0,0,0.28), 0 0.07em 0.12em rgba(0,0,0,0.22)";
-      el.style.letterSpacing = "0.02em";
-      el.style.webkitTextStroke = "0.012em currentColor";
+    const strokeAmt = st.stroke === undefined
+      ? (st.style === "deco" ? 15 : 0) : Number(st.stroke) || 0;
+    if (strokeAmt > 0) {
+      el.style.webkitTextStroke =
+        `${(strokeAmt * 0.0008).toFixed(4)}em ${st.strokeColor || "currentColor"}`;
     }
+    const shadowAmt = st.shadow === undefined
+      ? (st.style === "deco" ? 40 : 0) : Number(st.shadow) || 0;
+    if (shadowAmt > 0) {
+      const v = shadowAmt / 100;
+      el.style.textShadow =
+        `0 ${(0.08 * v).toFixed(3)}em ${(0.16 * v).toFixed(3)}em rgba(0,0,0,${(0.45 * v).toFixed(2)})`;
+    }
+    if (st.style === "deco") el.style.letterSpacing = "0.02em";
     if (st.bg || st.style === "bubble") {
       el.style.backgroundColor = st.color || "#111827";
       el.style.color = "#ffffff";
@@ -1047,6 +1058,24 @@
     ground: "#fdf9f6",
     colors: { ink: "#3c3230", headline: "#3c3230", shadow: "rgba(255,252,248,0.9)" },
   };
+  // Emma Rose polaroid birthday (owner reference, 2026-12-15
+  // 23:29: "এমন স্টাইলে দাও"). White ground, 5 tilted polaroids
+  // with tape, script name + small date line at the bottom.
+  // A4 vertical, birthday category, no extra text.
+  const BIRTHDAY_POLAROID_TAPE_ARTWORK = {
+    src: "assets/artwork-birthday-polaroid-tape-overlay.webp",
+    overlaySrc: "assets/artwork-birthday-polaroid-tape-overlay.webp",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.1626, y0: 0.0184, x1: 0.5376, y1: 0.2956 },
+      { x0: 0.4774, y0: 0.1488, x1: 0.8379, y1: 0.4153 },
+      { x0: 0.106, y0: 0.2503, x1: 0.4761, y1: 0.5234 },
+      { x0: 0.4373, y0: 0.4241, x1: 0.799, y1: 0.6918 },
+      { x0: 0.1056, y0: 0.5562, x1: 0.4697, y1: 0.8253 },
+    ],
+    ground: "#fcfbf9",
+    colors: { ink: "#3a3230", headline: "#3a3230", shadow: "rgba(255,252,248,0.9)" },
+  };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -1068,6 +1097,7 @@
     "pin2-baby-months": PIN2_BABY_ARTWORK,
     "pin2-family-nine": PIN2_FAMILY_ARTWORK,
     "my-family": MY_FAMILY_ARTWORK,
+    "birthday-polaroid-tape": BIRTHDAY_POLAROID_TAPE_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -3357,6 +3387,24 @@
         photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)],
       }));
 
+      // Emma Rose polaroid birthday (owner reference, 2026-12-15
+      // 23:29). A4 vertical only, birthday category, 5 photos.
+      TEMPLATES.push(defineFrameTemplate({
+        id: "frame-a4-birthday-polaroid-tape", frameCategory: "birthday",
+        sizeId: size.id,
+        title: "জন্মদিন ফ্রেম — পোলারয়েড টেপ কোলাজ",
+        description: "সাদা পটভূমিতে টেপসহ পাঁচটি হেলানো পোলারয়েড, নিচে নাম ও তারিখ।",
+        layout: "birthday-polaroid-tape",
+        labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "", name: "Emma Rose", date: "12 September 2024",
+        message: "happy 24th birthday",
+        theme: "classic", font: "hind",
+        fontRoles: { script: "Great Vibes", info: "Poppins" },
+        artwork: { main: BIRTHDAY_POLAROID_TAPE_ARTWORK.src },
+        artworkOrientation: "vertical",
+        photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)],
+      }));
+
       // Wedding reception album page (owner idea, 2026-12-15
       // 23:04). A4 landscape only, wedding category, 3 photos.
       TEMPLATES.push(defineFrameTemplate({
@@ -4943,6 +4991,16 @@
     if (template.layout === "my-family") {
       return [
         { cls: "four-headline", value: headline, cx: 0.28, top: 0.045, size: 0.075, role: "script", weight: 400, color: C.headline, width: 0.52, lineHeight: 1.05 },
+      ];
+    }
+    if (template.layout === "birthday-polaroid-tape") {
+      const dotted = parts
+        ? `${String(parts.day).padStart(2, "0")}.${String(parts.month + 1).padStart(2, "0")}.${parts.year}`
+        : dateText;
+      const line = [data.message, dotted].filter(Boolean).join("  •  ");
+      return [
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.882, size: 0.06, role: "script", weight: 400, color: C.ink, width: 0.72 },
+        { cls: "four-date", value: line, cx: 0.5, top: 0.952, size: 0.02, role: "info", weight: 500, color: C.ink, width: 0.66 },
       ];
     }
     if (template.layout === "wedding-reception") {
@@ -9132,31 +9190,36 @@
     const bar = document.createElement("div");
     bar.className = "admin-text-toolbar hidden";
     bar.id = "adminTextToolbar";
-    // Facebook-style one-line panel (owner, 2026-12-15 22:44-22:47,
-    // his Facebook screenshot): style chips Classic / Deco /
-    // Bubble, then Aa font, colour wheel, alignment and the
-    // boxed-Aa text-background toggle — everything on ONE line
-    // (sideways scroll on a phone, never wrapping down), keeping
-    // the existing লেখা বদল / arrows / A− A+ / রিসেট tools.
+    // One-line panel (owner, 2026-12-15 22:44-23:32): Aa font,
+    // colour, three alignment icons (বাম/মাঝ/ডান — one icon
+    // each), boxed-Aa background, stroke amount + stroke
+    // colour, shadow amount, ডিলিট / রিসেট — everything on ONE
+    // line (sideways scroll on a phone, never wrapping down).
+    // Classic/Deco/Bubble, লেখা বদল, arrows and A−/A+ were
+    // removed on his word (23:30); inline typing on second tap
+    // and drag/scale handles stay as they were.
+    const alignIcon = (lines) =>
+      `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${lines}</svg>`;
     bar.innerHTML = `
-      <span class="att-styles" role="group" aria-label="টেক্সট স্টাইল">
-        <button type="button" class="att-chip" data-att="style" data-style="classic">Classic</button>
-        <button type="button" class="att-chip att-chip-deco" data-att="style" data-style="deco">Deco</button>
-        <button type="button" class="att-chip att-chip-bubble" data-att="style" data-style="bubble">Bubble</button>
-      </span>
-      <button type="button" class="att-btn" data-att="edit">লেখা বদল</button>
-      <span class="att-arrows" role="group" aria-label="তীর দিয়ে সরান">
-        <button type="button" class="att-btn" data-att="left" aria-label="বামে">←</button>
-        <button type="button" class="att-btn" data-att="up" aria-label="উপরে">↑</button>
-        <button type="button" class="att-btn" data-att="down" aria-label="নিচে">↓</button>
-        <button type="button" class="att-btn" data-att="right" aria-label="ডানে">→</button>
-      </span>
-      <button type="button" class="att-btn" data-att="smaller" aria-label="ছোট">A−</button>
-      <button type="button" class="att-btn" data-att="bigger" aria-label="বড়">A+</button>
       <span class="att-aa-host"></span>
       <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
-      <button type="button" class="att-btn att-align" data-att="align" aria-label="লাইন সাজানো">☰</button>
+      <span class="att-aligns" role="group" aria-label="লাইন সাজানো">
+        <button type="button" class="att-btn att-align" data-att="align" data-align="left" aria-label="বামে">${alignIcon('<path d="M4 6h16M4 12h10M4 18h13"/>')}</button>
+        <button type="button" class="att-btn att-align" data-att="align" data-align="center" aria-label="মাঝখানে">${alignIcon('<path d="M4 6h16M7 12h10M5.5 18h13"/>')}</button>
+        <button type="button" class="att-btn att-align" data-att="align" data-align="right" aria-label="ডানে">${alignIcon('<path d="M4 6h16M10 12h10M7 18h13"/>')}</button>
+      </span>
       <button type="button" class="att-btn att-bg" data-att="bg" aria-label="টেক্সট বক্স">Aa</button>
+      <span class="att-fx" role="group" aria-label="স্ট্রোক">
+        <span class="att-fx-label">স্ট্রোক</span>
+        <input type="range" class="att-range" data-att="stroke" min="0" max="100" step="1" value="0" aria-label="স্ট্রোকের পরিমাণ">
+        <input type="color" class="att-stroke-color" data-att="stroke-color" aria-label="স্ট্রোকের রঙ" value="#111827">
+        <span class="att-fx-val" data-att-val="stroke">0</span>
+      </span>
+      <span class="att-fx" role="group" aria-label="শ্যাডো">
+        <span class="att-fx-label">শ্যাডো</span>
+        <input type="range" class="att-range" data-att="shadow" min="0" max="100" step="1" value="0" aria-label="শ্যাডোর পরিমাণ">
+        <span class="att-fx-val" data-att-val="shadow">0</span>
+      </span>
       <button type="button" class="att-btn att-delete" data-att="delete">ডিলিট</button>
       <button type="button" class="att-btn att-reset" data-att="reset">রিসেট</button>
       <span class="att-confirm hidden" data-att="confirm">
@@ -9197,34 +9260,13 @@
       const act = btn.dataset.att;
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft) return;
-      if (act === "edit") {
-        startAdminInlineEdit();
-      } else if (act === "style") {
+      if (act === "align") {
         const st = ensureTextStyle(draft, adminTextSelection.key);
-        st.style = btn.dataset.style || "classic";
-        commitAdminTextStyle();
-      } else if (act === "align") {
-        const st = ensureTextStyle(draft, adminTextSelection.key);
-        const order = ["center", "left", "right"];
-        st.align = order[(order.indexOf(st.align || "center") + 1) % order.length];
+        st.align = btn.dataset.align || "center";
         commitAdminTextStyle();
       } else if (act === "bg") {
         const st = ensureTextStyle(draft, adminTextSelection.key);
         st.bg = !st.bg;
-        commitAdminTextStyle();
-      } else if (["left", "right", "up", "down"].includes(act)) {
-        // Arrow buttons (owner, 2026-12-15 22:34): nudge the text
-        // without dragging. Step = 0.5% of sheet width per tap.
-        const st = ensureTextStyle(draft, adminTextSelection.key);
-        const step = 0.005;
-        if (act === "left") st.dx = (Number(st.dx) || 0) - step;
-        if (act === "right") st.dx = (Number(st.dx) || 0) + step;
-        if (act === "up") st.dy = (Number(st.dy) || 0) - step;
-        if (act === "down") st.dy = (Number(st.dy) || 0) + step;
-        commitAdminTextStyle();
-      } else if (act === "smaller" || act === "bigger") {
-        const st = ensureTextStyle(draft, adminTextSelection.key);
-        st.scale = clampTextScale((Number(st.scale) || 1) * (act === "bigger" ? 1.1 : 1 / 1.1));
         commitAdminTextStyle();
       } else if (act === "reset" || act === "delete") {
         // Delete-type action: হ্যাঁ/না confirmation first (standing rule).
@@ -9252,6 +9294,25 @@
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft) return;
       ensureTextStyle(draft, adminTextSelection.key).color = e.target.value;
+      commitAdminTextStyle();
+    });
+    // Stroke / shadow amount sliders + stroke colour (owner,
+    // 2026-12-15 23:32): 0 = none; saved in textStyles.
+    ["stroke", "shadow"].forEach((fx) => {
+      bar.querySelector(`[data-att="${fx}"]`).addEventListener("input", (e) => {
+        if (!adminTextSelection) return;
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft) return;
+        ensureTextStyle(draft, adminTextSelection.key)[fx] =
+          Math.max(0, Math.min(100, Number(e.target.value) || 0));
+        commitAdminTextStyle();
+      });
+    });
+    bar.querySelector('[data-att="stroke-color"]').addEventListener("input", (e) => {
+      if (!adminTextSelection) return;
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft) return;
+      ensureTextStyle(draft, adminTextSelection.key).strokeColor = e.target.value;
       commitAdminTextStyle();
     });
     adminTextToolbar = bar;
@@ -9307,17 +9368,27 @@
     const st = draft ? adminTextStyleOf(draft, adminTextSelection.key) : null;
     if (bar._fontDropdown) bar._fontDropdown.refresh();
     if (st && st.color) bar.querySelector('[data-att="color"]').value = st.color;
-    const styleName = (st && st.style) || "classic";
-    bar.querySelectorAll('[data-att="style"]').forEach((chip) => {
-      chip.classList.toggle("is-on", chip.dataset.style === styleName);
-    });
-    const alignBtn = bar.querySelector('[data-att="align"]');
     const alignName = (st && st.align) || "center";
-    alignBtn.textContent = alignName === "left" ? "☰" : alignName === "right" ? "☰" : "☰";
-    alignBtn.dataset.align = alignName;
-    alignBtn.classList.toggle("is-on", alignName !== "center");
+    bar.querySelectorAll('[data-att="align"]').forEach((btn) => {
+      const on = btn.dataset.align === alignName;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     bar.querySelector('[data-att="bg"]').classList.toggle(
       "is-on", Boolean(st && (st.bg || st.style === "bubble")));
+    const fxVal = (key, legacy) => {
+      if (!st) return 0;
+      if (st[key] !== undefined) return Number(st[key]) || 0;
+      return st.style === "deco" ? legacy : 0;
+    };
+    [["stroke", 15], ["shadow", 40]].forEach(([fx, legacy]) => {
+      const v = fxVal(fx, legacy);
+      bar.querySelector(`[data-att="${fx}"]`).value = String(v);
+      bar.querySelector(`[data-att-val="${fx}"]`).textContent = String(v);
+    });
+    if (st && st.strokeColor) {
+      bar.querySelector('[data-att="stroke-color"]').value = st.strokeColor;
+    }
   }
 
   function positionAdminSelectionBox() {
@@ -10081,15 +10152,34 @@
             if (m) ctx.font = `${m[1]}${m[2]}px ${FONT_ROLE_STACKS[st.font]}`;
           }
           if (st.color) ctx.fillStyle = st.color;
-          // Facebook-panel style in export: Deco = soft shadow,
-          // Bubble / boxed-Aa = rounded background box, white text.
-          if (st.style === "deco") {
-            const mf = ctx.font.match(/(\d+(?:\.\d+)?)px/);
-            const fs = mf ? Number(mf[1]) : 16;
-            ctx.shadowColor = "rgba(0,0,0,0.35)";
-            ctx.shadowBlur = fs * 0.06;
-            ctx.shadowOffsetY = fs * 0.04;
+          // Panel stroke/shadow in export (owner, 2026-12-15
+          // 23:32): amounts 0-100 mirror the DOM formulas; stroke
+          // has its own colour. Bubble / boxed-Aa = rounded
+          // background box, white text. Old Deco saves keep
+          // their look until a slider moves (explicit 0 wins).
+          const mf0 = ctx.font.match(/(\d+(?:\.\d+)?)px/);
+          const fs0 = mf0 ? Number(mf0[1]) : 16;
+          const shadowAmt = st.shadow === undefined
+            ? (st.style === "deco" ? 40 : 0) : Number(st.shadow) || 0;
+          if (shadowAmt > 0) {
+            const v = shadowAmt / 100;
+            ctx.shadowColor = `rgba(0,0,0,${(0.45 * v).toFixed(2)})`;
+            ctx.shadowBlur = fs0 * 0.16 * v;
+            ctx.shadowOffsetY = fs0 * 0.08 * v;
           }
+          const strokeAmt = st.stroke === undefined
+            ? (st.style === "deco" ? 15 : 0) : Number(st.stroke) || 0;
+          const drawStyledText = (ln, lx, ly) => {
+            if (strokeAmt > 0) {
+              ctx.save();
+              ctx.strokeStyle = st.strokeColor || ctx.fillStyle;
+              ctx.lineWidth = fs0 * 0.0008 * strokeAmt;
+              ctx.lineJoin = "round";
+              ctx.strokeText(ln, lx, ly, maxWidth);
+              ctx.restore();
+            }
+            origFillText(ln, lx, ly, maxWidth);
+          };
           const drawBoxedLine = (ln, ly) => {
             const mf = ctx.font.match(/(\d+(?:\.\d+)?)px/);
             const fs = mf ? Number(mf[1]) : 16;
@@ -10107,7 +10197,7 @@
             ctx.restore();
             ctx.save();
             ctx.fillStyle = "#ffffff";
-            origFillText(ln, 0, ly, maxWidth);
+            drawStyledText(ln, 0, ly);
             ctx.restore();
           };
           if (Number(st.width) > 0 && hit.value === t) {
@@ -10141,13 +10231,13 @@
                 drawBoxedLine(ln, i * pitch);
                 ctx.restore();
               } else {
-                origFillText(ln, lx, i * pitch, maxWidth);
+                drawStyledText(ln, lx, i * pitch);
               }
             });
           } else if (st.bg || st.style === "bubble") {
             drawBoxedLine(text, 0);
           } else {
-            origFillText(text, 0, 0, maxWidth);
+            drawStyledText(text, 0, 0);
           }
           ctx.restore();
         };

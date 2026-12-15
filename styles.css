@@ -5609,10 +5609,10 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
   min-height: 1em;
 }
 
-/* Facebook-style one-line admin text panel (owner, 2026-12-15
-   22:44-22:47): dark rounded bar, style chips Classic/Deco/
-   Bubble, Aa font, colour wheel, alignment, boxed-Aa — ALL on
-   one line; a phone scrolls it sideways, it never wraps down. */
+/* One-line admin text panel (owner, 2026-12-15 22:44-23:32):
+   dark rounded bar, Aa font, colour wheel, three alignment
+   icons, boxed-Aa, stroke/shadow sliders — ALL on one line;
+   a phone scrolls it sideways, it never wraps down. */
 .admin-text-toolbar {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -5626,22 +5626,6 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
 }
 .admin-text-toolbar::-webkit-scrollbar { display: none; }
 .admin-text-toolbar > * { flex: 0 0 auto; }
-.admin-text-toolbar .att-styles { display: inline-flex; gap: 5px; }
-.admin-text-toolbar .att-chip {
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.22);
-  border: none;
-  border-radius: 12px;
-  padding: 6px 13px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.admin-text-toolbar .att-chip.is-on { background: #ffffff; color: #111827; }
-.admin-text-toolbar .att-chip-deco { letter-spacing: 0.04em; }
-.admin-text-toolbar .att-chip-bubble { border-radius: 999px; }
 .admin-text-toolbar .att-btn { white-space: nowrap; border-radius: 10px; }
 .admin-text-toolbar .att-btn.is-on { background: #ffffff; color: #111827; }
 .admin-text-toolbar .att-aa {
@@ -5670,9 +5654,29 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
 .admin-text-toolbar .att-color::-webkit-color-swatch-wrapper { padding: 0; }
 .admin-text-toolbar .att-color::-webkit-color-swatch { border: none; border-radius: 50%; background: transparent; }
 .admin-text-toolbar .att-color::-moz-color-swatch { border: none; border-radius: 50%; background: transparent; }
-.admin-text-toolbar .att-align { min-width: 38px; font-size: 1rem; line-height: 1; }
-.admin-text-toolbar .att-align[data-align="left"] { text-align: left; }
-.admin-text-toolbar .att-align[data-align="right"] { text-align: right; }
+.admin-text-toolbar .att-aligns { display: inline-flex; gap: 3px; }
+.admin-text-toolbar .att-align {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; padding: 5px 7px; line-height: 0;
+}
+.admin-text-toolbar .att-fx {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 4px 9px;
+}
+.admin-text-toolbar .att-fx-label { font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.admin-text-toolbar .att-range { width: 84px; accent-color: #ffffff; cursor: pointer; }
+.admin-text-toolbar .att-fx-val {
+  font-size: 0.78rem; min-width: 24px; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-text-toolbar .att-stroke-color {
+  width: 26px; height: 26px; border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%; padding: 0; background: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none; overflow: hidden;
+}
+.admin-text-toolbar .att-stroke-color::-webkit-color-swatch-wrapper { padding: 0; }
+.admin-text-toolbar .att-stroke-color::-webkit-color-swatch { border: none; border-radius: 50%; }
+.admin-text-toolbar .att-stroke-color::-moz-color-swatch { border: none; border-radius: 50%; }
 .admin-text-toolbar .att-bg {
   font-weight: 700;
   border: 2px solid rgba(255, 255, 255, 0.85);
@@ -5687,7 +5691,6 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
 
 .admin-text-handle.handle-e { right: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
 .admin-text-handle.handle-w { left: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
-.att-arrows { display: inline-flex; gap: 2px; }
 
 /* Custom font dropdown (owner, 2026-12-15 23:27): each font
    name in the list is written in its OWN font style, with a ✓
