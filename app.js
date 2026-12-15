@@ -154,6 +154,107 @@
     return FONT_ROLE_STACKS[resolveFontRoleName(template, role)] || FONT_ROLE_STACKS["Hind Siliguri"];
   }
 
+  // Sheet text elements a tap can edit (preview direct edit, admin
+  // selection, design popup), mapped to the draft field they feed, mapped to the
+  // draft field they feed. The details icon row carries its key on the
+  // cell (data-detail-key) and is wired separately below.
+  const ADMIN_TEXT_FIELDS = [
+    { cls: "artwork-name", field: "name" },
+    { cls: "art-name", field: "name" },
+    { cls: "pdfa4-name", field: "name" },
+    { cls: "brday-name", field: "name" },
+    { cls: "birth-name", field: "name" },
+    { cls: "art-nameline", field: "name" },
+    { cls: "art-parents", field: "detail:parents" },
+    { cls: "artwork-headline", field: "headline" },
+    { cls: "artwork-date", field: "date" },
+    { cls: "artwork-message", field: "message" },
+    { cls: "art-message", field: "message" },
+    { cls: "brday-message", field: "message" },
+    { cls: "leaf-headline", field: "headline" },
+    { cls: "leaf-name", field: "name" },
+    { cls: "leaf-parents", field: "detail:parents" },
+    { cls: "leaf-day", field: "detail:birthDay" },
+    { cls: "leaf-time", field: "detail:birthTime" },
+    { cls: "leaf-date", field: "date" },
+    { cls: "leaf-weight", field: "detail:weight" },
+    { cls: "leaf-height", field: "detail:height" },
+    { cls: "leaf-hospital", field: "detail:hospital" },
+    { cls: "scrap-quote", field: "headline" },
+    { cls: "scrap-name1", field: "detail:photoName1" },
+    { cls: "scrap-name2", field: "detail:photoName2" },
+    { cls: "scrap-name3", field: "detail:photoName3" },
+    { cls: "scrap-letter", field: "message" },
+    { cls: "scrap-title", field: "name" },
+    { cls: "scrap-cal", field: "date" },
+    { cls: "princess-headline", field: "headline" },
+    { cls: "princess-name", field: "name" },
+    { cls: "princess-parents", field: "detail:parents" },
+    { cls: "princess-month", field: "date" },
+    { cls: "princess-date", field: "date" },
+    { cls: "princess-time", field: "detail:birthTime" },
+    { cls: "princess-hospital", field: "detail:hospital" },
+    { cls: "princess-weight", field: "detail:weight" },
+    { cls: "four-headline", field: "headline" },
+    { cls: "four-name", field: "name" },
+    { cls: "four-date", field: "date" },
+  ];
+
+  // Admin text styling (owner, 2026-12-15 night): in admin (সাজানো)
+  // mode every text on the design can be grabbed and moved, scaled
+  // from its corner handles, re-fonted and re-coloured, directly on
+  // the editor preview — no "এখানে এডিট করুন" popup needed, and that
+  // button no longer shows in public mode at all. The override lives
+  // on the draft as textStyles[key] = {dx, dy, scale, font, color};
+  // dx/dy are fractions of the sheet WIDTH (so cqw in the DOM and
+  // px in the canvas export agree at every size). It is applied in
+  // buildArtworkElement, so mosaic, preview, popups and print share
+  // it, and the canvas exporter mirrors it (see renderArtworkToCanvas).
+  function adminTextStyleOf(data, key) {
+    const all = data && data.textStyles;
+    const st = all && typeof all === "object" ? all[key] : null;
+    return st && typeof st === "object" ? st : null;
+  }
+
+  function applyAdminTextStyle(el, st) {
+    if (!st) return;
+    const dx = Number(st.dx) || 0;
+    const dy = Number(st.dy) || 0;
+    const scale = Number(st.scale) || 1;
+    if (dx || dy || scale !== 1) {
+      el.style.transform =
+        `translate(${(dx * 100).toFixed(3)}cqw, ${(dy * 100).toFixed(3)}cqw) scale(${scale})`;
+      el.style.transformOrigin = "center center";
+    }
+    if (st.font && FONT_ROLE_STACKS[st.font]) el.style.fontFamily = FONT_ROLE_STACKS[st.font];
+    if (st.color) el.style.color = st.color;
+  }
+
+  // Tag every editable text on a freshly built sheet with its key +
+  // field and apply any admin override. Details cells carry their
+  // key on data-detail-key; their value span is the text.
+  function tagSheetTexts(sheet, data) {
+    ADMIN_TEXT_FIELDS.forEach(({ cls, field }) => {
+      sheet.querySelectorAll(`.${cls}`).forEach((el) => {
+        el.dataset.adminTextKey = cls;
+        el.dataset.adminTextField = field;
+        el.dataset.origFont = el.style.fontFamily || "";
+        el.dataset.origColor = el.style.color || "";
+        applyAdminTextStyle(el, adminTextStyleOf(data, cls));
+      });
+    });
+    sheet.querySelectorAll("[data-detail-key]").forEach((cell) => {
+      const key = `detail:${cell.dataset.detailKey}`;
+      const target = cell.querySelector(".details-icon-value") || cell;
+      target.dataset.adminTextKey = key;
+      target.dataset.adminTextField = key === "detail:date" ? "date" : key;
+      target.dataset.origFont = target.style.fontFamily || "";
+      target.dataset.origColor = target.style.color || "";
+      applyAdminTextStyle(target, adminTextStyleOf(data, key));
+    });
+    return sheet;
+  }
+
   // ---------------------------------------------------------------------
   // Artwork-layer designs (birth-info / hero-calendar): the decoration is
   // a finished high-resolution artwork image with blank photo windows and
@@ -4913,10 +5014,21 @@
   }
 
   function buildArtworkElement(template, data, options = {}) {
-    if (template.category === "wish") {
-      return buildWishArtworkElement(template, data, options);
-    }
-    return buildFrameArtworkElement(template, data, options);
+    const sheet =
+      template.category === "wish"
+        ? buildWishArtworkElement(template, data, options)
+        : buildFrameArtworkElement(template, data, options);
+    return tagSheetTexts(sheet, data);
+  }
+
+  // Gallery/mosaic thumbs draw the template defaults, but the
+  // owner's admin text styling (position/size/font/colour) must
+  // show there too — merge only textStyles from the saved draft,
+  // never the customer's own text/photos.
+  function thumbDataFor(template) {
+    const draft = state.drafts[template.id];
+    if (!draft || !draft.textStyles) return template.defaults;
+    return { ...template.defaults, textStyles: draft.textStyles };
   }
 
   // =========================================================================
@@ -4978,6 +5090,12 @@
     const isView = state.viewMode === "view";
     document.body.classList.toggle("mode-view", isView);
     document.body.classList.toggle("mode-arrange", !isView);
+    // Owner (2026-12-15 night): public mode has no "এখানে এডিট
+    // করুন" button at all — editing happens by tapping the photo /
+    // text directly on the preview. Admin keeps the button (the
+    // design popup path) alongside direct admin text editing.
+    if (editDesignBtn) editDesignBtn.classList.toggle("hidden", isView);
+    clearAdminTextSelection();
 
     document.querySelectorAll(".template-card[data-template-id]").forEach((card) => {
       const tpl = getTemplateById(card.dataset.templateId);
@@ -5324,7 +5442,7 @@
     // or tick affordance. The card's is-selected class stays as a quiet
     // state ring only.
     thumb.appendChild(
-      buildArtworkElement(template, template.defaults, {
+      buildArtworkElement(template, thumbDataFor(template), {
         isThumb: true,
         orientationOverride,
         mediaModeOverride,
@@ -6017,7 +6135,7 @@
     const thumb = document.createElement("div");
     thumb.className = "gallery-mosaic-thumb";
     thumb.appendChild(
-      buildArtworkElement(template, template.defaults, {
+      buildArtworkElement(template, thumbDataFor(template), {
         isThumb: true,
         // Artwork follows the tile's own shape (mixed
         // landscape/vertical), so nothing is distorted.
@@ -6880,50 +6998,7 @@
     applyDesignViewZoom();
   }
 
-  // Sheet text elements a tap can edit inside the popup, mapped to the
-  // draft field they feed. The details icon row carries its key on the
-  // cell (data-detail-key) and is wired separately below.
-  const DESIGN_VIEW_TEXT_FIELDS = [
-    { cls: "artwork-name", field: "name" },
-    { cls: "art-name", field: "name" },
-    { cls: "pdfa4-name", field: "name" },
-    { cls: "brday-name", field: "name" },
-    { cls: "birth-name", field: "name" },
-    { cls: "art-nameline", field: "name" },
-    { cls: "art-parents", field: "detail:parents" },
-    { cls: "artwork-headline", field: "headline" },
-    { cls: "artwork-date", field: "date" },
-    { cls: "artwork-message", field: "message" },
-    { cls: "art-message", field: "message" },
-    { cls: "brday-message", field: "message" },
-    { cls: "leaf-headline", field: "headline" },
-    { cls: "leaf-name", field: "name" },
-    { cls: "leaf-parents", field: "detail:parents" },
-    { cls: "leaf-day", field: "detail:birthDay" },
-    { cls: "leaf-time", field: "detail:birthTime" },
-    { cls: "leaf-date", field: "date" },
-    { cls: "leaf-weight", field: "detail:weight" },
-    { cls: "leaf-height", field: "detail:height" },
-    { cls: "leaf-hospital", field: "detail:hospital" },
-    { cls: "scrap-quote", field: "headline" },
-    { cls: "scrap-name1", field: "detail:photoName1" },
-    { cls: "scrap-name2", field: "detail:photoName2" },
-    { cls: "scrap-name3", field: "detail:photoName3" },
-    { cls: "scrap-letter", field: "message" },
-    { cls: "scrap-title", field: "name" },
-    { cls: "scrap-cal", field: "date" },
-    { cls: "princess-headline", field: "headline" },
-    { cls: "princess-name", field: "name" },
-    { cls: "princess-parents", field: "detail:parents" },
-    { cls: "princess-month", field: "date" },
-    { cls: "princess-date", field: "date" },
-    { cls: "princess-time", field: "detail:birthTime" },
-    { cls: "princess-hospital", field: "detail:hospital" },
-    { cls: "princess-weight", field: "detail:weight" },
-    { cls: "four-headline", field: "headline" },
-    { cls: "four-name", field: "name" },
-    { cls: "four-date", field: "date" },
-  ];
+  const DESIGN_VIEW_TEXT_FIELDS = ADMIN_TEXT_FIELDS;
 
   function renderDesignViewClone() {
     if (!designViewStage || !previewStage) return;
@@ -8302,21 +8377,283 @@
     }
   }
 
+  // =========================================================================
+  // Direct preview editing (owner, 2026-12-15 night): no need to go
+  // inside "এখানে এডিট করুন" — tap a photo/text right on the editor
+  // preview. Public mode: text tap opens that text's editor popup,
+  // photo tap opens the photo editor (as before), and the এডিট করুন
+  // button is gone. Admin (সাজানো) mode: text tap selects it — blue
+  // box with corner handles (his screenshot) — drag moves it, a
+  // corner handle scales the font, and the small toolbar changes
+  // font / size / colour or opens the text editor. Everything saves
+  // to draft.textStyles, so mosaic, preview, popups and HD export
+  // all show the same position/size/font.
+  // =========================================================================
+  let adminTextSelection = null; // {key, field, el, sheet, box}
+  let adminTextToolbar = null;
+
+  function isAdminMode() {
+    return state.viewMode === "arrange" && isOwnerUser(state.user);
+  }
+
+  function ensureAdminTextToolbar() {
+    if (adminTextToolbar) return adminTextToolbar;
+    const bar = document.createElement("div");
+    bar.className = "admin-text-toolbar hidden";
+    bar.id = "adminTextToolbar";
+    bar.innerHTML = `
+      <button type="button" class="att-btn" data-att="edit">লেখা বদল</button>
+      <button type="button" class="att-btn" data-att="smaller" aria-label="ছোট">A−</button>
+      <button type="button" class="att-btn" data-att="bigger" aria-label="বড়">A+</button>
+      <select class="att-font" data-att="font" aria-label="ফন্ট"></select>
+      <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
+      <button type="button" class="att-btn att-reset" data-att="reset">রিসেট</button>
+      <span class="att-confirm hidden" data-att="confirm">
+        <span>মুছবেন?</span>
+        <button type="button" class="att-btn" data-att="reset-yes">হ্যাঁ</button>
+        <button type="button" class="att-btn" data-att="reset-no">না</button>
+      </span>`;
+    const select = bar.querySelector('[data-att="font"]');
+    Object.keys(FONT_ROLE_STACKS).forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      opt.style.fontFamily = FONT_ROLE_STACKS[name];
+      select.appendChild(opt);
+    });
+    if (previewStage && previewStage.parentNode) {
+      previewStage.parentNode.insertBefore(bar, previewStage.nextSibling);
+    }
+    bar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-att]");
+      if (!btn || !adminTextSelection) return;
+      const act = btn.dataset.att;
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft) return;
+      if (act === "edit") {
+        openTextEditPopup(adminTextSelection.field);
+      } else if (act === "smaller" || act === "bigger") {
+        const st = ensureTextStyle(draft, adminTextSelection.key);
+        st.scale = clampTextScale((Number(st.scale) || 1) * (act === "bigger" ? 1.1 : 1 / 1.1));
+        commitAdminTextStyle();
+      } else if (act === "reset") {
+        // Delete-type action: হ্যাঁ/না confirmation first (standing rule).
+        bar.querySelector('[data-att="confirm"]').classList.remove("hidden");
+      } else if (act === "reset-no") {
+        bar.querySelector('[data-att="confirm"]').classList.add("hidden");
+      } else if (act === "reset-yes") {
+        bar.querySelector('[data-att="confirm"]').classList.add("hidden");
+        if (draft.textStyles) delete draft.textStyles[adminTextSelection.key];
+        draft.touched = true;
+        saveStateToStorage();
+        renderLivePreview();
+      }
+    });
+    select.addEventListener("change", () => {
+      if (!adminTextSelection) return;
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft) return;
+      ensureTextStyle(draft, adminTextSelection.key).font = select.value;
+      commitAdminTextStyle();
+    });
+    bar.querySelector('[data-att="color"]').addEventListener("input", (e) => {
+      if (!adminTextSelection) return;
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft) return;
+      ensureTextStyle(draft, adminTextSelection.key).color = e.target.value;
+      commitAdminTextStyle();
+    });
+    adminTextToolbar = bar;
+    return bar;
+  }
+
+  function clampTextScale(v) {
+    return Math.max(0.3, Math.min(3, Math.round(v * 1000) / 1000));
+  }
+
+  function ensureTextStyle(draft, key) {
+    if (!draft.textStyles || typeof draft.textStyles !== "object") draft.textStyles = {};
+    if (!draft.textStyles[key]) draft.textStyles[key] = { dx: 0, dy: 0, scale: 1 };
+    return draft.textStyles[key];
+  }
+
+  function commitAdminTextStyle() {
+    if (!adminTextSelection) return;
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft) return;
+    draft.touched = true;
+    saveStateToStorage();
+    const st = adminTextStyleOf(draft, adminTextSelection.key);
+    // Re-apply from scratch so a removed font/colour also clears.
+    adminTextSelection.el.style.transform = "";
+    adminTextSelection.el.style.fontFamily = adminTextSelection.el.dataset.origFont || "";
+    adminTextSelection.el.style.color = adminTextSelection.el.dataset.origColor || "";
+    applyAdminTextStyle(adminTextSelection.el, st);
+    positionAdminSelectionBox();
+    syncAdminToolbar();
+  }
+
+  function syncAdminToolbar() {
+    const bar = ensureAdminTextToolbar();
+    if (!adminTextSelection) {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    const st = draft ? adminTextStyleOf(draft, adminTextSelection.key) : null;
+    if (st && st.font) bar.querySelector('[data-att="font"]').value = st.font;
+    if (st && st.color) bar.querySelector('[data-att="color"]').value = st.color;
+  }
+
+  function positionAdminSelectionBox() {
+    if (!adminTextSelection) return;
+    const { el, sheet, box } = adminTextSelection;
+    const sr = sheet.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const sw = sr.width || sheet.offsetWidth || 400;
+    const sh = sr.height || sheet.offsetHeight || 400;
+    box.style.left = `${(((er.left - sr.left) / sw) * 100).toFixed(3)}%`;
+    box.style.top = `${(((er.top - sr.top) / sh) * 100).toFixed(3)}%`;
+    box.style.width = `${((er.width / sw) * 100).toFixed(3)}%`;
+    box.style.height = `${((er.height / sh) * 100).toFixed(3)}%`;
+  }
+
+  function clearAdminTextSelection() {
+    if (adminTextSelection && adminTextSelection.box) adminTextSelection.box.remove();
+    adminTextSelection = null;
+    if (adminTextToolbar) adminTextToolbar.classList.add("hidden");
+  }
+
+  function selectAdminText(el, sheet) {
+    clearAdminTextSelection();
+    if (getComputedStyle(sheet).position === "static") sheet.style.position = "relative";
+    const box = document.createElement("div");
+    box.className = "admin-text-selection";
+    ["nw", "ne", "sw", "se"].forEach((corner) => {
+      const h = document.createElement("span");
+      h.className = `admin-text-handle handle-${corner}`;
+      h.dataset.corner = corner;
+      box.appendChild(h);
+    });
+    sheet.appendChild(box);
+    adminTextSelection = {
+      key: el.dataset.adminTextKey,
+      field: el.dataset.adminTextField,
+      el,
+      sheet,
+      box,
+    };
+    positionAdminSelectionBox();
+    syncAdminToolbar();
+    wireAdminSelectionDrag();
+  }
+
+  function wireAdminSelectionDrag() {
+    const sel = adminTextSelection;
+    if (!sel) return;
+    sel.box.querySelectorAll(".admin-text-handle").forEach((handle) => {
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft) return;
+        const st = ensureTextStyle(draft, sel.key);
+        const startScale = Number(st.scale) || 1;
+        const er = sel.el.getBoundingClientRect();
+        const cx = er.left + er.width / 2;
+        const cy = er.top + er.height / 2;
+        const startDist = Math.hypot(e.clientX - cx, e.clientY - cy);
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const move = (ev) => {
+          const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+          st.scale = clampTextScale(
+            startDist > 4
+              ? startScale * (dist / startDist)
+              : startScale + ((ev.clientX - startX) + (ev.clientY - startY)) / 200
+          );
+          commitAdminTextStyle();
+        };
+        const up = () => {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+      });
+    });
+  }
+
+  function wirePreviewDirectEdit(sheet, tpl, draft) {
+    sheet.querySelectorAll("[data-admin-text-key]").forEach((el) => {
+      el.classList.add("preview-text-tap");
+      el.addEventListener("click", (e) => {
+        if (isAdminMode()) return; // selection happens on pointerdown
+        e.stopPropagation();
+        openTextEditPopup(el.dataset.adminTextField);
+      });
+      el.addEventListener("dblclick", (e) => {
+        if (!isAdminMode()) return;
+        e.stopPropagation();
+        openTextEditPopup(el.dataset.adminTextField);
+      });
+      el.addEventListener("pointerdown", (e) => {
+        if (!isAdminMode()) return;
+        e.preventDefault();
+        selectAdminText(el, sheet);
+        const d = getOrCreateDraft(state.activeTemplateId);
+        if (!d) return;
+        const st = ensureTextStyle(d, el.dataset.adminTextKey);
+        const startDx = Number(st.dx) || 0;
+        const startDy = Number(st.dy) || 0;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const sheetW = sheet.getBoundingClientRect().width || sheet.offsetWidth || 400;
+        let moved = false;
+        const move = (ev) => {
+          const ddx = (ev.clientX - startX) / sheetW;
+          const ddy = (ev.clientY - startY) / sheetW;
+          if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 3) moved = true;
+          if (!moved) return;
+          st.dx = Math.round((startDx + ddx) * 10000) / 10000;
+          st.dy = Math.round((startDy + ddy) * 10000) / 10000;
+          commitAdminTextStyle();
+        };
+        const up = () => {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+      });
+    });
+    sheet.addEventListener("pointerdown", (e) => {
+      if (!isAdminMode()) return;
+      if (e.target === sheet || e.target.classList.contains("artwork-overlay") ||
+          e.target.classList.contains("artwork-bg")) {
+        clearAdminTextSelection();
+      }
+    });
+  }
+
   function renderLivePreview() {
     clearLiveTimers();
     const tpl = getTemplateById(state.activeTemplateId);
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!tpl || !draft) return;
 
+    clearAdminTextSelection();
     previewStage.innerHTML = "";
-    previewStage.appendChild(
-      buildArtworkElement(tpl, draft, {
-        isThumb: false,
-        bindLiveTimers: true,
-        interactiveDrag: tpl.category === "frame",
-        onPhotoTap: (slotIndex) => openPhotoEditor(slotIndex),
-      })
-    );
+    const sheet = buildArtworkElement(tpl, draft, {
+      isThumb: false,
+      bindLiveTimers: true,
+      interactiveDrag: tpl.category === "frame",
+      onPhotoTap: (slotIndex) => openPhotoEditor(slotIndex),
+    });
+    previewStage.appendChild(sheet);
+    wirePreviewDirectEdit(sheet, tpl, draft);
+    if (editDesignBtn) editDesignBtn.classList.toggle("hidden", !isAdminMode());
   }
 
   // =========================================================================
@@ -8434,6 +8771,49 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
+
+    // Admin text styling in the HD export (owner, 2026-12-15
+    // night): every layout below draws its texts with fillText, so
+    // the override is mirrored here in one place — a drawn string
+    // that matches an overridden field's value (or a wrapped line
+    // of it) is translated by dx/dy (fractions of the sheet width,
+    // same as the DOM cqw), scaled about its anchor, and re-fonted
+    // / re-coloured when the owner set those. No override = the
+    // original fillText, untouched.
+    if (data.textStyles && typeof data.textStyles === "object") {
+      const fieldValue = (field) => {
+        if (field.startsWith("detail:")) {
+          return ((data.details || {})[field.slice(7)] || "").trim();
+        }
+        return (data[field] || "").trim();
+      };
+      const styled = ADMIN_TEXT_FIELDS
+        .map(({ cls, field }) => ({ st: adminTextStyleOf(data, cls), value: fieldValue(field) }))
+        .concat(Object.keys(data.textStyles)
+          .filter((k) => k.startsWith("detail:"))
+          .map((k) => ({ st: adminTextStyleOf(data, k), value: fieldValue(k) })))
+        .filter((x) => x.st && x.value);
+      if (styled.length) {
+        const origFillText = ctx.fillText.bind(ctx);
+        ctx.fillText = (text, x, y, maxWidth) => {
+          const t = String(text).trim();
+          const hit = t && styled.find((x2) => x2.value === t || x2.value.includes(t));
+          if (!hit) return origFillText(text, x, y, maxWidth);
+          const st = hit.st;
+          ctx.save();
+          ctx.translate(x + (Number(st.dx) || 0) * width, y + (Number(st.dy) || 0) * width);
+          const sc = Number(st.scale) || 1;
+          if (sc !== 1) ctx.scale(sc, sc);
+          if (st.font && FONT_ROLE_STACKS[st.font]) {
+            const m = ctx.font.match(/^(.*?)(\d+(?:\.\d+)?)px\s+.*$/);
+            if (m) ctx.font = `${m[1]}${m[2]}px ${FONT_ROLE_STACKS[st.font]}`;
+          }
+          if (st.color) ctx.fillStyle = st.color;
+          origFillText(text, 0, 0, maxWidth);
+          ctx.restore();
+        };
+      }
+    }
 
     const themeColors = THEME_PALETTES[data.theme || tpl.defaults.theme || "classic"] || THEME_PALETTES.classic;
     const fontInfo = FONT_CHOICES[data.font || tpl.defaults.font || "hind"] || FONT_CHOICES.hind;

@@ -5443,3 +5443,78 @@ button.wheel-cap-btn {
     inset -0.35cqw 0 0.9cqw rgba(30, 16, 8, 0.14);
   pointer-events: none;
 }
+
+/* Direct preview editing + admin text selection (owner,
+   2026-12-15 night): tap photo/text on the preview itself; admin
+   text tap shows the blue box with corner handles from his
+   screenshot, drag moves, handle scales, toolbar re-fonts. */
+.preview-text-tap { cursor: pointer; }
+body.mode-arrange .preview-text-tap { cursor: move; touch-action: none; }
+.admin-text-selection {
+  position: absolute;
+  border: 2px solid #2563eb;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 40;
+}
+.admin-text-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px solid #2563eb;
+  box-sizing: border-box;
+  pointer-events: auto;
+  touch-action: none;
+}
+.handle-nw { left: -7px; top: -7px; cursor: nwse-resize; }
+.handle-ne { right: -7px; top: -7px; cursor: nesw-resize; }
+.handle-sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
+.handle-se { right: -7px; bottom: -7px; cursor: nwse-resize; }
+.admin-text-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #0f172a;
+  color: #ffffff;
+}
+.admin-text-toolbar.hidden { display: none; }
+.admin-text-toolbar .att-btn {
+  font: inherit;
+  font-size: 0.8rem;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.admin-text-toolbar .att-font {
+  font-size: 0.8rem;
+  max-width: 150px;
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.admin-text-toolbar .att-color {
+  width: 36px;
+  height: 28px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.admin-text-toolbar .att-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+.admin-text-toolbar .att-confirm.hidden { display: none; }
+/* Preview texts receive taps themselves (direct edit); artwork
+   text layers are pointer-events:none in the sheet so photo taps
+   pass through — only inside the editor preview they turn back on. */
+#previewStage .preview-text-tap {
+  pointer-events: auto;
+}
