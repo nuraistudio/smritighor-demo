@@ -29,3 +29,15 @@ link in `index.html`); this local copy is the owner's exact file, kept as
 the recorded source. Glyph coverage verified: full Latin, digits and
 common punctuation; no Bangla glyphs (the role stack falls back to the
 Bengali fonts for Bangla input, like the other script stacks).
+
+# Fonts for the birth-details leaf template
+
+| File | Font | Used for | Source | Licence |
+| --- | --- | --- | --- | --- |
+| `DancingScript-Bold.ttf` | Dancing Script (Bold, 700) | The name in the owner's birth-details leaf design (photo of a printed frame, 2026-12-15) — closest Google Fonts match to the design's casual script | Google Fonts — fonts.gstatic.com `s/dancingscript/v29/If2cXTr6YS-zF4S-kcSWSVi_sxjsohD9F50Ruu7B1i0HTQ.ttf` | SIL Open Font License 1.1 — free for commercial use |
+| `Quicksand-Medium.ttf` | Quicksand Medium (500) | Parents line, day/time, date, weight/height, hospital | Google Fonts — fonts.gstatic.com `s/quicksand/v37/6xK-dSZaM9iE8KbpRA_LJ3z8mH9BOJvgkM0o18E.ttf` | SIL Open Font License 1.1 — free for commercial use |
+| `Quicksand-SemiBold.ttf` | Quicksand SemiBold (600) | "Say Alhamdulillah" headline | Google Fonts — fonts.gstatic.com `s/quicksand/v37/6xK-dSZaM9iE8KbpRA_LJ3z8mH9BOJvgkCEv18E.ttf` | SIL Open Font License 1.1 — free for commercial use |
+
+Downloaded 2026-12-15. Self-hosted via @font-face in styles.css (like
+Great Vibes/Poppins) so the design's fonts render even if the Google
+Fonts CDN is slow or blocked; index.html also loads both families.
