@@ -291,6 +291,10 @@
 
   function applyAdminTextStyle(el, st) {
     if (!st) return;
+    // Admin delete (owner, 2026-12-15 23:12): any selectable
+    // element can be deleted; hidden everywhere (thumb, popup,
+    // export), restored by রিসেট, saved with "ঠিক আছে".
+    if (st.deleted) { el.style.display = "none"; el.classList.add("admin-deleted"); return; }
     const dx = Number(st.dx) || 0;
     const dy = Number(st.dy) || 0;
     const scale = Number(st.scale) || 1;
@@ -354,6 +358,7 @@
   }
 
   function applyAdminSlotStyle(box, st) {
+    if (st && st.deleted) { box.style.display = "none"; box.classList.add("admin-deleted"); return; }
     const t = slotStyleTransform(st);
     if (t) {
       box.style.transform = t;
@@ -845,6 +850,112 @@
     ground: "#e8f2f8",
     colors: { ink: "#24506e", headline: "#24506e", shadow: "rgba(255,252,246,0.9)" },
   };
+  // Wedding reception album page (owner idea image, 2026-12-15
+  // 23:04: "এটা বানাও তো" — layout/style followed, people/photos
+  // not copied). Exact A4 landscape (1.4142:1): big photo right,
+  // two smaller photos below (diagonal cuts painted by the
+  // overlay over the photo behind), floral corners, pale-yellow
+  // top-left panel, RECEPTION + date editable bottom-left.
+  // Windows transparent/feathered, no shadow inside placeholders,
+  // text space blank in the artwork (no blur patch). White
+  // separator frame painted in the overlay around photo 2 (and
+  // top/left of photo 3, bottom of the big photo) so the photos
+  // never merge into each other (owner, 2026-12-15 23:09).
+  const WEDDING_RECEPTION_ARTWORK = {
+    src: "assets/artwork-wedding-reception-overlay.webp",
+    overlaySrc: "assets/artwork-wedding-reception-overlay.webp",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.302, y0: 0, x1: 1, y1: 0.662 },
+      { x0: 0.018, y0: 0.528, x1: 0.424, y1: 0.842 },
+      { x0: 0.442, y0: 0.688, x1: 0.888, y1: 1 },
+    ],
+    ground: "#ffffff",
+    colors: { ink: "#5a5a5a", headline: "#6f6f6f", shadow: "rgba(255,255,255,0.9)" },
+  };
+  // Pinterest samples round 2 (owner, 2026-12-15 23:11: "সবগুলোই
+  // তুলো কিন্তু A4 সাইজের যেন হয়"). Four NEW layouts, distinct
+  // from the first Pinterest five: 5 tilted polaroids (birthday,
+  // vertical), filmstrip (wedding, landscape), cream 12-month
+  // grid (baby, vertical), 11-photo collage (family, landscape).
+  // NO extra text from the samples (no "Save", "Wedding
+  // Highlights", month labels — owner 23:11): only editable
+  // name + date. Exact A4, windows transparent, photos behind.
+  const PIN2_BIRTHDAY_ARTWORK = {
+    src: "assets/artwork-pin2-birthday-polaroid5-overlay.webp",
+    overlaySrc: "assets/artwork-pin2-birthday-polaroid5-overlay.webp",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.1452, y0: 0.0316, x1: 0.5948, y1: 0.2624 },
+      { x0: 0.4875, y0: 0.1942, x1: 0.9325, y1: 0.4198 },
+      { x0: 0.1075, y0: 0.2942, x1: 0.5525, y1: 0.5198 },
+      { x0: 0.4452, y0: 0.4716, x1: 0.8948, y1: 0.7024 },
+      { x0: 0.1252, y0: 0.6116, x1: 0.5748, y1: 0.8424 },
+    ],
+    ground: "#faf7f2",
+    colors: { ink: "#4a3a32", headline: "#4a3a32", shadow: "rgba(255,252,246,0.9)" },
+  };
+  const PIN2_WEDDING_ARTWORK = {
+    src: "assets/artwork-pin2-wedding-film-overlay.webp",
+    overlaySrc: "assets/artwork-pin2-wedding-film-overlay.webp",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.04, y0: 0.12, x1: 0.6, y1: 0.7 },
+      { x0: 0.712, y0: 0.16, x1: 0.908, y1: 0.38 },
+      { x0: 0.712, y0: 0.42, x1: 0.908, y1: 0.64 },
+      { x0: 0.712, y0: 0.68, x1: 0.908, y1: 0.9 },
+    ],
+    ground: "#f6f0e6",
+    colors: { ink: "#5a4632", headline: "#5a4632", shadow: "rgba(255,252,246,0.9)" },
+  };
+  const PIN2_BABY_ARTWORK = {
+    src: "assets/artwork-pin2-baby-months-overlay.webp",
+    overlaySrc: "assets/artwork-pin2-baby-months-overlay.webp",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [0.16, 0.37, 0.58, 0.79].flatMap((y0) =>
+      [0.06, 0.36, 0.66].map((x0) => ({ x0, y0, x1: x0 + 0.28, y1: y0 + 0.18 }))),
+    ground: "#faf6ef",
+    colors: { ink: "#6b7a68", headline: "#6b7a68", shadow: "rgba(255,252,246,0.9)" },
+  };
+  const PIN2_FAMILY_ARTWORK = {
+    src: "assets/artwork-pin2-family-nine-overlay.webp",
+    overlaySrc: "assets/artwork-pin2-family-nine-overlay.webp",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.27, y0: 0.29, x1: 0.74, y1: 0.7 },
+      { x0: 0.22, y0: 0.08, x1: 0.39, y1: 0.26 },
+      { x0: 0.41, y0: 0.08, x1: 0.58, y1: 0.26 },
+      { x0: 0.61, y0: 0.08, x1: 0.78, y1: 0.26 },
+      { x0: 0.07, y0: 0.29, x1: 0.24, y1: 0.49 },
+      { x0: 0.76, y0: 0.29, x1: 0.93, y1: 0.49 },
+      { x0: 0.07, y0: 0.51, x1: 0.24, y1: 0.7 },
+      { x0: 0.76, y0: 0.51, x1: 0.93, y1: 0.7 },
+      { x0: 0.21, y0: 0.72, x1: 0.38, y1: 0.9 },
+      { x0: 0.4, y0: 0.72, x1: 0.58, y1: 0.9 },
+      { x0: 0.6, y0: 0.72, x1: 0.78, y1: 0.9 },
+    ],
+    ground: "#ffffff",
+    colors: { ink: "#555555", headline: "#555555", shadow: "rgba(255,255,255,0.9)" },
+  };
+  // My Family collage (owner idea image, 2026-12-15 23:14:
+  // "এমন একটা টেমপ্লেট বানাবে") — inner design only, no black
+  // frame/wall. A4 vertical, 5 white-border tilted photos,
+  // sage leaves + soft daisies, pink-white watercolour ground,
+  // editable "My Family" headline, no extra text.
+  const MY_FAMILY_ARTWORK = {
+    src: "assets/artwork-my-family-overlay.webp",
+    overlaySrc: "assets/artwork-my-family-overlay.webp",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.4974, y0: 0.1342, x1: 0.9026, y1: 0.3558 },
+      { x0: 0.0904, y0: 0.2357, x1: 0.6296, y1: 0.4143 },
+      { x0: 0.2325, y0: 0.414, x1: 0.8075, y1: 0.606 },
+      { x0: 0.1015, y0: 0.6, x1: 0.4985, y1: 0.85 },
+      { x0: 0.3604, y0: 0.6235, x1: 0.8996, y1: 0.8665 },
+    ],
+    ground: "#fdf9f6",
+    colors: { ink: "#3c3230", headline: "#3c3230", shadow: "rgba(255,252,248,0.9)" },
+  };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -860,6 +971,12 @@
     "pin-family-collage": PIN_FAMILY_ARTWORK,
     "pin-anniversary-timeline": PIN_ANNIVERSARY_ARTWORK,
     "pin-baby-year": PIN_BABY_ARTWORK,
+    "wedding-reception": WEDDING_RECEPTION_ARTWORK,
+    "pin2-birthday-polaroid5": PIN2_BIRTHDAY_ARTWORK,
+    "pin2-wedding-film": PIN2_WEDDING_ARTWORK,
+    "pin2-baby-months": PIN2_BABY_ARTWORK,
+    "pin2-family-nine": PIN2_FAMILY_ARTWORK,
+    "my-family": MY_FAMILY_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -3110,6 +3227,62 @@
           artworkOrientation: d.artworkOrientation, photos: d.photos,
         }));
       });
+
+      // Pinterest samples round 2 (owner, 2026-12-15 23:11: all
+      // four, A4 size). Only editable name + date, no extra text.
+      const PIN_FOUR2 = [
+        { id: "frame-a4-pin2-birthday-polaroid5", frameCategory: "birthday", title: "জন্মদিন ফ্রেম — পাঁচ পোলারয়েড", description: "হেলানো পাঁচটি পোলারয়েড ছবি, নিচে নাম ও তারিখ।", layout: "pin2-birthday-polaroid5", name: "Nusrat Jahan", date: "12 September 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)] },
+        { id: "frame-a4-pin2-wedding-film", frameCategory: "wedding", title: "বিয়ের ফ্রেম — ফিল্মস্ট্রিপ", description: "বড় ছবির পাশে ফিল্মস্ট্রিপে তিনটি ছবি, নিচে নাম ও তারিখ।", layout: "pin2-wedding-film", name: "Arif & Priya", date: "21 September 2026", artworkOrientation: "landscape", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 1)] },
+        { id: "frame-a4-pin2-baby-months", frameCategory: "baby", title: "বেবি ফ্রেম — বারো মাসের গ্রিড", description: "ক্রিম পটভূমিতে বারোটি ছবির গ্রিড, উপরে নাম ও তারিখ।", layout: "pin2-baby-months", name: "Zara Rahman", date: "5 March 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES] },
+        { id: "frame-a4-pin2-family-nine", frameCategory: "family", title: "পরিবারের ফ্রেম — এগারো ছবির কোলাজ", description: "মাঝে বড় ছবিসহ এগারোটি ছবির কোলাজ, নিচে পরিবারের নাম।", layout: "pin2-family-nine", name: "The Chowdhury Family", date: "", artworkOrientation: "landscape", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)] },
+      ];
+      PIN_FOUR2.forEach((d) => {
+        TEMPLATES.push(defineFrameTemplate({
+          id: d.id, frameCategory: d.frameCategory, sizeId: size.id,
+          title: d.title, description: d.description, layout: d.layout,
+          labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "", name: d.name, date: d.date, message: "",
+          theme: "classic", font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: FOUR_NEW_ARTWORK[d.layout].src },
+          artworkOrientation: d.artworkOrientation, photos: d.photos,
+        }));
+      });
+
+      // My Family collage (owner idea, 2026-12-15 23:14).
+      // A4 vertical only, family category, 5 photos.
+      TEMPLATES.push(defineFrameTemplate({
+        id: "frame-a4-my-family", frameCategory: "family",
+        sizeId: size.id,
+        title: "পরিবারের ফ্রেম — My Family কোলাজ",
+        description: "সাদা বর্ডারের পাঁচটি হেলানো ছবি, পাতা-ফুলের সাজ, উপরে My Family।",
+        layout: "my-family",
+        labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "My Family", name: "", date: "", message: "",
+        theme: "classic", font: "hind",
+        fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+        artwork: { main: MY_FAMILY_ARTWORK.src },
+        artworkOrientation: "vertical",
+        photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)],
+      }));
+
+      // Wedding reception album page (owner idea, 2026-12-15
+      // 23:04). A4 landscape only, wedding category, 3 photos.
+      TEMPLATES.push(defineFrameTemplate({
+        id: "frame-a4-wedding-reception", frameCategory: "wedding",
+        sizeId: size.id,
+        title: "বিয়ের ফ্রেম — রিসেপশন অ্যালবাম",
+        description: "ডানদিকে বড় ছবি, নিচে দুটি ছোট ছবি আর ফুলের সাজ।",
+        layout: "wedding-reception",
+        labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "RECEPTION", name: "Imran & Ayesha",
+        date: "10 April 2026", message: "",
+        theme: "classic", font: "hind",
+        fontRoles: { script: "Playfair Display", info: "Poppins" },
+        artwork: { main: WEDDING_RECEPTION_ARTWORK.src },
+        artworkOrientation: "landscape",
+        photos: [...FOUR_NEW_SAMPLES],
+      }));
     }
   });
 
@@ -3626,6 +3799,7 @@
   const photoZoomOutBtn = document.getElementById("photoZoomOutBtn");
   const photoRotateLeftBtn = document.getElementById("photoRotateLeftBtn");
   const photoRotateRightBtn = document.getElementById("photoRotateRightBtn");
+  const photoRotateHandle = document.getElementById("photoRotateHandle");
   const photoResetBtn = document.getElementById("photoResetBtn");
   const photoUndoBtn = document.getElementById("photoUndoBtn");
   const photoDoneBtn = document.getElementById("photoDoneBtn");
@@ -4651,6 +4825,41 @@
         { cls: "four-date", value: dateText, cx: 0.5, top: 0.222, size: 0.026, role: "info", weight: 500, color: C.ink, width: 0.48 },
       ];
     }
+    // Pinterest round 2: only name + date, no extra text.
+    if (template.layout === "pin2-birthday-polaroid5") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.9, size: 0.062, role: "script", weight: 400, color: C.ink, width: 0.7 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.962, size: 0.022, role: "info", weight: 500, color: C.ink, width: 0.5 },
+      ];
+    }
+    if (template.layout === "pin2-wedding-film") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.32, top: 0.75, size: 0.045, role: "info", weight: 500, color: C.ink, width: 0.56 },
+        { cls: "four-date", value: dateText, cx: 0.32, top: 0.855, size: 0.02, role: "info", weight: 500, color: C.ink, width: 0.44 },
+      ];
+    }
+    if (template.layout === "pin2-baby-months") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.032, size: 0.056, role: "info", weight: 500, color: C.ink, width: 0.8 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.108, size: 0.02, role: "info", weight: 500, color: C.ink, width: 0.44 },
+      ];
+    }
+    if (template.layout === "pin2-family-nine") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.928, size: 0.032, role: "info", weight: 500, color: C.ink, width: 0.6 },
+      ];
+    }
+    if (template.layout === "my-family") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.28, top: 0.045, size: 0.075, role: "script", weight: 400, color: C.headline, width: 0.52, lineHeight: 1.05 },
+      ];
+    }
+    if (template.layout === "wedding-reception") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.215, top: 0.862, size: 0.05, role: "script", weight: 500, color: C.headline, width: 0.4, lineHeight: 1.05 },
+        { cls: "four-date", value: dateText ? `RECEPTION CEREMONY ON ${dateText.toUpperCase()}` : "", cx: 0.215, top: 0.94, size: 0.0145, role: "info", weight: 500, color: C.ink, width: 0.4 },
+      ];
+    }
     if (template.layout === "family-tree") {
       return [
         { cls: "four-headline", value: headline, cx: 0.5, top: 0.708, size: 0.068, role: "script", weight: 700, color: C.headline, width: 0.7 },
@@ -5306,19 +5515,26 @@
     return sheet;
   }
 
+  // Free rotation (owner, 2026-12-15 23:02): any angle, no snap —
+  // two fingers twist the photo in the popup, or the ↻ handle is
+  // dragged around with finger/mouse. Normalising only wraps the
+  // angle into 0–360 (0.1° steps); the old 90° buttons still work
+  // because they add/subtract exactly 90.
   function normalizeRotation(deg) {
-    return ((Math.round((deg || 0) / 90) * 90) % 360 + 360) % 360;
+    const wrapped = ((Number(deg) || 0) % 360 + 360) % 360;
+    return Math.round(wrapped * 10) / 10;
   }
 
-  // CSS transform for a photo inside its slot box (move + zoom + rotate).
-  // A 90°/270° rotation of a filled box would leave empty corners, so the
-  // image is scaled up a little extra in that case to keep full coverage.
+  // CSS transform for a photo inside its slot box (move + zoom +
+  // free rotate). Rotation is pure — no automatic zoom-up to cover
+  // the corners (that would silently crop the photo the owner
+  // placed whole); zooming in to fill stays the customer's choice.
+  // The HD canvas exporter mirrors this exactly.
   function photoTransformCss(tr) {
     const t = tr || {};
     const zoom = t.zoom || 1;
     const rot = normalizeRotation(t.rotation || 0);
-    const cover = rot % 180 !== 0 ? 1.5 : 1;
-    return `translate(${t.offsetX || 0}%, ${t.offsetY || 0}%) scale(${zoom * cover}) rotate(${rot}deg)`;
+    return `translate(${t.offsetX || 0}%, ${t.offsetY || 0}%) scale(${zoom}) rotate(${rot}deg)`;
   }
 
   function buildArtworkElement(template, data, options = {}) {
@@ -8835,6 +9051,7 @@
       <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
       <button type="button" class="att-btn att-align" data-att="align" aria-label="লাইন সাজানো">☰</button>
       <button type="button" class="att-btn att-bg" data-att="bg" aria-label="টেক্সট বক্স">Aa</button>
+      <button type="button" class="att-btn att-delete" data-att="delete">ডিলিট</button>
       <button type="button" class="att-btn att-reset" data-att="reset">রিসেট</button>
       <span class="att-confirm hidden" data-att="confirm">
         <span>মুছবেন?</span>
@@ -8887,14 +9104,21 @@
         const st = ensureTextStyle(draft, adminTextSelection.key);
         st.scale = clampTextScale((Number(st.scale) || 1) * (act === "bigger" ? 1.1 : 1 / 1.1));
         commitAdminTextStyle();
-      } else if (act === "reset") {
+      } else if (act === "reset" || act === "delete") {
         // Delete-type action: হ্যাঁ/না confirmation first (standing rule).
-        bar.querySelector('[data-att="confirm"]').classList.remove("hidden");
+        const conf = bar.querySelector('[data-att="confirm"]');
+        conf.dataset.mode = act;
+        conf.classList.remove("hidden");
       } else if (act === "reset-no") {
         bar.querySelector('[data-att="confirm"]').classList.add("hidden");
       } else if (act === "reset-yes") {
-        bar.querySelector('[data-att="confirm"]').classList.add("hidden");
-        if (draft.textStyles) delete draft.textStyles[adminTextSelection.key];
+        const conf = bar.querySelector('[data-att="confirm"]');
+        conf.classList.add("hidden");
+        if (conf.dataset.mode === "delete") {
+          ensureTextStyle(draft, adminTextSelection.key).deleted = true;
+        } else if (draft.textStyles) {
+          delete draft.textStyles[adminTextSelection.key];
+        }
         draft.touched = true;
         markAdminDirty(draft);
         saveStateToStorage();
@@ -9095,6 +9319,40 @@
       r.textContent = "↻";
       r.setAttribute("aria-label", "রোটেট করুন");
       box.appendChild(r);
+    });
+    // Delete / reset for the placeholder (owner, 2026-12-15
+    // 23:12), হ্যাঁ/না confirmation first (standing rule).
+    const tools = document.createElement("span");
+    tools.className = "admin-slot-tools";
+    tools.innerHTML = `
+      <button type="button" class="ast-btn ast-delete">ডিলিট</button>
+      <button type="button" class="ast-btn ast-reset">রিসেট</button>
+      <span class="ast-confirm hidden"><span>মুছবেন?</span>
+        <button type="button" class="ast-btn ast-yes">হ্যাঁ</button>
+        <button type="button" class="ast-btn ast-no">না</button></span>`;
+    box.appendChild(tools);
+    let slotConfirmMode = "";
+    tools.addEventListener("pointerdown", (e) => e.stopPropagation());
+    tools.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const draft = getOrCreateDraft(state.activeTemplateId);
+      if (!draft || !adminSlotSelection) return;
+      const conf = tools.querySelector(".ast-confirm");
+      if (e.target.closest(".ast-delete")) { slotConfirmMode = "delete"; conf.classList.remove("hidden"); }
+      else if (e.target.closest(".ast-reset")) { slotConfirmMode = "reset"; conf.classList.remove("hidden"); }
+      else if (e.target.closest(".ast-no")) conf.classList.add("hidden");
+      else if (e.target.closest(".ast-yes")) {
+        conf.classList.add("hidden");
+        if (slotConfirmMode === "delete") {
+          ensureSlotStyle(draft, adminSlotSelection.idx).deleted = true;
+        } else if (draft.slotStyles) {
+          delete draft.slotStyles[adminSlotSelection.idx];
+        }
+        draft.touched = true;
+        markAdminDirty(draft);
+        saveStateToStorage();
+        renderLivePreview();
+      }
     });
     sheet.appendChild(box);
     adminSlotSelection = {
@@ -9477,6 +9735,15 @@
       onPhotoTap: (slotIndex) => openPhotoEditor(slotIndex),
     });
     previewStage.appendChild(sheet);
+    if (isAdminMode()) {
+      // Deleted elements stay faintly visible/selectable ONLY in
+      // the admin preview, so রিসেট can bring them back; thumbs,
+      // public view and HD export never show them.
+      sheet.querySelectorAll(".admin-deleted").forEach((el) => {
+        el.style.display = "";
+        el.classList.add("admin-deleted-ghost");
+      });
+    }
     wirePreviewDirectEdit(sheet, tpl, draft);
     syncAdminSaveBtn();
   }
@@ -9509,6 +9776,7 @@
 
   function drawRoundedImageCover(ctx, img, x, y, w, h, radius, transform = null, skipSlot = false) {
     const slotSt = skipSlot ? null : exportSlotStyleFor(transform);
+    if (slotSt && slotSt.deleted) return;
     if (slotSt) {
       const scale = Number(slotSt.scale) || 1;
       const rotate = Number(slotSt.rotate) || 0;
@@ -9532,10 +9800,11 @@
     ctx.roundRect(x, y, w, h, radius);
     ctx.clip();
 
-    // After a 90°/270° rotation the image must cover the swapped box dims
-    const swapped = rotation === 90 || rotation === 270;
-    const tw = swapped ? h : w;
-    const th = swapped ? w : h;
+    // Free rotation is pure (no swapped-dims cover trick), exactly
+    // like the DOM preview: cover base from the box itself, then
+    // rotate by whatever angle the customer set.
+    const tw = w;
+    const th = h;
 
     const imgRatio = img.width / img.height;
     const boxRatio = tw / th;
@@ -9687,6 +9956,7 @@
             x2.value.includes(t));
           if (!hit) return origFillText(text, x, y, maxWidth);
           const st = hit.st;
+          if (st.deleted) return;
           ctx.save();
           ctx.translate(x + (Number(st.dx) || 0) * width, y + (Number(st.dy) || 0) * width);
           const sc = Number(st.scale) || 1;
@@ -9962,6 +10232,7 @@
       const img = await loadImage(src);
       if (!img) return;
       const slotSt = exportSlotStyleFor(transform);
+      if (slotSt && slotSt.deleted) return;
       if (slotSt) {
         cx += (Number(slotSt.dx) || 0) * width;
         cy += (Number(slotSt.dy) || 0) * width;
@@ -10022,6 +10293,7 @@
       const img = await loadImage(src);
       if (!img) return;
       const slotSt = exportSlotStyleFor(transform);
+      if (slotSt && slotSt.deleted) return;
       let slotRotate = 0;
       if (slotSt) {
         const scale = Number(slotSt.scale) || 1;
@@ -10043,9 +10315,8 @@
       ctx.ellipse(cx, cy, rx, ry, (slotRotate * Math.PI) / 180, 0, Math.PI * 2);
       ctx.clip();
 
-      const swapped = rotation === 90 || rotation === 270;
-      const targetW = swapped ? h : w;
-      const targetH = swapped ? w : h;
+      const targetW = w;
+      const targetH = h;
       const imgRatio = img.width / img.height;
       const boxRatio = targetW / targetH;
       let baseW = targetW;
@@ -11186,7 +11457,8 @@
   // =========================================================================
   // 9b. Photo Edit Popup — tap a photo in the editor preview to open it.
   // One popup per photo: replace/upload, drag to move, zoom (buttons,
-  // slider & pinch), rotate in 90° steps. Every completed adjustment is
+  // slider & pinch), free rotation (two-finger twist, ↻ handle drag,
+  // or the 90° buttons). Every completed adjustment is
   // exactly ONE undo step. Opening it locks body scroll so the mobile
   // page never jumps or shifts underneath.
   // =========================================================================
@@ -11512,6 +11784,11 @@
         pinchStart = {
           dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
           zoom: tr.zoom,
+          // Free rotation (owner, 2026-12-15 23:02): the angle
+          // between the two fingers twists the photo by exactly
+          // that much, alongside the pinch zoom.
+          angle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x),
+          rotation: tr.rotation || 0,
           snap,
         };
         dragStart = null;
@@ -11534,7 +11811,12 @@
         const pts = [...pointers.values()];
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         const zoom = Math.max(PHOTO_MIN_ZOOM, Math.min(3, Math.round(pinchStart.zoom * (dist / pinchStart.dist) * 20) / 20));
-        applyTransform({ ...tr, zoom });
+        const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        let deltaDeg = ((angle - pinchStart.angle) * 180) / Math.PI;
+        if (deltaDeg > 180) deltaDeg -= 360;
+        if (deltaDeg < -180) deltaDeg += 360;
+        const rotation = normalizeRotation(pinchStart.rotation + deltaDeg);
+        applyTransform({ ...tr, zoom, rotation });
       } else if (dragStart) {
         const rect = photoEditBox.getBoundingClientRect();
         const dxPct = ((e.clientX - dragStart.x) / Math.max(1, rect.width)) * 100;
@@ -11568,7 +11850,7 @@
       if (draft && photoEditor.slotIndex >= 0 && startSnap) {
         const now = currentPhotoTransform(draft, photoEditor.slotIndex);
         const before = startSnap.transform;
-        if (now.zoom !== before.zoom || now.offsetX !== before.offsetX || now.offsetY !== before.offsetY) {
+        if (now.zoom !== before.zoom || now.offsetX !== before.offsetX || now.offsetY !== before.offsetY || normalizeRotation(now.rotation) !== normalizeRotation(before.rotation)) {
           pushPhotoHistorySnapshot(startSnap);
           renderLivePreview();
         }
@@ -11656,6 +11938,65 @@
     };
     if (photoRotateLeftBtn) photoRotateLeftBtn.addEventListener("click", () => rotateStep(-1));
     if (photoRotateRightBtn) photoRotateRightBtn.addEventListener("click", () => rotateStep(1));
+
+    // Free-rotation handle (owner, 2026-12-15 23:02): drag the ↻
+    // arrow around the photo's centre with finger or mouse and the
+    // photo turns by exactly that much — any angle, no snap. One
+    // finished drag = one undo step, like every other adjustment.
+    if (photoRotateHandle) {
+      let handleDrag = null;
+      const angleFromCentre = (e) => {
+        const rect = photoEditBox.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(e.clientY - cy, e.clientX - cx);
+      };
+      photoRotateHandle.addEventListener("pointerdown", (e) => {
+        if (!photoEditor.open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft || photoEditor.slotIndex < 0) return;
+        const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+        handleDrag = {
+          angle: angleFromCentre(e),
+          rotation: tr.rotation || 0,
+          snap: snapshotPhotoState(draft, photoEditor.slotIndex),
+        };
+        try {
+          photoRotateHandle.setPointerCapture(e.pointerId);
+        } catch (err) {
+          // ignore — document listeners below still track the drag
+        }
+      });
+      document.addEventListener("pointermove", (e) => {
+        if (!handleDrag || !photoEditor.open) return;
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft || photoEditor.slotIndex < 0) return;
+        const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
+        let deltaDeg = ((angleFromCentre(e) - handleDrag.angle) * 180) / Math.PI;
+        if (deltaDeg > 180) deltaDeg -= 360;
+        if (deltaDeg < -180) deltaDeg += 360;
+        applyTransform({ ...tr, rotation: normalizeRotation(handleDrag.rotation + deltaDeg) });
+      });
+      const endHandleDrag = () => {
+        if (!handleDrag) return;
+        const snap = handleDrag.snap;
+        handleDrag = null;
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (draft && photoEditor.slotIndex >= 0 && snap) {
+          const now = currentPhotoTransform(draft, photoEditor.slotIndex);
+          if (normalizeRotation(now.rotation) !== normalizeRotation(snap.transform.rotation)) {
+            pushPhotoHistorySnapshot(snap);
+            renderLivePreview();
+          }
+        }
+      };
+      document.addEventListener("pointerup", endHandleDrag);
+      document.addEventListener("pointercancel", endHandleDrag);
+      // The handle is for dragging, never the double-tap upload.
+      photoRotateHandle.addEventListener("dblclick", (e) => e.stopPropagation());
+    }
 
     if (photoResetBtn) {
       photoResetBtn.addEventListener("click", () => {

@@ -1864,6 +1864,33 @@ textarea {
   -webkit-user-select: none;
 }
 
+/* Free-rotation handle (owner, 2026-12-15 23:02): drag the ↻
+   around the centre with finger or mouse, any angle, no snap. */
+.photo-rotate-handle {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 22px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  z-index: 3;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  padding: 0;
+}
+.photo-rotate-handle:active {
+  cursor: grabbing;
+}
+
 .photo-edit-hint {
   margin: 0 0 12px;
   font-size: 0.78rem;
@@ -5501,6 +5528,24 @@ body.mode-arrange .preview-text-tap { cursor: move; touch-action: none; }
 .admin-slot-rotate.rotate-sw { left: -30px; bottom: -30px; }
 .admin-slot-rotate.rotate-se { right: -30px; bottom: -30px; }
 body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
+/* Admin delete (owner, 2026-12-15 23:12): deleted elements are
+   hidden everywhere; in the admin preview only they show as a
+   faint ghost so রিসেট can restore them. */
+.admin-deleted-ghost { opacity: 0.28 !important; outline: 1.5px dashed #dc2626; outline-offset: 2px; }
+.admin-slot-tools {
+  position: absolute; left: 50%; bottom: -38px; transform: translateX(-50%);
+  display: flex; gap: 6px; align-items: center; pointer-events: auto;
+  background: #0f172a; color: #fff; border-radius: 10px; padding: 5px 8px;
+  font-size: 0.78rem; white-space: nowrap; z-index: 42;
+}
+.admin-slot-tools .ast-btn {
+  font: inherit; color: #fff; background: rgba(255,255,255,0.16);
+  border: none; border-radius: 7px; padding: 4px 9px; cursor: pointer;
+}
+.admin-slot-tools .ast-delete { background: #dc2626; }
+.admin-slot-tools .ast-confirm { display: inline-flex; gap: 6px; align-items: center; }
+.admin-slot-tools .ast-confirm.hidden { display: none; }
+.admin-text-toolbar .att-delete { background: #dc2626; }
 .handle-ne { right: -7px; top: -7px; cursor: nesw-resize; }
 .handle-sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
 .handle-se { right: -7px; bottom: -7px; cursor: nwse-resize; }
