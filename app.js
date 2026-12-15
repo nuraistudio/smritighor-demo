@@ -619,6 +619,79 @@
     ground: "#b794c9",
     colors: { ink: "#6d1a5e", headline: "#8a1c6e", shadow: "rgba(255,244,250,0.9)" },
   };
+
+  // Pinterest-idea designs (owner, 2026-12-15 22:22-22:23: only 5
+  // for now, one per category, to see how the work looks). Text-free
+  // generated artwork, exact A4 ratio, magenta windows made
+  // transparent with feathered edges, photos behind the design,
+  // editable fictional-name text on top. A4 ONLY, direction fixed.
+  const PIN_BIRTHDAY_ARTWORK = {
+    src: "assets/artwork-pin-birthday-polaroid-overlay.webp",
+    overlaySrc: "assets/artwork-pin-birthday-polaroid-overlay.webp",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.3352, y0: 0.0646, x1: 0.682, y1: 0.2906 },
+      { x0: 0.2758, y0: 0.3188, x1: 0.6273, y1: 0.5414 },
+      { x0: 0.3609, y0: 0.5691, x1: 0.7086, y1: 0.7939 },
+    ],
+    ground: "#f6e3da",
+    colors: { ink: "#8a2a4a", headline: "#a4133c", shadow: "rgba(255,250,246,0.9)" },
+  };
+  const PIN_WEDDING_ARTWORK = {
+    src: "assets/artwork-pin-wedding-arch-overlay.webp",
+    overlaySrc: "assets/artwork-pin-wedding-arch-overlay.webp",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [{ x0: 0.0724, y0: 0.1453, x1: 0.4337, y1: 0.8719 }],
+    ground: "#f3ead9",
+    colors: { ink: "#6e4d0d", headline: "#7a5a12", shadow: "rgba(255,250,238,0.9)" },
+  };
+  const PIN_FAMILY_ARTWORK = {
+    src: "assets/artwork-pin-family-collage-overlay.webp",
+    overlaySrc: "assets/artwork-pin-family-collage-overlay.webp",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.2928, y0: 0.2352, x1: 0.7061, y1: 0.6469 },
+      { x0: 0.089, y0: 0.1016, x1: 0.2448, y1: 0.3984 },
+      { x0: 0.7453, y0: 0.0922, x1: 0.9072, y1: 0.4117 },
+      { x0: 0.0552, y0: 0.5516, x1: 0.258, y1: 0.7508 },
+      { x0: 0.7337, y0: 0.5414, x1: 0.9448, y1: 0.7453 },
+    ],
+    ground: "#f3ead9",
+    colors: { ink: "#3d2a1a", headline: "#3d2a1a", shadow: "rgba(255,252,244,0.9)" },
+  };
+  const PIN_ANNIVERSARY_ARTWORK = {
+    src: "assets/artwork-pin-anniversary-timeline-overlay.webp",
+    overlaySrc: "assets/artwork-pin-anniversary-timeline-overlay.webp",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.0436, y0: 0.482, x1: 0.2779, y1: 0.7562 },
+      { x0: 0.3884, y0: 0.482, x1: 0.6138, y1: 0.7562 },
+      { x0: 0.7221, y0: 0.482, x1: 0.9558, y1: 0.7562 },
+    ],
+    ground: "#f3ead9",
+    colors: { ink: "#7a1020", headline: "#8a1224", shadow: "rgba(255,250,238,0.9)" },
+  };
+  const PIN_BABY_ARTWORK = {
+    src: "assets/artwork-pin-baby-year-overlay.webp",
+    overlaySrc: "assets/artwork-pin-baby-year-overlay.webp",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.1641, y0: 0.3127, x1: 0.3398, y1: 0.4331 },
+      { x0: 0.4117, y0: 0.3127, x1: 0.5883, y1: 0.4337 },
+      { x0: 0.6594, y0: 0.3127, x1: 0.8352, y1: 0.4337 },
+      { x0: 0.1641, y0: 0.4652, x1: 0.3398, y1: 0.5856 },
+      { x0: 0.4117, y0: 0.4652, x1: 0.5883, y1: 0.5856 },
+      { x0: 0.6594, y0: 0.4652, x1: 0.8352, y1: 0.5856 },
+      { x0: 0.1641, y0: 0.6171, x1: 0.3398, y1: 0.7381 },
+      { x0: 0.4117, y0: 0.6171, x1: 0.5883, y1: 0.7376 },
+      { x0: 0.6594, y0: 0.6171, x1: 0.8352, y1: 0.7381 },
+      { x0: 0.1641, y0: 0.7696, x1: 0.3398, y1: 0.8901 },
+      { x0: 0.4117, y0: 0.7696, x1: 0.5883, y1: 0.8901 },
+      { x0: 0.6594, y0: 0.7696, x1: 0.8352, y1: 0.8901 },
+    ],
+    ground: "#e8f2f8",
+    colors: { ink: "#24506e", headline: "#24506e", shadow: "rgba(255,252,246,0.9)" },
+  };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -629,6 +702,11 @@
     "anniversary-hero-vertical": ANNIVERSARY_HERO_ARTWORK,
     "anniversary-hero-landscape": ANNIVERSARY_HERO_LANDSCAPE_ARTWORK,
     "birthday-three": BIRTHDAY_THREE_ARTWORK,
+    "pin-birthday-polaroid": PIN_BIRTHDAY_ARTWORK,
+    "pin-wedding-arch": PIN_WEDDING_ARTWORK,
+    "pin-family-collage": PIN_FAMILY_ARTWORK,
+    "pin-anniversary-timeline": PIN_ANNIVERSARY_ARTWORK,
+    "pin-baby-year": PIN_BABY_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -2850,6 +2928,28 @@
           photos: [...FOUR_NEW_SAMPLES],
         })
       );
+
+      // Pinterest-idea five (owner, 2026-12-15 22:23: only 5 for
+      // now, one per category). A4 only, fixed direction.
+      const PIN_FIVE = [
+        { id: "frame-a4-pin-birthday-polaroid", frameCategory: "birthday", title: "জন্মদিন ফ্রেম — পোলারয়েড", description: "গোলাপি পোলারয়েড ধাঁচে তিনটি ছবি, নিচে নাম ও তারিখ।", layout: "pin-birthday-polaroid", headline: "Happy Birthday", name: "Tanvir Ahmed", date: "5 March 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES] },
+        { id: "frame-a4-pin-wedding-arch", frameCategory: "wedding", title: "বিয়ের ফ্রেম — ফুলের খিলান", description: "খিলান শেপে বড় ছবি, পাশে নাম ও তারিখ।", layout: "pin-wedding-arch", headline: "Our Wedding", name: "Imran & Ayesha", date: "10 January 2026", artworkOrientation: "landscape", photos: [NIKAH_SAMPLE] },
+        { id: "frame-a4-pin-family-collage", frameCategory: "family", title: "পরিবারের ফ্রেম — কোলাজ", description: "মাঝে বড় ছবিসহ পাঁচ ছবির কোলাজ, নিচে পরিবারের নাম।", layout: "pin-family-collage", headline: "Our Family", name: "The Rahman Family", date: "", artworkOrientation: "landscape", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)] },
+        { id: "frame-a4-pin-anniversary-timeline", frameCategory: "anniversary", title: "বিবাহবার্ষিকী ফ্রেম — তিন ছবি", description: "সোনালি লাইনে তিনটি ছবি, উপরে নাম ও তারিখ।", layout: "pin-anniversary-timeline", headline: "Happy Anniversary", name: "Shakib & Farhana", date: "20 December 2025", artworkOrientation: "landscape", photos: [...FOUR_NEW_SAMPLES] },
+        { id: "frame-a4-pin-baby-year", frameCategory: "baby", title: "বেবি ফ্রেম — প্রথম বছর ১২ ছবি", description: "১২টি ছবির গ্রিডে প্রথম বছরের স্মৃতি, উপরে নাম।", layout: "pin-baby-year", headline: "My First Year", name: "Ariba Islam", date: "5 March 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES] },
+      ];
+      PIN_FIVE.forEach((d) => {
+        TEMPLATES.push(defineFrameTemplate({
+          id: d.id, frameCategory: d.frameCategory, sizeId: size.id,
+          title: d.title, description: d.description, layout: d.layout,
+          labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: d.headline, name: d.name, date: d.date, message: "",
+          theme: "classic", font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: FOUR_NEW_ARTWORK[d.layout].src },
+          artworkOrientation: d.artworkOrientation, photos: d.photos,
+        }));
+      });
     }
   });
 
@@ -4343,6 +4443,41 @@
         { cls: "four-headline", value: headline, cx: 0.5, top: 0.828, size: 0.068, role: "script", weight: 400, color: C.headline, width: 0.66, lineHeight: 1.05 },
         { cls: "four-name", value: data.name, cx: 0.5, top: 0.902, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.6 },
         { cls: "four-date", value: dateText, cx: 0.5, top: 0.945, size: 0.024, role: "info", weight: 500, color: C.ink, width: 0.46 },
+      ];
+    }
+
+    if (template.layout === "pin-birthday-polaroid") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.855, size: 0.062, role: "script", weight: 400, color: C.headline, width: 0.62, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.918, size: 0.036, role: "info", weight: 600, color: C.ink, width: 0.56 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.955, size: 0.022, role: "info", weight: 500, color: C.ink, width: 0.44 },
+      ];
+    }
+    if (template.layout === "pin-wedding-arch") {
+      return [
+        { cls: "four-headline", value: stacked, cx: 0.72, top: 0.24, size: 0.072, role: "script", weight: 400, color: C.headline, width: 0.44, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.72, top: 0.52, size: 0.038, role: "info", weight: 600, color: C.ink, width: 0.44 },
+        { cls: "four-date", value: dateText, cx: 0.72, top: 0.6, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.4 },
+      ];
+    }
+    if (template.layout === "pin-family-collage") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.045, size: 0.056, role: "script", weight: 700, color: C.headline, width: 0.5 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.825, size: 0.036, role: "info", weight: 600, color: C.ink, width: 0.56 },
+      ];
+    }
+    if (template.layout === "pin-anniversary-timeline") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.13, size: 0.068, role: "script", weight: 400, color: C.headline, width: 0.62, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.27, size: 0.038, role: "info", weight: 600, color: C.ink, width: 0.52 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.345, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.4 },
+      ];
+    }
+    if (template.layout === "pin-baby-year") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.07, size: 0.072, role: "script", weight: 700, color: C.headline, width: 0.7 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.165, size: 0.042, role: "info", weight: 600, color: C.ink, width: 0.62 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.222, size: 0.026, role: "info", weight: 500, color: C.ink, width: 0.48 },
       ];
     }
     if (template.layout === "family-tree") {
