@@ -51,6 +51,7 @@
   const OWNER_EMAIL = "nurmohammod346@gmail.com";
   const GOOGLE_CLIENT_ID = "535218206264-900q4pui6fvjhd98tg6se2ahqhuuml8d.apps.googleusercontent.com";
   const STATE_STORAGE_KEY = "smritighor_state_v2";
+  const ADMIN_SAVED_STORAGE_KEY = "smritighor_admin_saved_v1";
   const GUEST_WISHES_STORAGE_KEY = "smritighor_guest_wishes_v1";
 
   const PRINT_SIZES = [
@@ -138,6 +139,78 @@
     } catch (e) {
       // Overrides simply will not persist in this browser.
     }
+  }
+
+  // Admin "ঠিক আছে" saved designs (owner, 2026-12-15 22:53:
+  // "ঠিক আছে দিলে যেন ওই টেমপ্লেটটা ওইভাবেই থাকে, ব্যাক দিলেও
+  // ফিরে এসে ঠিক ওইটাই দেখতে পারি"). The snapshot lives in its
+  // OWN small localStorage key — never only inside the big drafts
+  // state, whose save can silently fail on quota (uploaded photos)
+  // and take the saved design down with it. It is applied on EVERY
+  // editor entry (back → re-enter, reload), and gallery thumbs
+  // draw it too, so the saved look is what he always comes back to.
+  function loadAdminSavedStore() {
+    try {
+      const raw = localStorage.getItem(ADMIN_SAVED_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  const adminSavedStore = loadAdminSavedStore();
+
+  function cloneJson(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  // Saved snapshot for a template: the dedicated store wins, the
+  // legacy draft.adminSaved (pre-22:53 saves) is the fallback.
+  function adminSavedFor(templateId, draft) {
+    if (templateId && adminSavedStore[templateId]) return adminSavedStore[templateId];
+    if (draft && draft.adminSaved) return draft.adminSaved;
+    return null;
+  }
+
+  function persistAdminSaved(templateId, snapshot) {
+    adminSavedStore[templateId] = snapshot;
+    try {
+      localStorage.setItem(ADMIN_SAVED_STORAGE_KEY, JSON.stringify(adminSavedStore));
+      // Read back: only a verified write counts as saved.
+      const raw = localStorage.getItem(ADMIN_SAVED_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Boolean(parsed && parsed[templateId] &&
+        parsed[templateId].savedAt === snapshot.savedAt);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  const ADMIN_SAVED_TEXT_FIELDS = [
+    "name", "date", "message", "headline", "venue", "mapUrl", "eventDateTime",
+  ];
+
+  // Put the saved design back onto a draft exactly as it was when
+  // "ঠিক আছে" was pressed: text, details, every textStyle (move /
+  // size / font / colour / align / style / background / box width)
+  // and font-role choices. Unsaved edits made since are replaced —
+  // that is the save gate he asked for.
+  function applyAdminSavedSnapshot(templateId, draft) {
+    const sv = adminSavedFor(templateId, draft);
+    if (!sv || !draft) return false;
+    draft.textStyles = cloneJson(sv.textStyles || {});
+    draft.slotStyles = cloneJson(sv.slotStyles || {});
+    ADMIN_SAVED_TEXT_FIELDS.forEach((k) => {
+      if (sv[k] !== undefined) draft[k] = sv[k];
+    });
+    if (sv.details) draft.details = cloneJson(sv.details);
+    if (sv.fontRoles && typeof sv.fontRoles === "object") {
+      fontOverrides[templateId] = { ...sv.fontRoles };
+      saveFontOverrides();
+    }
+    draft.adminSaved = cloneJson(sv);
+    draft.adminDirty = false;
+    return true;
   }
 
   // Resolved font family name for one role of one template:
@@ -256,6 +329,38 @@
     }
   }
 
+  // Admin photo-placeholder styling (owner, 2026-12-15 22:55):
+  // every placeholder can be selected in admin, resized from its
+  // corner handles, rotated from the corner rotation arrows, and
+  // dragged — saved with "ঠিক আছে" like the text styles, shown in
+  // gallery thumbs, and mirrored in the HD export. The override
+  // lives on the draft as slotStyles[idx] = {dx, dy, scale,
+  // rotate}; dx/dy are fractions of the sheet WIDTH (cqw in the
+  // DOM, px in the canvas), rotate is degrees (any amount).
+  function adminSlotStyleOf(data, idx) {
+    const all = data && data.slotStyles;
+    const st = all && typeof all === "object" ? all[idx] : null;
+    return st && typeof st === "object" ? st : null;
+  }
+
+  function slotStyleTransform(st) {
+    if (!st) return "";
+    const dx = Number(st.dx) || 0;
+    const dy = Number(st.dy) || 0;
+    const scale = Number(st.scale) || 1;
+    const rotate = Number(st.rotate) || 0;
+    if (!dx && !dy && scale === 1 && !rotate) return "";
+    return `translate(${(dx * 100).toFixed(3)}cqw, ${(dy * 100).toFixed(3)}cqw) rotate(${rotate}deg) scale(${scale})`;
+  }
+
+  function applyAdminSlotStyle(box, st) {
+    const t = slotStyleTransform(st);
+    if (t) {
+      box.style.transform = t;
+      box.style.transformOrigin = "center center";
+    }
+  }
+
   // Tag every editable text on a freshly built sheet with its key +
   // field and apply any admin override. Details cells carry their
   // key on data-detail-key; their value span is the text.
@@ -281,6 +386,13 @@
       target.dataset.origWidth = target.style.width || "";
       if (target.textContent.includes("\n")) target.classList.add("has-line-breaks");
       applyAdminTextStyle(target, adminTextStyleOf(data, key));
+    });
+    // Photo placeholders in DOM order = slot order in every
+    // builder; tag + apply the admin slot style (size/rotation/
+    // position) so preview, mosaic and popups agree.
+    sheet.querySelectorAll(".photo-slot-box").forEach((box, idx) => {
+      box.dataset.adminSlotIndex = String(idx);
+      applyAdminSlotStyle(box, adminSlotStyleOf(data, idx));
     });
     return sheet;
   }
@@ -5218,13 +5330,29 @@
   }
 
   // Gallery/mosaic thumbs draw the template defaults, but the
-  // owner's admin text styling (position/size/font/colour) must
-  // show there too — merge only textStyles from the saved draft,
-  // never the customer's own text/photos.
+  // owner's saved ("ঠিক আছে") design must show there too — the
+  // saved text/details/textStyles over the defaults, never the
+  // customer's own unsaved text/photos. Without a saved snapshot,
+  // fall back to the draft's textStyles only (previous behaviour).
   function thumbDataFor(template) {
     const draft = state.drafts[template.id];
-    if (!draft || !draft.textStyles) return template.defaults;
-    return { ...template.defaults, textStyles: draft.textStyles };
+    const sv = adminSavedFor(template.id, draft);
+    if (sv) {
+      const data = { ...template.defaults };
+      ADMIN_SAVED_TEXT_FIELDS.forEach((k) => {
+        if (sv[k] !== undefined) data[k] = sv[k];
+      });
+      data.details = { ...(template.defaults.details || {}), ...(sv.details || {}) };
+      data.textStyles = sv.textStyles || {};
+      data.slotStyles = sv.slotStyles || {};
+      return data;
+    }
+    if (!draft || (!draft.textStyles && !draft.slotStyles)) return template.defaults;
+    return {
+      ...template.defaults,
+      textStyles: draft.textStyles || {},
+      slotStyles: draft.slotStyles || {},
+    };
   }
 
   // =========================================================================
@@ -6326,6 +6454,11 @@
   function fillGalleryMosaicTile(el, template, orientation) {
     el.dataset.templateId = template.id;
     el.dataset.orientation = orientation;
+    // Stamp the saved-design version this thumb was drawn from, so
+    // a fresh "ঠিক আছে" save refills the tile instead of leaving
+    // the old look sitting in the gallery (owner, 2026-12-15 22:53).
+    const sv = adminSavedFor(template.id, state.drafts[template.id]);
+    el.dataset.adminSavedAt = sv ? sv.savedAt || "saved" : "";
     el.setAttribute("aria-label", `${template.title} দেখুন বা এডিট করুন`);
     el.innerHTML = "";
     const thumb = document.createElement("div");
@@ -6457,10 +6590,12 @@
         galleryMosaic.tiles.set(key, el);
       }
       const tpl = galleryMosaicTemplateAt(pos.col, pos.idx);
+      const sv = tpl ? adminSavedFor(tpl.id, state.drafts[tpl.id]) : null;
       if (
         tpl &&
         (el.dataset.templateId !== tpl.id ||
-          el.dataset.orientation !== pos.orientation)
+          el.dataset.orientation !== pos.orientation ||
+          (el.dataset.adminSavedAt || "") !== (sv ? sv.savedAt || "saved" : ""))
       ) {
         fillGalleryMosaicTile(el, tpl, pos.orientation);
       }
@@ -6949,6 +7084,20 @@
     const tpl = getTemplateById(templateId);
     const draft = getOrCreateDraft(templateId);
     if (!tpl || !draft) return;
+
+    // Every entry shows the "ঠিক আছে"-saved design exactly as
+    // saved (owner, 2026-12-15 22:53) — back from the gallery or
+    // after a reload alike. Admin entry restores the whole saved
+    // snapshot (unsaved edits since the save are replaced);
+    // public entry keeps the visitor's own text but takes the
+    // saved text styling, which is the design's look.
+    if (isAdminMode()) {
+      applyAdminSavedSnapshot(tpl.id, draft);
+    } else {
+      const sv = adminSavedFor(tpl.id, draft);
+      if (sv && sv.textStyles) draft.textStyles = cloneJson(sv.textStyles);
+      if (sv && sv.slotStyles) draft.slotStyles = cloneJson(sv.slotStyles);
+    }
 
     state.activeTemplateId = tpl.id;
     // Artwork templates are portrait-only (review fix) — never let a
@@ -7556,6 +7705,10 @@
       draft[field] = value;
     }
     draft.touched = true;
+    // Admin text edits through the popup count for "ঠিক আছে"
+    // too — otherwise the button stayed light and the edit was
+    // never saved as the design (owner, 2026-12-15 22:53).
+    if (isAdminMode()) markAdminDirty(draft);
     saveStateToStorage();
     renderLivePreview();
     renderBatchControls();
@@ -8620,43 +8773,36 @@
 
   function saveAdminDesign() {
     if (!isAdminMode()) return;
-    const draft = getOrCreateDraft(state.activeTemplateId);
+    const templateId = state.activeTemplateId;
+    const draft = getOrCreateDraft(templateId);
     if (!draft || !draft.adminDirty) return;
     if (adminTextSelection && adminTextSelection.editing) {
       commitAdminInlineEdit();
     }
-    draft.adminSaved = {
-      textStyles: JSON.parse(JSON.stringify(draft.textStyles || {})),
-      name: draft.name,
-      date: draft.date,
-      message: draft.message,
-      headline: draft.headline,
-      details: JSON.parse(JSON.stringify(draft.details || {})),
+    const snapshot = {
+      textStyles: cloneJson(draft.textStyles || {}),
+      slotStyles: cloneJson(draft.slotStyles || {}),
+      details: cloneJson(draft.details || {}),
+      fontRoles: { ...(fontOverrides[templateId] || {}) },
       savedAt: new Date().toISOString(),
     };
+    ADMIN_SAVED_TEXT_FIELDS.forEach((k) => {
+      if (draft[k] !== undefined) snapshot[k] = draft[k];
+    });
+    // The dedicated store is the save. If the write cannot be
+    // verified, stay dirty/active — never go light on a save that
+    // did not actually persist (that was the 22:53 complaint).
+    if (!persistAdminSaved(templateId, snapshot)) {
+      syncAdminSaveBtn();
+      return;
+    }
+    draft.adminSaved = cloneJson(snapshot);
     draft.adminDirty = false;
     draft.touched = true;
     saveStateToStorage();
     syncAdminSaveBtn();
     renderLivePreview();
-  }
-
-  // On reopen, a saved admin design wins over unsaved edits left
-  // from a previous session (they were never confirmed with
-  // "ঠিক আছে").
-  const adminSavedApplied = new Set();
-  function applyAdminSavedOnce(templateId, draft) {
-    if (!draft || adminSavedApplied.has(templateId)) return;
-    adminSavedApplied.add(templateId);
-    if (draft.adminSaved && draft.adminDirty) {
-      const sv = draft.adminSaved;
-      draft.textStyles = JSON.parse(JSON.stringify(sv.textStyles || {}));
-      ["name", "date", "message", "headline"].forEach((k) => {
-        if (sv[k] !== undefined) draft[k] = sv[k];
-      });
-      if (sv.details) draft.details = JSON.parse(JSON.stringify(sv.details));
-      draft.adminDirty = false;
-    }
+    renderGallery();
   }
 
   function ensureAdminTextToolbar() {
@@ -8874,8 +9020,159 @@
     if (adminTextToolbar) adminTextToolbar.classList.add("hidden");
   }
 
+  // Admin photo-placeholder selection (owner, 2026-12-15 22:55):
+  // tap a placeholder in admin → blue box around it, corner
+  // handles resize (any size), rotation arrows at the corners
+  // rotate by any amount, dragging the box moves it. Double-tap
+  // still opens the photo editor. Public mode never sees this.
+  let adminSlotSelection = null; // {idx, el, sheet, box}
+
+  function clearAdminSlotSelection() {
+    if (adminSlotSelection && adminSlotSelection.box) adminSlotSelection.box.remove();
+    adminSlotSelection = null;
+  }
+
+  function ensureSlotStyle(draft, idx) {
+    if (!draft.slotStyles || typeof draft.slotStyles !== "object") draft.slotStyles = {};
+    if (!draft.slotStyles[idx]) draft.slotStyles[idx] = { dx: 0, dy: 0, scale: 1, rotate: 0 };
+    return draft.slotStyles[idx];
+  }
+
+  function commitAdminSlotStyle() {
+    if (!adminSlotSelection) return;
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft) return;
+    draft.touched = true;
+    markAdminDirty(draft);
+    saveStateToStorage();
+    const st = adminSlotStyleOf(draft, adminSlotSelection.idx);
+    adminSlotSelection.el.style.transform = slotStyleTransform(st);
+    adminSlotSelection.el.style.transformOrigin = "center center";
+    positionAdminSlotBox();
+  }
+
+  function positionAdminSlotBox() {
+    if (!adminSlotSelection) return;
+    const { el, sheet, box } = adminSlotSelection;
+    const sr = sheet.getBoundingClientRect();
+    const draft = state.activeTemplateId ? state.drafts[state.activeTemplateId] : null;
+    const st = draft ? adminSlotStyleOf(draft, adminSlotSelection.idx) : null;
+    // Unrotated layout box + the slot transform, so the selection
+    // box hugs the placeholder at any size/rotation. offsetLeft/
+    // Top are relative to the offsetParent; walk up to the sheet.
+    let left = 0;
+    let top = 0;
+    let node = el;
+    while (node && node !== sheet) {
+      left += node.offsetLeft || 0;
+      top += node.offsetTop || 0;
+      node = node.offsetParent;
+    }
+    const sw = sr.width || sheet.offsetWidth || 400;
+    const sh = sr.height || sheet.offsetHeight || 400;
+    box.style.left = `${(left / sw) * 100}%`;
+    box.style.top = `${(top / sh) * 100}%`;
+    box.style.width = `${((el.offsetWidth || 0) / sw) * 100}%`;
+    box.style.height = `${((el.offsetHeight || 0) / sh) * 100}%`;
+    box.style.transform = slotStyleTransform(st);
+    box.style.transformOrigin = "center center";
+  }
+
+  function selectAdminSlot(el, sheet) {
+    clearAdminTextSelection();
+    clearAdminSlotSelection();
+    if (getComputedStyle(sheet).position === "static") sheet.style.position = "relative";
+    const box = document.createElement("div");
+    box.className = "admin-slot-selection";
+    ["nw", "ne", "sw", "se"].forEach((corner) => {
+      const h = document.createElement("span");
+      h.className = `admin-slot-handle handle-${corner}`;
+      h.dataset.corner = corner;
+      box.appendChild(h);
+      const r = document.createElement("span");
+      r.className = `admin-slot-rotate rotate-${corner}`;
+      r.dataset.rotateCorner = corner;
+      r.textContent = "↻";
+      r.setAttribute("aria-label", "রোটেট করুন");
+      box.appendChild(r);
+    });
+    sheet.appendChild(box);
+    adminSlotSelection = {
+      idx: Number(el.dataset.adminSlotIndex || 0),
+      el,
+      sheet,
+      box,
+    };
+    positionAdminSlotBox();
+    wireAdminSlotDrag();
+  }
+
+  function wireAdminSlotDrag() {
+    const sel = adminSlotSelection;
+    if (!sel) return;
+    const sheetW = () => sel.sheet.getBoundingClientRect().width || sel.sheet.offsetWidth || 400;
+    const center = () => {
+      const r = sel.el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    // Corner handles: resize (scale from the centre, any size).
+    sel.box.querySelectorAll(".admin-slot-handle").forEach((handle) => {
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft) return;
+        const st = ensureSlotStyle(draft, sel.idx);
+        const startScale = Number(st.scale) || 1;
+        const c = center();
+        const startDist = Math.hypot(e.clientX - c.x, e.clientY - c.y);
+        const move = (ev) => {
+          const dist = Math.hypot(ev.clientX - c.x, ev.clientY - c.y);
+          if (startDist > 4) {
+            st.scale = Math.max(0.1, Math.min(4,
+              Math.round(startScale * (dist / startDist) * 1000) / 1000));
+          }
+          commitAdminSlotStyle();
+        };
+        const up = () => {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+      });
+    });
+    // Rotation arrows at the corners: drag around the centre,
+    // rotate by exactly as much as needed (no snap).
+    sel.box.querySelectorAll(".admin-slot-rotate").forEach((arrow) => {
+      arrow.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft) return;
+        const st = ensureSlotStyle(draft, sel.idx);
+        const startRotate = Number(st.rotate) || 0;
+        const c = center();
+        const startAngle = Math.atan2(e.clientY - c.y, e.clientX - c.x);
+        const move = (ev) => {
+          const angle = Math.atan2(ev.clientY - c.y, ev.clientX - c.x);
+          const delta = ((angle - startAngle) * 180) / Math.PI;
+          st.rotate = Math.round((startRotate + delta) * 10) / 10;
+          commitAdminSlotStyle();
+        };
+        const up = () => {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+      });
+    });
+  }
+
   function selectAdminText(el, sheet) {
     clearAdminTextSelection();
+    clearAdminSlotSelection();
     if (getComputedStyle(sheet).position === "static") sheet.style.position = "relative";
     const box = document.createElement("div");
     box.className = "admin-text-selection";
@@ -9119,7 +9416,48 @@
       if (e.target === sheet || e.target.classList.contains("artwork-overlay") ||
           e.target.classList.contains("artwork-bg")) {
         clearAdminTextSelection();
+        clearAdminSlotSelection();
       }
+    });
+    // Admin placeholder selection (owner, 2026-12-15 22:55): tap
+    // selects, drag moves, corner handles resize, corner arrows
+    // rotate, double-tap opens the photo editor. The box's own
+    // tap-to-edit (public) is suppressed in admin by capturing
+    // the pointerdown before it reaches the box handler.
+    sheet.querySelectorAll(".photo-slot-box").forEach((boxEl) => {
+      boxEl.addEventListener("pointerdown", (e) => {
+        if (!isAdminMode()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        selectAdminSlot(boxEl, sheet);
+        const d = getOrCreateDraft(state.activeTemplateId);
+        if (!d) return;
+        const st = ensureSlotStyle(d, adminSlotSelection.idx);
+        const startDx = Number(st.dx) || 0;
+        const startDy = Number(st.dy) || 0;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const sheetW = sheet.getBoundingClientRect().width || sheet.offsetWidth || 400;
+        let moved = false;
+        const move = (ev) => {
+          if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 3) moved = true;
+          if (!moved) return;
+          st.dx = Math.round((startDx + (ev.clientX - startX) / sheetW) * 10000) / 10000;
+          st.dy = Math.round((startDy + (ev.clientY - startY) / sheetW) * 10000) / 10000;
+          commitAdminSlotStyle();
+        };
+        const up = () => {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+      }, true);
+      boxEl.addEventListener("dblclick", (e) => {
+        if (!isAdminMode()) return;
+        e.stopPropagation();
+        openPhotoEditor(Number(boxEl.dataset.adminSlotIndex || 0));
+      });
     });
   }
 
@@ -9128,9 +9466,9 @@
     const tpl = getTemplateById(state.activeTemplateId);
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!tpl || !draft) return;
-    applyAdminSavedOnce(state.activeTemplateId, draft);
 
     clearAdminTextSelection();
+    clearAdminSlotSelection();
     previewStage.innerHTML = "";
     const sheet = buildArtworkElement(tpl, draft, {
       isThumb: false,
@@ -9155,7 +9493,35 @@
     });
   }
 
-  function drawRoundedImageCover(ctx, img, x, y, w, h, radius, transform = null) {
+  // HD export mirror of the admin slot style (owner, 2026-12-15
+  // 22:55): renderArtworkToCanvas publishes the draft's
+  // photoTransforms + slotStyles here; a photo draw whose
+  // transform object is slot i's gets slot i's size/rotation/
+  // position, exactly as the DOM sheet shows it.
+  let activeExportSlot = null;
+  function exportSlotStyleFor(transform) {
+    if (!activeExportSlot || !transform) return null;
+    const idx = activeExportSlot.transforms.indexOf(transform);
+    if (idx < 0) return null;
+    const st = activeExportSlot.slotStyles[idx];
+    return st && typeof st === "object" ? st : null;
+  }
+
+  function drawRoundedImageCover(ctx, img, x, y, w, h, radius, transform = null, skipSlot = false) {
+    const slotSt = skipSlot ? null : exportSlotStyleFor(transform);
+    if (slotSt) {
+      const scale = Number(slotSt.scale) || 1;
+      const rotate = Number(slotSt.rotate) || 0;
+      const cx = x + w / 2 + (Number(slotSt.dx) || 0) * activeExportSlot.width;
+      const cy = y + h / 2 + (Number(slotSt.dy) || 0) * activeExportSlot.width;
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (rotate) ctx.rotate((rotate * Math.PI) / 180);
+      drawRoundedImageCover(ctx, img, (-w * scale) / 2, (-h * scale) / 2,
+        w * scale, h * scale, radius, transform, true);
+      ctx.restore();
+      return;
+    }
     const zoom = transform && transform.zoom ? transform.zoom : 1;
     const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
     const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
@@ -9266,6 +9632,11 @@
         : 842;
 
     const u = Math.min(width, height) / 1240;
+    activeExportSlot = {
+      transforms: Array.isArray(data.photoTransforms) ? data.photoTransforms : [],
+      slotStyles: data.slotStyles && typeof data.slotStyles === "object" ? data.slotStyles : {},
+      width,
+    };
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -9542,33 +9913,9 @@
     // Frame Template Rendering (300 DPI at tpl.sizeId)
 
     // --- Shared helpers for the new design families (canvas) ---
-    // Smooth inner shadow inside a photo window (owner, 2026-12-15
-    // night: the frame's inner shadow stays, smooth, so the photo
-    // sits INSIDE the frame realistically — same look as the DOM
-    // sheet's .art-slot::after inset shadow). Drawn after the
-    // overlay, clipped to the window rect.
-    const drawWindowInnerShadow = (x, y, w, h, circle = false) => {
-      const d = Math.max(6, Math.min(w, h) * 0.055);
-      ctx.save();
-      ctx.beginPath();
-      if (circle) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-      else ctx.rect(x, y, w, h);
-      ctx.clip();
-      const edges = [
-        [x, y, x, y + d, x, y, w, d],               // top
-        [x, y, x + d, y, x, y, d, h],               // left
-        [x, y + h, x, y + h - d, x, y + h - d, w, d], // bottom
-        [x + w, y, x + w - d, y, x + w - d, y, d, h], // right
-      ];
-      edges.forEach(([gx0, gy0, gx1, gy1, rx, ry, rw2, rh2], i) => {
-        const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
-        g.addColorStop(0, i < 2 ? "rgba(30,16,8,0.30)" : "rgba(30,16,8,0.16)");
-        g.addColorStop(1, "rgba(30,16,8,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(rx, ry, rw2, rh2);
-      });
-      ctx.restore();
-    };
+    // No inner shadow inside a photo window (owner, 2026-12-15
+    // 22:55) — the HD export draws the photo plain, matching the
+    // DOM sheet.
 
     const drawHeartPath = (cx, cy, s) => {
       ctx.beginPath();
@@ -9614,6 +9961,12 @@
     const drawCirclePhoto = async (src, cx, cy, diameter, transform) => {
       const img = await loadImage(src);
       if (!img) return;
+      const slotSt = exportSlotStyleFor(transform);
+      if (slotSt) {
+        cx += (Number(slotSt.dx) || 0) * width;
+        cy += (Number(slotSt.dy) || 0) * width;
+        diameter *= Number(slotSt.scale) || 1;
+      }
       const zoom = transform && transform.zoom ? transform.zoom : 1;
       const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
       const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
@@ -9668,6 +10021,16 @@
     const drawEllipsePhoto = async (src, cx, cy, rx, ry, transform) => {
       const img = await loadImage(src);
       if (!img) return;
+      const slotSt = exportSlotStyleFor(transform);
+      let slotRotate = 0;
+      if (slotSt) {
+        const scale = Number(slotSt.scale) || 1;
+        cx += (Number(slotSt.dx) || 0) * width;
+        cy += (Number(slotSt.dy) || 0) * width;
+        rx *= scale;
+        ry *= scale;
+        slotRotate = Number(slotSt.rotate) || 0;
+      }
       const zoom = transform && transform.zoom ? transform.zoom : 1;
       const offsetX = transform && transform.offsetX ? transform.offsetX : 0;
       const offsetY = transform && transform.offsetY ? transform.offsetY : 0;
@@ -9677,7 +10040,7 @@
 
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, rx, ry, (slotRotate * Math.PI) / 180, 0, Math.PI * 2);
       ctx.clip();
 
       const swapped = rotation === 90 || rotation === 270;
@@ -10115,12 +10478,6 @@
             }
           }));
           ctx.drawImage(artImg, ox, oy, rw, rh);
-          artSpec.windows.forEach((rect) => {
-            drawWindowInnerShadow(
-              X(rect.x0), Y(rect.y0), SW(rect.x1 - rect.x0), SH(rect.y1 - rect.y0),
-              Boolean(artSpec.circle)
-            );
-          });
           ctx.textBaseline = "top";
           ctx.shadowColor = artSpec.colors.shadow;
           ctx.shadowBlur = Math.max(2, SW(0.004));
@@ -10156,11 +10513,6 @@
             );
           });
           ctx.drawImage(artImg, ox, oy, rw, rh);
-          artSpec.windows.forEach((rect) => {
-            drawWindowInnerShadow(
-              X(rect.x0), Y(rect.y0), SW(rect.x1 - rect.x0), SH(rect.y1 - rect.y0)
-            );
-          });
           ctx.textBaseline = "top";
           const drawArtText = (value, cx, top, size, opts = {}) => {
             const v = (value || "").trim();
@@ -11866,6 +12218,8 @@
         if (!fontOverrides[tpl.id]) fontOverrides[tpl.id] = {};
         fontOverrides[tpl.id][role] = select.value;
         saveFontOverrides();
+        const draft = getOrCreateDraft(tpl.id);
+        if (draft) markAdminDirty(draft);
         renderLivePreview();
         renderGallery();
       });
