@@ -496,6 +496,26 @@
     ground: "#6d0f1c",
     colors: { ink: "#7a1020", headline: "#8a1224", shadow: "rgba(255,250,238,0.85)" },
   };
+  // Birthday three-photo design (owner, 2026-12-15 21:32: two-three
+  // photos for birthday; frames/photos BIG, little wasted space).
+  // Text-free generated image cropped tight (y 400..1984) to exact
+  // A4 so the frames fill the sheet; side windows enlarged a little
+  // with a repainted gold border. Windows fully transparent, photos
+  // behind the design, contain-fit; text in the balloon/cake-ringed
+  // plaque below. A4 vertical only.
+  const BIRTHDAY_THREE_ARTWORK = {
+    src: "assets/artwork-birthday-three-overlay.webp",
+    overlaySrc: "assets/artwork-birthday-three-overlay.webp",
+    iw: 1120, ih: 1584,
+    safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.3152, y0: 0.0915, x1: 0.6866, y1: 0.4874 },
+      { x0: 0.0625, y0: 0.2273, x1: 0.2589, y1: 0.4135 },
+      { x0: 0.75, y0: 0.2178, x1: 0.9598, y1: 0.4072 },
+    ],
+    ground: "#b794c9",
+    colors: { ink: "#6d1a5e", headline: "#8a1c6e", shadow: "rgba(255,244,250,0.9)" },
+  };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -505,6 +525,7 @@
     "anniversary-gold-landscape": ANNIVERSARY_GOLD_LANDSCAPE_ARTWORK,
     "anniversary-hero-vertical": ANNIVERSARY_HERO_ARTWORK,
     "anniversary-hero-landscape": ANNIVERSARY_HERO_LANDSCAPE_ARTWORK,
+    "birthday-three": BIRTHDAY_THREE_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -2705,6 +2726,27 @@
           photos: [ANNIVERSARY_SAMPLE],
         })
       );
+      TEMPLATES.push(
+        defineFrameTemplate({
+          id: "frame-a4-birthday-three",
+          frameCategory: "birthday",
+          sizeId: size.id,
+          title: "জন্মদিন ফ্রেম — তিন ছবি বেলুন-কেক",
+          description: "গোলাপি-বেগুনি-সোনালি ডিজাইনে বড় ফ্রেমসহ তিনটি ছবি, নিচে নাম ও তারিখ।",
+          layout: "birthday-three",
+          labels: { name: "নাম", date: "জন্মদিনের তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "Happy Birthday",
+          name: "Tanvir Ahmed",
+          date: "5 March 2026",
+          message: "",
+          theme: "classic",
+          font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: BIRTHDAY_THREE_ARTWORK.src },
+          artworkOrientation: "vertical",
+          photos: [...FOUR_NEW_SAMPLES],
+        })
+      );
     }
   });
 
@@ -4184,10 +4226,20 @@
       ];
     }
     if (template.layout === "anniversary-hero-landscape") {
+      // Text block shifted right + slightly smaller (2026-12-15
+      // night): the frame ornament overlapped the first letter
+      // of the name/date at cx 0.655.
       return [
-        { cls: "four-headline", value: stacked, cx: 0.655, top: 0.3, size: 0.068, role: "script", weight: 400, color: C.headline, width: 0.42, lineHeight: 1.05 },
-        { cls: "four-name", value: data.name, cx: 0.655, top: 0.545, size: 0.036, role: "info", weight: 600, color: C.ink, width: 0.4 },
-        { cls: "four-date", value: dateText, cx: 0.655, top: 0.605, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.36 },
+        { cls: "four-headline", value: stacked, cx: 0.685, top: 0.3, size: 0.064, role: "script", weight: 400, color: C.headline, width: 0.38, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.685, top: 0.545, size: 0.032, role: "info", weight: 600, color: C.ink, width: 0.37 },
+        { cls: "four-date", value: dateText, cx: 0.685, top: 0.6, size: 0.02, role: "info", weight: 500, color: C.ink, width: 0.34 },
+      ];
+    }
+    if (template.layout === "birthday-three") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.828, size: 0.068, role: "script", weight: 400, color: C.headline, width: 0.66, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.902, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.6 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.945, size: 0.024, role: "info", weight: 500, color: C.ink, width: 0.46 },
       ];
     }
     if (template.layout === "family-tree") {
@@ -5945,7 +5997,16 @@
     );
     const use = pool.length ? pool : list;
     const n = use.length;
-    return use[(((col * 5 + idx * 3) % n) + n) % n];
+    // Rotate through the WHOLE pool (owner fix, 2026-12-15
+    // night): the old (col*5 + idx*3) formula aliased with the
+    // alternating tile pattern — vertical tiles always have
+    // col+idx even, so a 2-design vertical pool always picked
+    // the first design and hero-vertical never appeared in the
+    // বিবাহবার্ষিকী mosaic. Counting tiles of this orientation
+    // down the column (idx steps by 2) plus a per-column offset
+    // reaches every design in the pool, same direction only.
+    const seq = Math.floor(idx / 2) * 11 + col * 5;
+    return use[((seq % n) + n) % n];
   }
 
   function fillGalleryMosaicTile(el, template, orientation) {
