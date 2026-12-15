@@ -5609,9 +5609,9 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
   min-height: 1em;
 }
 
-/* One-line admin text panel (owner, 2026-12-15 22:44-23:41):
+/* One-line admin text panel (owner, 2026-12-15 22:44-23:48):
    dark rounded bar, undo/redo icons, Aa font, colour wheel,
-   one alignment button (বাম/মাঝ/ডান in its popup), boxed-Aa
+   one alignment button (বাম/মাঝ/ডান in its popup), ডিলিট/রিসেট
    — ALL on one line;
    a phone scrolls it sideways, it never wraps down. */
 .admin-text-toolbar {
@@ -5695,12 +5695,6 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
 .att-align-item span:last-child { line-height: 1.25; }
 .att-align-item:active, .att-align-item.is-current { background: rgba(255, 255, 255, 0.1); }
 .att-align-check { width: 18px; flex: 0 0 18px; font-weight: 700; line-height: 1.25; }
-.admin-text-toolbar .att-bg {
-  font-weight: 700;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 9px;
-  padding: 3px 8px;
-}
 .admin-text-toolbar .att-confirm { flex-wrap: nowrap; white-space: nowrap; }
 
 /* Admin "ঠিক আছে" save button: light until an edit makes it active */

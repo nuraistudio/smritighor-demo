@@ -396,19 +396,12 @@
     }
     if (st.font && FONT_ROLE_STACKS[st.font]) el.style.fontFamily = FONT_ROLE_STACKS[st.font];
     if (st.color) el.style.color = st.color;
-    // Text panel (owner, 2026-12-15 22:44-23:42): alignment and
-    // text background box. Stroke/shadow were removed on his
-    // word (23:42) — saved stroke/shadow/Deco values in old
-    // drafts are ignored, so they no longer show anywhere.
+    // Text panel (owner, 2026-12-15 22:44-23:48): alignment.
+    // Stroke/shadow (23:42) and the boxed-Aa text background
+    // (23:48) were removed on his word — saved stroke/shadow/
+    // Deco/bg/Bubble values in old drafts are ignored, so
+    // they no longer show anywhere.
     if (["left", "center", "right"].includes(st.align)) el.style.textAlign = st.align;
-    if (st.bg || st.style === "bubble") {
-      el.style.backgroundColor = st.color || "#111827";
-      el.style.color = "#ffffff";
-      el.style.padding = "0.08em 0.38em";
-      el.style.borderRadius = "0.5em";
-      el.style.boxDecorationBreak = "clone";
-      el.style.webkitBoxDecorationBreak = "clone";
-    }
     // Box width (owner, 2026-12-15 22:34): dragging the box wider
     // puts the text on one line, narrower wraps it to two — normal
     // text wrap. width = fraction of sheet width (cqw, like dx/dy).
@@ -9323,21 +9316,21 @@
     const bar = document.createElement("div");
     bar.className = "admin-text-toolbar hidden";
     bar.id = "adminTextToolbar";
-    // One-line panel (owner, 2026-12-15 22:44-23:42): undo /
+    // One-line panel (owner, 2026-12-15 22:44-23:48): undo /
     // redo icons, Aa font, colour, ONE alignment button (বাম/
-    // মাঝ/ডান live inside its popup — 23:41), boxed-Aa
-    // background, ডিলিট / রিসেট — everything on ONE line
-    // (sideways scroll on a phone, never wrapping down).
-    // Classic/Deco/Bubble, লেখা বদল, arrows, A−/A+ (23:30) and
-    // stroke/shadow sliders + stroke colour (23:42) were removed
-    // on his word; inline typing and drag/scale handles stay.
+    // মাঝ/ডান live inside its popup — 23:41), ডিলিট / রিসেট —
+    // everything on ONE line (sideways scroll on a phone,
+    // never wrapping down). Classic/Deco/Bubble, লেখা বদল,
+    // arrows, A−/A+ (23:30), stroke/shadow sliders + stroke
+    // colour (23:42) and the boxed-Aa background button
+    // (23:48) were removed on his word; inline typing and
+    // drag/scale handles stay.
     bar.innerHTML = `
       <button type="button" class="att-btn att-undo" data-att="undo" aria-label="পেছনে" title="পেছনে"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
       <button type="button" class="att-btn att-redo" data-att="redo" aria-label="সামনে" title="সামনে"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       <span class="att-aa-host"></span>
       <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
       <button type="button" class="att-btn att-align" data-att="align" data-align="center" aria-label="লাইন সাজানো: মাঝখানে" aria-haspopup="menu" aria-expanded="false"></button>
-      <button type="button" class="att-btn att-bg" data-att="bg" aria-label="টেক্সট বক্স">Aa</button>
       <button type="button" class="att-btn att-delete" data-att="delete">ডিলিট</button>
       <button type="button" class="att-btn att-reset" data-att="reset">রিসেট</button>
       <span class="att-confirm hidden" data-att="confirm">
@@ -9382,10 +9375,6 @@
         applyAdminHistory(act);
       } else if (act === "align") {
         toggleAlignMenu(btn);
-      } else if (act === "bg") {
-        const st = ensureTextStyle(draft, adminTextSelection.key);
-        st.bg = !st.bg;
-        commitAdminTextStyle();
       } else if (act === "reset" || act === "delete") {
         // Delete-type action: হ্যাঁ/না confirmation first (standing rule).
         const conf = bar.querySelector('[data-att="confirm"]');
@@ -9478,8 +9467,6 @@
     alignBtn.innerHTML = alignIconSvg(alignOpt.value);
     alignBtn.setAttribute("aria-label", `লাইন সাজানো: ${alignOpt.label}`);
     alignBtn.title = alignOpt.label;
-    bar.querySelector('[data-att="bg"]').classList.toggle(
-      "is-on", Boolean(st && (st.bg || st.style === "bubble")));
     const h = draft ? adminHistory(draft) : null;
     bar.querySelector('[data-att="undo"]').disabled = !(h && h.undo.length);
     bar.querySelector('[data-att="redo"]').disabled = !(h && h.redo.length);
@@ -10257,31 +10244,11 @@
             if (m) ctx.font = `${m[1]}${m[2]}px ${FONT_ROLE_STACKS[st.font]}`;
           }
           if (st.color) ctx.fillStyle = st.color;
-          // Stroke/shadow removed (owner, 2026-12-15 23:42):
-          // saved values are ignored in export too. Bubble /
-          // boxed-Aa = rounded background box, white text.
+          // Stroke/shadow (23:42) and boxed-Aa background
+          // (23:48) removed: saved values are ignored in
+          // export too, so no box is drawn behind the text.
           const drawStyledText = (ln, lx, ly) => {
             origFillText(ln, lx, ly, maxWidth);
-          };
-          const drawBoxedLine = (ln, ly) => {
-            const mf = ctx.font.match(/(\d+(?:\.\d+)?)px/);
-            const fs = mf ? Number(mf[1]) : 16;
-            const tw = ctx.measureText(ln).width;
-            const padX = fs * 0.38;
-            const alignOff = ctx.textAlign === "left" ? 0
-              : ctx.textAlign === "right" ? -tw : -tw / 2;
-            ctx.save();
-            ctx.shadowColor = "transparent";
-            ctx.fillStyle = st.color || "#111827";
-            ctx.beginPath();
-            ctx.roundRect(alignOff - padX, ly - fs * 0.82,
-              tw + padX * 2, fs * 1.24, fs * 0.5);
-            ctx.fill();
-            ctx.restore();
-            ctx.save();
-            ctx.fillStyle = "#ffffff";
-            drawStyledText(ln, 0, ly);
-            ctx.restore();
           };
           if (Number(st.width) > 0 && hit.value === t) {
             // Box-width wrap in export, same as DOM: wider box =
@@ -10308,17 +10275,8 @@
               const lw = ctx.measureText(ln).width;
               const lx = st.align === "left" ? -maxW / 2
                 : st.align === "right" ? maxW / 2 : 0;
-              if (st.bg || st.style === "bubble") {
-                ctx.save();
-                ctx.translate(lx, 0);
-                drawBoxedLine(ln, i * pitch);
-                ctx.restore();
-              } else {
-                drawStyledText(ln, lx, i * pitch);
-              }
+              drawStyledText(ln, lx, i * pitch);
             });
-          } else if (st.bg || st.style === "bubble") {
-            drawBoxedLine(text, 0);
           } else {
             drawStyledText(text, 0, 0);
           }
