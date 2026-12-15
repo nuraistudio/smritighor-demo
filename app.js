@@ -613,7 +613,6 @@
   function defineFrameTemplate({
     id,
     frameCategory,
-    photoType,
     sizeId,
     title,
     description,
@@ -638,10 +637,6 @@
       id,
       category: "frame",
       frameCategory,
-      // রিয়েল ছবি / AI ছবি gallery filter (owner, 2026-12-15): every
-      // existing design is a real-photo design; AI designs opt in with
-      // photoType: "ai" when they are added.
-      photoType: photoType === "ai" ? "ai" : "real",
       categoryLabel: `ছবির ফ্রেম • ${sizeObj.code}`,
       sizeId: sizeObj.id,
       title,
@@ -2131,25 +2126,67 @@
   // per-template price literals in the data above are never read directly.
   TEMPLATES.forEach((tpl) => {
     tpl.price = formatPrice(priceForTemplate(tpl));
-    // রিয়েল ছবি / AI ছবি filter: literal catalog entries carry no
-    // photoType yet — they are all real-photo designs.
-    if (tpl.category === "frame" && tpl.photoType !== "ai") {
-      tpl.photoType = "real";
-    }
   });
+
+  // Bottom-bar banner occasions (owner, 2026-12-15 ~16:13): the
+  // banner names are occasions now, picked by him — ছবি: সব,
+  // জন্মদিন, বিয়ে, বিবাহবার্ষিকী, পরিবার ("বেবি" explicitly not
+  // kept); ভিডিও: জন্মদিন, বিয়ে, চিঠি, দাওয়াত. The old selects
+  // (রিয়েল ছবি/AI ছবি, ছবি/ভিডিও স্লাইডশো) are gone; the banner
+  // filters the mosaic by occasion.
+  const FRAME_OCCASIONS = [
+    { id: "all", label: "সব", emptyText: "এই ক্যাটাগরিতে এখনো কোনো ডিজাইন নেই।" },
+    { id: "birthday", label: "জন্মদিন", emptyText: "জন্মদিনের ডিজাইন শীঘ্রই আসছে।" },
+    { id: "wedding", label: "বিয়ে", emptyText: "বিয়ের ডিজাইন শীঘ্রই আসছে।" },
+    { id: "anniversary", label: "বিবাহবার্ষিকী", emptyText: "বিবাহবার্ষিকীর ডিজাইন শীঘ্রই আসছে।" },
+    { id: "family", label: "পরিবার", emptyText: "পরিবারের ডিজাইন শীঘ্রই আসছে।" },
+  ];
+  const WISH_OCCASIONS = [
+    { id: "birthday", label: "জন্মদিন", emptyText: "জন্মদিনের ডিজাইন শীঘ্রই আসছে।" },
+    { id: "wedding", label: "বিয়ে", emptyText: "বিয়ের ডিজাইন শীঘ্রই আসছে।" },
+    { id: "letter", label: "চিঠি", emptyText: "চিঠির ডিজাইন শীঘ্রই আসছে।" },
+    { id: "invite", label: "দাওয়াত", emptyText: "দাওয়াতের ডিজাইন শীঘ্রই আসছে।" },
+  ];
+  // ছবি design -> banner occasion, from its frameCategory.
+  // baby/couple/travel designs have no listed occasion yet, so
+  // they show under সব only; no anniversary frame design exists
+  // yet (বিবাহবার্ষিকী shows the শীঘ্রই আসছে line).
+  function frameOccasionOf(tpl) {
+    if (tpl.frameCategory === "birthday") return "birthday";
+    if (tpl.frameCategory === "wedding") return "wedding";
+    if (tpl.frameCategory === "family") return "family";
+    if (tpl.frameCategory === "anniversary") return "anniversary";
+    return null;
+  }
+  // শুভেচ্ছা design -> banner occasion, from its occasion field:
+  // greeting-letter designs (ঈদ, ধন্যবাদ, অভিনন্দন) go to চিঠি;
+  // event-invitation designs (আকিকা, মুখে ভাত, দোকান উদ্বোধন,
+  // বিবাহবার্ষিকী) go to দাওয়াত. ভিডিও has no সব, so anything
+  // unlisted falls to দাওয়াত — no design ever disappears.
+  function wishOccasionOf(tpl) {
+    if (tpl.occasion === "birthday") return "birthday";
+    if (tpl.occasion === "wedding") return "wedding";
+    if (["eid", "thank-you", "congratulations"].includes(tpl.occasion)) return "letter";
+    return "invite";
+  }
+  function validOccasionId(options, id, fallback) {
+    return options.some((o) => o.id === id) ? id : fallback;
+  }
 
   const state = {
     viewMode: loadInitialViewMode(),
     user: loadSavedUser(),
     activePage: persisted.activePage || "home",
-    // ছবির ফ্রেম gallery filter (owner, 2026-12-15): the bottom size bar
-    // is gone — the bar now holds রিয়েল ছবি / AI ছবি, mirroring শুভেচ্ছা.
+    // Bottom-bar banner occasion (owner, 2026-12-15 ~16:13):
+    // ছবি defaults to সব, ভিডিও to জন্মদিন (he gave ভিডিও no সব).
+    // Old persisted selects (activeFramePhotoType /
+    // activeWishMediaType) are ignored — they fall back safely.
     // The portrait/landscape direction icons at the bar's end stay
     // (restored 2026-12-15 — removing them was never asked for).
-    activeFramePhotoType: persisted.activeFramePhotoType === "ai" ? "ai" : "real",
+    activeFrameOccasion: validOccasionId(FRAME_OCCASIONS, persisted.activeFrameOccasion, "all"),
     activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
-    activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
+    activeWishOccasion: validOccasionId(WISH_OCCASIONS, persisted.activeWishOccasion, "birthday"),
     selectedIds: Array.isArray(persisted.selectedIds) ? persisted.selectedIds : [],
     editorQueueIds: [],
     activeTemplateId: null,
@@ -2188,10 +2225,10 @@
         STATE_STORAGE_KEY,
         JSON.stringify({
           activePage: state.activePage,
-          activeFramePhotoType: state.activeFramePhotoType,
+          activeFrameOccasion: state.activeFrameOccasion,
           activeFrameOrientation: state.activeFrameOrientation,
           activeWishOrientation: state.activeWishOrientation,
-          activeWishMediaType: state.activeWishMediaType,
+          activeWishOccasion: state.activeWishOccasion,
           selectedIds: state.selectedIds,
           drafts: serializableDrafts,
         })
@@ -3720,7 +3757,7 @@
   }
 
   // =========================================================================
-  // 7. Gallery Rendering (রিয়েল/AI Frames + Occasion-Separated Wishes)
+  // 7. Gallery Rendering (occasion-banner Frames + Wishes)
   // =========================================================================
   function toggleTemplateSelection(templateId) {
     const idx = state.selectedIds.indexOf(templateId);
@@ -4268,20 +4305,18 @@
     }
   }
 
-  // ছবি bottom bar (owner, 2026-12-15): size options gone, then
-  // রিয়েল ছবি / AI ছবি as two buttons, now one category-select
-  // button + banner (afternoon); bare portrait/landscape icons
-  // stay at the bar's end, exactly like the ভিডিও bar.
-  function renderFramePhotoTabs() {
+  // ছবি bottom bar (owner, 2026-12-15): one category-select
+  // button + up-down banner, now holding his occasions — সব,
+  // জন্মদিন, বিয়ে, বিবাহবার্ষিকী, পরিবার (~16:13); bare
+  // portrait/landscape icons stay at the bar's end, exactly
+  // like the ভিডিও bar.
+  function renderFrameOccasionTabs() {
     renderCategorySelect(
       framePhotoTabs,
-      [
-        { id: "real", label: "রিয়েল ছবি" },
-        { id: "ai", label: "AI ছবি" },
-      ],
-      state.activeFramePhotoType,
+      FRAME_OCCASIONS,
+      state.activeFrameOccasion,
       (id) => {
-        state.activeFramePhotoType = id;
+        state.activeFrameOccasion = id;
         saveStateToStorage();
         renderFrameGallery();
         syncViewModeUI();
@@ -4289,19 +4324,20 @@
     );
   }
 
-  // The ছবি designs currently on show: the রিয়েল/AI select only
-  // (category chips removed, owner 2026-12-15 afternoon). The
-  // ছবি mosaic shows exactly this set.
+  // The ছবি designs currently on show: the banner occasion
+  // (সব = every ছবি design). The ছবি mosaic shows exactly
+  // this set.
   function frameGalleryMatches() {
     return TEMPLATES.filter(
       (tpl) =>
         tpl.category === "frame" &&
-        tpl.photoType === state.activeFramePhotoType
+        (state.activeFrameOccasion === "all" ||
+          frameOccasionOf(tpl) === state.activeFrameOccasion)
     );
   }
 
   function renderFrameGallery() {
-    renderFramePhotoTabs();
+    renderFrameOccasionTabs();
     renderBareOrientationPicker(frameOrientationPicker, state.activeFrameOrientation, (nextOrient) => {
       if (state.activeFrameOrientation === nextOrient) return;
       state.activeFrameOrientation = nextOrient;
@@ -4337,9 +4373,9 @@
   // bottom bar; no ✕, no gallery icon, no grid, and (later the
   // same afternoon) no heading, summary or category chips — the
   // mosaic sits directly under the header. One code path serves
-  // both: mode "frame" shows the ছবি templates (current রিয়েল/AI
-  // select), mode "wish" every শুভেচ্ছা template (ছবি/ভিডিও
-  // স্লাইডশো select changes rendering, not the set).)
+  // both: mode "frame" shows the ছবি templates of the banner
+  // occasion, mode "wish" the শুভেচ্ছা templates of its banner
+  // occasion (জন্মদিন/বিয়ে/চিঠি/দাওয়াত).)
   // Behaviour matched to the owner's own Framer template copy
   // ("STEVHEN CURRY (copy)", measured from its preview at
   // 1920×873, 2026-12-15): a full-screen mosaic on a pure black
@@ -4377,7 +4413,7 @@
     stage: null,
     templates: [],
     orientation: "vertical",
-    mediaType: "photo",
+    mediaType: "video", // ভিডিও tiles always render as slideshow + badge
     offsetX: 0,
     offsetY: 0,
     scale: 1, // zoom, 0.5–2.5 (cards scale; the gap never does)
@@ -4984,8 +5020,9 @@
   // exactly as it was (back from the editor / section switch);
   // a fresh open starts unzoomed. No history push here — the
   // section page entry (#gallery-frame / #gallery-wish) is the
-  // history entry. An empty set (AI ছবি before any AI design)
-  // shows the শীঘ্রই আসছে line in the mosaic area instead.
+  // history entry. An empty set (an occasion with no design
+  // yet, e.g. বিবাহবার্ষিকী) shows its শীঘ্রই আসছে line in the
+  // mosaic area instead.
   function openGalleryMosaic(mode = "wish", restore = null) {
     const mount = galleryMosaicMount(mode);
     if (!mount) return;
@@ -5008,17 +5045,20 @@
     galleryMosaic.templates = matches;
     galleryMosaic.orientation =
       mode === "frame" ? state.activeFrameOrientation : state.activeWishOrientation;
-    galleryMosaic.mediaType = state.activeWishMediaType;
+    galleryMosaic.mediaType = "video";
     galleryMosaic.root.dataset.totalTemplates = String(matches.length);
     galleryMosaic.root.dataset.templateIds = matches.map((t) => t.id).join(",");
     galleryMosaic.root.dataset.mode = mode;
     if (!matches.length) {
       galleryMosaic.open = false;
       galleryMosaic.root.classList.add("hidden");
-      emptyEl.textContent =
-        mode === "frame" && state.activeFramePhotoType === "ai"
-          ? "AI ছবির ডিজাইন শীঘ্রই আসছে।"
-          : "এই ক্যাটাগরিতে এখনো কোনো ডিজাইন নেই।";
+      const occasions = mode === "frame" ? FRAME_OCCASIONS : WISH_OCCASIONS;
+      const activeOccasion =
+        mode === "frame" ? state.activeFrameOccasion : state.activeWishOccasion;
+      const occasionDef = occasions.find((o) => o.id === activeOccasion);
+      emptyEl.textContent = occasionDef
+        ? occasionDef.emptyText
+        : "এই ক্যাটাগরিতে এখনো কোনো ডিজাইন নেই।";
       emptyEl.classList.remove("hidden");
       return;
     }
@@ -5143,16 +5183,16 @@
     });
   }
 
-  function renderWishMediaTabs() {
+  // ভিডিও bottom bar (owner, 2026-12-15 ~16:13): one
+  // category-select button + up-down banner holding his
+  // occasions — জন্মদিন, বিয়ে, চিঠি, দাওয়াত.
+  function renderWishOccasionTabs() {
     renderCategorySelect(
       wishMediaTabs,
-      [
-        { id: "photo", label: "ছবি" },
-        { id: "video", label: "ভিডিও স্লাইডশো" },
-      ],
-      state.activeWishMediaType,
+      WISH_OCCASIONS,
+      state.activeWishOccasion,
       (id) => {
-        state.activeWishMediaType = id;
+        state.activeWishOccasion = id;
         saveStateToStorage();
         renderWishGalleryByOccasion();
         syncViewModeUI();
@@ -5160,17 +5200,20 @@
     );
   }
 
-  // The ভিডিও designs currently on show: every শুভেচ্ছা design
-  // (occasion chips removed, owner 2026-12-15 afternoon; the
-  // ছবি/ভিডিও স্লাইডশো select and the direction change how each
-  // design renders, not which designs show). The mosaic shows
-  // exactly this set.
+  // The ভিডিও designs currently on show: the শুভেচ্ছা designs
+  // of the banner occasion (no সব in ভিডিও — every design
+  // sits under one of জন্মদিন/বিয়ে/চিঠি/দাওয়াত). The mosaic
+  // shows exactly this set; tiles render as slideshow + badge.
   function wishGalleryMatches() {
-    return TEMPLATES.filter((tpl) => tpl.category === "wish");
+    return TEMPLATES.filter(
+      (tpl) =>
+        tpl.category === "wish" &&
+        wishOccasionOf(tpl) === state.activeWishOccasion
+    );
   }
 
   function renderWishGalleryByOccasion() {
-    renderWishMediaTabs();
+    renderWishOccasionTabs();
     renderBareOrientationPicker(wishOrientationPicker, state.activeWishOrientation, (nextOrient) => {
       if (state.activeWishOrientation === nextOrient) return;
       state.activeWishOrientation = nextOrient;
