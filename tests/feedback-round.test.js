@@ -713,6 +713,16 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     !css.includes(".gallery-mosaic-tile:hover") &&
     !css.includes(".gallery-mosaic::after") &&
     !css.includes("brightness(0.65)"));
+  // Owner screenshot (2026-12-15 ~15:56): ভিডিও tiles did NOT
+  // fill like ছবি tiles — the wish sheet's own thumb caps
+  // (max-width 196px/280px, padding 10px) outranked the mosaic
+  // full-bleed rule, leaving a big black void right of every
+  // wish artwork. Inside the mosaic the wish sheet must fill
+  // the whole tile in both orientations, image cover-cropped.
+  check("wish mosaic artwork fills the whole tile like ছবি (no side void)",
+    /\.gallery-mosaic-thumb \.artwork-sheet\.is-wish\.is-thumb\.orient-vertical,\s*\.gallery-mosaic-thumb \.artwork-sheet\.is-wish\.is-thumb\.orient-landscape \{[^}]*width: 100%;[^}]*height: 100%;[^}]*max-width: none;[^}]*padding: 0;/.test(css) &&
+    /\.gallery-mosaic-thumb \.slideshow-stage \{[^}]*width: 100%;[^}]*height: 100%;[^}]*aspect-ratio: auto;/.test(css) &&
+    /\.slideshow-item img,[^}]*object-fit: cover;/.test(css));
   // Live bug (2026-12-15 afternoon): mosaic drag did nothing —
   // .slideshow-item.active re-enables pointer-events inside the
   // thumb and its img starts a native drag that cancels the
@@ -1094,6 +1104,25 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     mosaicTiles.length > 0 &&
     mosaicTiles.every((t) => wishCardIds().has(t.dataset.templateId) &&
       t.querySelector(".gallery-mosaic-thumb .artwork-sheet.is-wish")));
+  // Wish artwork fills its tile (owner screenshot, 2026-12-15
+  // ~15:56): every tile, both orientations, carries the wish
+  // sheet + slideshow stage + active slide image that the
+  // full-bleed mosaic CSS stretches over the whole tile —
+  // no black void beside the artwork, ছবি gallery alike.
+  const wishTilesFill = () => {
+    const tiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
+    return tiles.length > 0 &&
+      tiles.some((t) => t.dataset.orientation === "vertical") &&
+      tiles.some((t) => t.dataset.orientation === "landscape") &&
+      tiles.every((t) => {
+        const sheet = t.querySelector(
+          `.gallery-mosaic-thumb .artwork-sheet.is-wish.is-thumb.orient-${t.dataset.orientation}`);
+        return Boolean(sheet) &&
+          Boolean(sheet.querySelector(".slideshow-stage .slideshow-item.active img"));
+      });
+  };
+  check("wish tiles fill whole tile, both orientations (ছবি selection)",
+    wishTilesFill());
   check("mosaic has no ✕ close button (it is the page)",
     !mosaic.querySelector(".gallery-mosaic-close"));
   const mosaicGap = Number(mosaic.dataset.gap);
@@ -1227,6 +1256,8 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ভিডিও স্লাইডশো") &&
     Boolean(mosaic.querySelector(".wish-media-badge")) &&
     mosaic.dataset.totalTemplates === "14");
+  check("wish tiles fill whole tile, both orientations (স্লাইডশো selection, badge kept)",
+    wishTilesFill() && Boolean(mosaic.querySelector(".wish-media-badge")));
   click(d.querySelector("#wishMediaTabs .category-select-btn"));
   click([...d.querySelectorAll("#wishMediaTabs .category-select-option")][0]);
   check("back to ছবি: label restored",
