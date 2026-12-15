@@ -396,26 +396,11 @@
     }
     if (st.font && FONT_ROLE_STACKS[st.font]) el.style.fontFamily = FONT_ROLE_STACKS[st.font];
     if (st.color) el.style.color = st.color;
-    // Text panel (owner, 2026-12-15 22:44-23:32): alignment,
-    // text background box, stroke (amount + its own colour) and
-    // shadow (amount) — saved in textStyles like the rest.
-    // Amounts are 0-100; 0 = none. Old Deco saves keep their
-    // look until the owner moves a slider (explicit 0 wins).
+    // Text panel (owner, 2026-12-15 22:44-23:42): alignment and
+    // text background box. Stroke/shadow were removed on his
+    // word (23:42) — saved stroke/shadow/Deco values in old
+    // drafts are ignored, so they no longer show anywhere.
     if (["left", "center", "right"].includes(st.align)) el.style.textAlign = st.align;
-    const strokeAmt = st.stroke === undefined
-      ? (st.style === "deco" ? 15 : 0) : Number(st.stroke) || 0;
-    if (strokeAmt > 0) {
-      el.style.webkitTextStroke =
-        `${(strokeAmt * 0.0008).toFixed(4)}em ${st.strokeColor || "currentColor"}`;
-    }
-    const shadowAmt = st.shadow === undefined
-      ? (st.style === "deco" ? 40 : 0) : Number(st.shadow) || 0;
-    if (shadowAmt > 0) {
-      const v = shadowAmt / 100;
-      el.style.textShadow =
-        `0 ${(0.08 * v).toFixed(3)}em ${(0.16 * v).toFixed(3)}em rgba(0,0,0,${(0.45 * v).toFixed(2)})`;
-    }
-    if (st.style === "deco") el.style.letterSpacing = "0.02em";
     if (st.bg || st.style === "bubble") {
       el.style.backgroundColor = st.color || "#111827";
       el.style.color = "#ffffff";
@@ -9185,41 +9170,174 @@
     renderGallery();
   }
 
+  // Alignment options (owner, 2026-12-15 23:41): one panel
+  // button showing the current state; tapping it opens a small
+  // popup holding বাম/মাঝ/ডান, picking one applies and closes.
+  const ALIGN_OPTIONS = [
+    { value: "left", label: "বামে", lines: '<path d="M4 6h16M4 12h10M4 18h13"/>' },
+    { value: "center", label: "মাঝখানে", lines: '<path d="M4 6h16M7 12h10M5.5 18h13"/>' },
+    { value: "right", label: "ডানে", lines: '<path d="M4 6h16M10 12h10M7 18h13"/>' },
+  ];
+  const alignIconSvg = (value) => {
+    const opt = ALIGN_OPTIONS.find((o) => o.value === value) || ALIGN_OPTIONS[1];
+    return `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${opt.lines}</svg>`;
+  };
+  let openAlignMenu = null;
+  function closeAlignMenu() {
+    if (openAlignMenu) { openAlignMenu.remove(); openAlignMenu = null; }
+    if (adminTextToolbar) {
+      const btn = adminTextToolbar.querySelector('[data-att="align"]');
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (openAlignMenu && !openAlignMenu.contains(e.target) &&
+        !(e.target.closest && e.target.closest('[data-att="align"]'))) closeAlignMenu();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAlignMenu();
+  });
+  function toggleAlignMenu(btn) {
+    const wasOpen = Boolean(openAlignMenu);
+    closeAlignMenu();
+    if (wasOpen || !adminTextSelection) return;
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    const st = draft ? adminTextStyleOf(draft, adminTextSelection.key) : null;
+    const current = (st && st.align) || "center";
+    const menu = document.createElement("div");
+    menu.className = "att-align-menu";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", "লাইন সাজানো");
+    ALIGN_OPTIONS.forEach((opt) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "att-align-item" + (opt.value === current ? " is-current" : "");
+      item.setAttribute("role", "menuitemradio");
+      item.setAttribute("aria-checked", opt.value === current ? "true" : "false");
+      item.setAttribute("aria-label", opt.label);
+      item.dataset.alignOption = opt.value;
+      item.innerHTML = `<span class="att-align-check">${opt.value === current ? "✓" : ""}</span>${alignIconSvg(opt.value)}<span>${opt.label}</span>`;
+      item.addEventListener("click", () => {
+        closeAlignMenu();
+        if (!adminTextSelection) return;
+        const d = getOrCreateDraft(state.activeTemplateId);
+        if (!d) return;
+        ensureTextStyle(d, adminTextSelection.key).align = opt.value;
+        commitAdminTextStyle();
+      });
+      menu.appendChild(item);
+    });
+    document.body.appendChild(menu);
+    openAlignMenu = menu;
+    btn.setAttribute("aria-expanded", "true");
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth;
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - mw - 8))}px`;
+    const mh = menu.offsetHeight;
+    menu.style.top = (r.bottom + mh + 8 <= window.innerHeight)
+      ? `${r.bottom + 6}px`
+      : `${Math.max(8, r.top - mh - 6)}px`;
+  }
+
+
+  // Undo / redo (owner, 2026-12-15 23:41-23:42): two separate
+  // panel icons — পেছনে (undo) and সামনে (redo). Each step is a
+  // snapshot of the draft's editable admin state (text styles,
+  // slot styles, details, text fields), kept per template for
+  // the session. Continuous gestures (drag, scale, colour) count
+  // as ONE step via a group key that ends on pointerup/change.
+  const adminHistoryByTemplate = {};
+  function adminHistorySnapshot(draft) {
+    const snap = {
+      textStyles: cloneJson(draft.textStyles || {}),
+      slotStyles: cloneJson(draft.slotStyles || {}),
+      details: cloneJson(draft.details || {}),
+      fields: {},
+    };
+    ADMIN_SAVED_TEXT_FIELDS.forEach((k) => {
+      if (draft[k] !== undefined) snap.fields[k] = draft[k];
+    });
+    return snap;
+  }
+  function adminHistory(draft) {
+    const id = state.activeTemplateId;
+    if (!adminHistoryByTemplate[id]) {
+      adminHistoryByTemplate[id] = {
+        undo: [], redo: [], group: null,
+        last: draft ? adminHistorySnapshot(draft) : null,
+      };
+    }
+    return adminHistoryByTemplate[id];
+  }
+  function recordAdminHistory(draft, group) {
+    if (!draft) return;
+    const h = adminHistory(draft);
+    const snap = adminHistorySnapshot(draft);
+    if (h.last && JSON.stringify(snap) === JSON.stringify(h.last)) return;
+    if (!(group && h.group === group)) {
+      if (h.last) h.undo.push(h.last);
+      if (h.undo.length > 60) h.undo.shift();
+      h.redo = [];
+    }
+    h.group = group || null;
+    h.last = snap;
+  }
+  function endAdminHistoryGroup() {
+    const h = adminHistoryByTemplate[state.activeTemplateId];
+    if (h) h.group = null;
+  }
+  function applyAdminHistory(dir) {
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft) return;
+    const h = adminHistory(draft);
+    const from = dir === "undo" ? h.undo : h.redo;
+    const to = dir === "undo" ? h.redo : h.undo;
+    if (!from.length) return;
+    to.push(adminHistorySnapshot(draft));
+    const snap = from.pop();
+    draft.textStyles = cloneJson(snap.textStyles || {});
+    draft.slotStyles = cloneJson(snap.slotStyles || {});
+    draft.details = cloneJson(snap.details || {});
+    ADMIN_SAVED_TEXT_FIELDS.forEach((k) => {
+      if (snap.fields && snap.fields[k] !== undefined) draft[k] = snap.fields[k];
+    });
+    h.group = null;
+    h.last = adminHistorySnapshot(draft);
+    draft.touched = true;
+    markAdminDirty(draft);
+    saveStateToStorage();
+    const key = adminTextSelection ? adminTextSelection.key : null;
+    renderLivePreview();
+    renderGallery();
+    if (key && previewStage) {
+      const el = previewStage.querySelector(`[data-admin-text-key="${key}"]`);
+      const sheet = previewStage.firstElementChild;
+      if (el && sheet) selectAdminText(el, sheet);
+      else clearAdminTextSelection();
+    }
+    syncAdminToolbar();
+  }
+
   function ensureAdminTextToolbar() {
     if (adminTextToolbar) return adminTextToolbar;
     const bar = document.createElement("div");
     bar.className = "admin-text-toolbar hidden";
     bar.id = "adminTextToolbar";
-    // One-line panel (owner, 2026-12-15 22:44-23:32): Aa font,
-    // colour, three alignment icons (বাম/মাঝ/ডান — one icon
-    // each), boxed-Aa background, stroke amount + stroke
-    // colour, shadow amount, ডিলিট / রিসেট — everything on ONE
-    // line (sideways scroll on a phone, never wrapping down).
-    // Classic/Deco/Bubble, লেখা বদল, arrows and A−/A+ were
-    // removed on his word (23:30); inline typing on second tap
-    // and drag/scale handles stay as they were.
-    const alignIcon = (lines) =>
-      `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${lines}</svg>`;
+    // One-line panel (owner, 2026-12-15 22:44-23:42): undo /
+    // redo icons, Aa font, colour, ONE alignment button (বাম/
+    // মাঝ/ডান live inside its popup — 23:41), boxed-Aa
+    // background, ডিলিট / রিসেট — everything on ONE line
+    // (sideways scroll on a phone, never wrapping down).
+    // Classic/Deco/Bubble, লেখা বদল, arrows, A−/A+ (23:30) and
+    // stroke/shadow sliders + stroke colour (23:42) were removed
+    // on his word; inline typing and drag/scale handles stay.
     bar.innerHTML = `
+      <button type="button" class="att-btn att-undo" data-att="undo" aria-label="পেছনে" title="পেছনে"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button type="button" class="att-btn att-redo" data-att="redo" aria-label="সামনে" title="সামনে"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       <span class="att-aa-host"></span>
       <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
-      <span class="att-aligns" role="group" aria-label="লাইন সাজানো">
-        <button type="button" class="att-btn att-align" data-att="align" data-align="left" aria-label="বামে">${alignIcon('<path d="M4 6h16M4 12h10M4 18h13"/>')}</button>
-        <button type="button" class="att-btn att-align" data-att="align" data-align="center" aria-label="মাঝখানে">${alignIcon('<path d="M4 6h16M7 12h10M5.5 18h13"/>')}</button>
-        <button type="button" class="att-btn att-align" data-att="align" data-align="right" aria-label="ডানে">${alignIcon('<path d="M4 6h16M10 12h10M7 18h13"/>')}</button>
-      </span>
+      <button type="button" class="att-btn att-align" data-att="align" data-align="center" aria-label="লাইন সাজানো: মাঝখানে" aria-haspopup="menu" aria-expanded="false"></button>
       <button type="button" class="att-btn att-bg" data-att="bg" aria-label="টেক্সট বক্স">Aa</button>
-      <span class="att-fx" role="group" aria-label="স্ট্রোক">
-        <span class="att-fx-label">স্ট্রোক</span>
-        <input type="range" class="att-range" data-att="stroke" min="0" max="100" step="1" value="0" aria-label="স্ট্রোকের পরিমাণ">
-        <input type="color" class="att-stroke-color" data-att="stroke-color" aria-label="স্ট্রোকের রঙ" value="#111827">
-        <span class="att-fx-val" data-att-val="stroke">0</span>
-      </span>
-      <span class="att-fx" role="group" aria-label="শ্যাডো">
-        <span class="att-fx-label">শ্যাডো</span>
-        <input type="range" class="att-range" data-att="shadow" min="0" max="100" step="1" value="0" aria-label="শ্যাডোর পরিমাণ">
-        <span class="att-fx-val" data-att-val="shadow">0</span>
-      </span>
       <button type="button" class="att-btn att-delete" data-att="delete">ডিলিট</button>
       <button type="button" class="att-btn att-reset" data-att="reset">রিসেট</button>
       <span class="att-confirm hidden" data-att="confirm">
@@ -9260,10 +9378,10 @@
       const act = btn.dataset.att;
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft) return;
-      if (act === "align") {
-        const st = ensureTextStyle(draft, adminTextSelection.key);
-        st.align = btn.dataset.align || "center";
-        commitAdminTextStyle();
+      if (act === "undo" || act === "redo") {
+        applyAdminHistory(act);
+      } else if (act === "align") {
+        toggleAlignMenu(btn);
       } else if (act === "bg") {
         const st = ensureTextStyle(draft, adminTextSelection.key);
         st.bg = !st.bg;
@@ -9285,8 +9403,10 @@
         }
         draft.touched = true;
         markAdminDirty(draft);
+        recordAdminHistory(draft);
         saveStateToStorage();
         renderLivePreview();
+        syncAdminToolbar();
       }
     });
     bar.querySelector('[data-att="color"]').addEventListener("input", (e) => {
@@ -9294,27 +9414,9 @@
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft) return;
       ensureTextStyle(draft, adminTextSelection.key).color = e.target.value;
-      commitAdminTextStyle();
+      commitAdminTextStyle("color");
     });
-    // Stroke / shadow amount sliders + stroke colour (owner,
-    // 2026-12-15 23:32): 0 = none; saved in textStyles.
-    ["stroke", "shadow"].forEach((fx) => {
-      bar.querySelector(`[data-att="${fx}"]`).addEventListener("input", (e) => {
-        if (!adminTextSelection) return;
-        const draft = getOrCreateDraft(state.activeTemplateId);
-        if (!draft) return;
-        ensureTextStyle(draft, adminTextSelection.key)[fx] =
-          Math.max(0, Math.min(100, Number(e.target.value) || 0));
-        commitAdminTextStyle();
-      });
-    });
-    bar.querySelector('[data-att="stroke-color"]').addEventListener("input", (e) => {
-      if (!adminTextSelection) return;
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      ensureTextStyle(draft, adminTextSelection.key).strokeColor = e.target.value;
-      commitAdminTextStyle();
-    });
+    bar.querySelector('[data-att="color"]').addEventListener("change", endAdminHistoryGroup);
     adminTextToolbar = bar;
     return bar;
   }
@@ -9329,12 +9431,13 @@
     return draft.textStyles[key];
   }
 
-  function commitAdminTextStyle() {
+  function commitAdminTextStyle(group) {
     if (!adminTextSelection) return;
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!draft) return;
     draft.touched = true;
     markAdminDirty(draft);
+    recordAdminHistory(draft, group);
     saveStateToStorage();
     const st = adminTextStyleOf(draft, adminTextSelection.key);
     // Re-apply from scratch so a removed font/colour also clears.
@@ -9369,26 +9472,17 @@
     if (bar._fontDropdown) bar._fontDropdown.refresh();
     if (st && st.color) bar.querySelector('[data-att="color"]').value = st.color;
     const alignName = (st && st.align) || "center";
-    bar.querySelectorAll('[data-att="align"]').forEach((btn) => {
-      const on = btn.dataset.align === alignName;
-      btn.classList.toggle("is-on", on);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    const alignBtn = bar.querySelector('[data-att="align"]');
+    const alignOpt = ALIGN_OPTIONS.find((o) => o.value === alignName) || ALIGN_OPTIONS[1];
+    alignBtn.dataset.align = alignOpt.value;
+    alignBtn.innerHTML = alignIconSvg(alignOpt.value);
+    alignBtn.setAttribute("aria-label", `লাইন সাজানো: ${alignOpt.label}`);
+    alignBtn.title = alignOpt.label;
     bar.querySelector('[data-att="bg"]').classList.toggle(
       "is-on", Boolean(st && (st.bg || st.style === "bubble")));
-    const fxVal = (key, legacy) => {
-      if (!st) return 0;
-      if (st[key] !== undefined) return Number(st[key]) || 0;
-      return st.style === "deco" ? legacy : 0;
-    };
-    [["stroke", 15], ["shadow", 40]].forEach(([fx, legacy]) => {
-      const v = fxVal(fx, legacy);
-      bar.querySelector(`[data-att="${fx}"]`).value = String(v);
-      bar.querySelector(`[data-att-val="${fx}"]`).textContent = String(v);
-    });
-    if (st && st.strokeColor) {
-      bar.querySelector('[data-att="stroke-color"]').value = st.strokeColor;
-    }
+    const h = draft ? adminHistory(draft) : null;
+    bar.querySelector('[data-att="undo"]').disabled = !(h && h.undo.length);
+    bar.querySelector('[data-att="redo"]').disabled = !(h && h.redo.length);
   }
 
   function positionAdminSelectionBox() {
@@ -9427,6 +9521,7 @@
     if (adminTextSelection && adminTextSelection.editing) commitAdminInlineEdit();
     if (adminTextSelection && adminTextSelection.box) adminTextSelection.box.remove();
     adminTextSelection = null;
+    closeAlignMenu();
     if (adminTextToolbar) adminTextToolbar.classList.add("hidden");
   }
 
@@ -9448,12 +9543,13 @@
     return draft.slotStyles[idx];
   }
 
-  function commitAdminSlotStyle() {
+  function commitAdminSlotStyle(group) {
     if (!adminSlotSelection) return;
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!draft) return;
     draft.touched = true;
     markAdminDirty(draft);
+    recordAdminHistory(draft, group);
     saveStateToStorage();
     const st = adminSlotStyleOf(draft, adminSlotSelection.idx);
     adminSlotSelection.el.style.transform = slotStyleTransform(st);
@@ -9536,6 +9632,7 @@
         }
         draft.touched = true;
         markAdminDirty(draft);
+        recordAdminHistory(draft);
         saveStateToStorage();
         renderLivePreview();
       }
@@ -9576,9 +9673,10 @@
             st.scale = Math.max(0.1, Math.min(4,
               Math.round(startScale * (dist / startDist) * 1000) / 1000));
           }
-          commitAdminSlotStyle();
+          commitAdminSlotStyle("drag");
         };
         const up = () => {
+          endAdminHistoryGroup();
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
         };
@@ -9602,9 +9700,10 @@
           const angle = Math.atan2(ev.clientY - c.y, ev.clientX - c.x);
           const delta = ((angle - startAngle) * 180) / Math.PI;
           st.rotate = Math.round((startRotate + delta) * 10) / 10;
-          commitAdminSlotStyle();
+          commitAdminSlotStyle("drag");
         };
         const up = () => {
+          endAdminHistoryGroup();
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
         };
@@ -9694,9 +9793,11 @@
       }
       draft.touched = true;
       markAdminDirty(draft);
+      recordAdminHistory(draft);
       saveStateToStorage();
     }
     positionAdminSelectionBox();
+    syncAdminToolbar();
   }
 
   function wireAdminInlineEdit(el) {
@@ -9754,9 +9855,10 @@
           const moveW = (ev) => {
             st.width = Math.max(0.05, Math.min(1,
               Math.round((startW + dir * (ev.clientX - startX) / sheetW) * 10000) / 10000));
-            commitAdminTextStyle();
+            commitAdminTextStyle("drag");
           };
           const upW = () => {
+            endAdminHistoryGroup();
             document.removeEventListener("pointermove", moveW);
             document.removeEventListener("pointerup", upW);
           };
@@ -9778,9 +9880,10 @@
               ? startScale * (dist / startDist)
               : startScale + ((ev.clientX - startX) + (ev.clientY - startY)) / 200
           );
-          commitAdminTextStyle();
+          commitAdminTextStyle("drag");
         };
         const up = () => {
+          endAdminHistoryGroup();
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
         };
@@ -9831,9 +9934,10 @@
           if (!moved) return;
           st.dx = Math.round((startDx + ddx) * 10000) / 10000;
           st.dy = Math.round((startDy + ddy) * 10000) / 10000;
-          commitAdminTextStyle();
+          commitAdminTextStyle("drag");
         };
         const up = () => {
+          endAdminHistoryGroup();
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
           // Second tap on the already-boxed text: type right there.
@@ -9888,9 +9992,10 @@
           if (!moved) return;
           st.dx = Math.round((startDx + (ev.clientX - startX) / sheetW) * 10000) / 10000;
           st.dy = Math.round((startDy + (ev.clientY - startY) / sheetW) * 10000) / 10000;
-          commitAdminSlotStyle();
+          commitAdminSlotStyle("drag");
         };
         const up = () => {
+          endAdminHistoryGroup();
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
         };
@@ -10152,32 +10257,10 @@
             if (m) ctx.font = `${m[1]}${m[2]}px ${FONT_ROLE_STACKS[st.font]}`;
           }
           if (st.color) ctx.fillStyle = st.color;
-          // Panel stroke/shadow in export (owner, 2026-12-15
-          // 23:32): amounts 0-100 mirror the DOM formulas; stroke
-          // has its own colour. Bubble / boxed-Aa = rounded
-          // background box, white text. Old Deco saves keep
-          // their look until a slider moves (explicit 0 wins).
-          const mf0 = ctx.font.match(/(\d+(?:\.\d+)?)px/);
-          const fs0 = mf0 ? Number(mf0[1]) : 16;
-          const shadowAmt = st.shadow === undefined
-            ? (st.style === "deco" ? 40 : 0) : Number(st.shadow) || 0;
-          if (shadowAmt > 0) {
-            const v = shadowAmt / 100;
-            ctx.shadowColor = `rgba(0,0,0,${(0.45 * v).toFixed(2)})`;
-            ctx.shadowBlur = fs0 * 0.16 * v;
-            ctx.shadowOffsetY = fs0 * 0.08 * v;
-          }
-          const strokeAmt = st.stroke === undefined
-            ? (st.style === "deco" ? 15 : 0) : Number(st.stroke) || 0;
+          // Stroke/shadow removed (owner, 2026-12-15 23:42):
+          // saved values are ignored in export too. Bubble /
+          // boxed-Aa = rounded background box, white text.
           const drawStyledText = (ln, lx, ly) => {
-            if (strokeAmt > 0) {
-              ctx.save();
-              ctx.strokeStyle = st.strokeColor || ctx.fillStyle;
-              ctx.lineWidth = fs0 * 0.0008 * strokeAmt;
-              ctx.lineJoin = "round";
-              ctx.strokeText(ln, lx, ly, maxWidth);
-              ctx.restore();
-            }
             origFillText(ln, lx, ly, maxWidth);
           };
           const drawBoxedLine = (ln, ly) => {

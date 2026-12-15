@@ -5609,9 +5609,10 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
   min-height: 1em;
 }
 
-/* One-line admin text panel (owner, 2026-12-15 22:44-23:32):
-   dark rounded bar, Aa font, colour wheel, three alignment
-   icons, boxed-Aa, stroke/shadow sliders — ALL on one line;
+/* One-line admin text panel (owner, 2026-12-15 22:44-23:41):
+   dark rounded bar, undo/redo icons, Aa font, colour wheel,
+   one alignment button (বাম/মাঝ/ডান in its popup), boxed-Aa
+   — ALL on one line;
    a phone scrolls it sideways, it never wraps down. */
 .admin-text-toolbar {
   flex-wrap: nowrap;
@@ -5654,29 +5655,46 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
 .admin-text-toolbar .att-color::-webkit-color-swatch-wrapper { padding: 0; }
 .admin-text-toolbar .att-color::-webkit-color-swatch { border: none; border-radius: 50%; background: transparent; }
 .admin-text-toolbar .att-color::-moz-color-swatch { border: none; border-radius: 50%; background: transparent; }
-.admin-text-toolbar .att-aligns { display: inline-flex; gap: 3px; }
+.admin-text-toolbar .att-undo, .admin-text-toolbar .att-redo {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; padding: 5px 7px; line-height: 0; cursor: pointer;
+}
+.admin-text-toolbar .att-undo:disabled, .admin-text-toolbar .att-redo:disabled {
+  opacity: 0.35; cursor: default;
+}
 .admin-text-toolbar .att-align {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 36px; padding: 5px 7px; line-height: 0;
+  min-width: 36px; padding: 5px 7px; line-height: 0; cursor: pointer;
 }
-.admin-text-toolbar .att-fx {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 4px 9px;
+/* Alignment popup (owner, 2026-12-15 23:41): the three options
+   live inside the one button; fixed on <body> so the one-line
+   panel's sideways scroll never clips it. */
+.att-align-menu {
+  position: fixed;
+  z-index: 4000;
+  background: rgba(55, 58, 64, 0.97);
+  border-radius: 14px;
+  padding: 6px 0;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
 }
-.admin-text-toolbar .att-fx-label { font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
-.admin-text-toolbar .att-range { width: 84px; accent-color: #ffffff; cursor: pointer; }
-.admin-text-toolbar .att-fx-val {
-  font-size: 0.78rem; min-width: 24px; text-align: right;
-  font-variant-numeric: tabular-nums;
+.att-align-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  padding: 9px 18px 9px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: 0;
 }
-.admin-text-toolbar .att-stroke-color {
-  width: 26px; height: 26px; border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 50%; padding: 0; background: none; cursor: pointer;
-  appearance: none; -webkit-appearance: none; overflow: hidden;
-}
-.admin-text-toolbar .att-stroke-color::-webkit-color-swatch-wrapper { padding: 0; }
-.admin-text-toolbar .att-stroke-color::-webkit-color-swatch { border: none; border-radius: 50%; }
-.admin-text-toolbar .att-stroke-color::-moz-color-swatch { border: none; border-radius: 50%; }
+.att-align-item span:last-child { line-height: 1.25; }
+.att-align-item:active, .att-align-item.is-current { background: rgba(255, 255, 255, 0.1); }
+.att-align-check { width: 18px; flex: 0 0 18px; font-weight: 700; line-height: 1.25; }
 .admin-text-toolbar .att-bg {
   font-weight: 700;
   border: 2px solid rgba(255, 255, 255, 0.85);
