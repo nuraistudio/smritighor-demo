@@ -228,6 +228,23 @@
     }
     if (st.font && FONT_ROLE_STACKS[st.font]) el.style.fontFamily = FONT_ROLE_STACKS[st.font];
     if (st.color) el.style.color = st.color;
+    // Facebook-style text panel (owner, 2026-12-15 22:44-22:47):
+    // style chips Classic / Deco / Bubble, alignment, and a text
+    // background box toggle — saved in textStyles like the rest.
+    if (["left", "center", "right"].includes(st.align)) el.style.textAlign = st.align;
+    if (st.style === "deco") {
+      el.style.textShadow = "0 0.035em 0 rgba(0,0,0,0.28), 0 0.07em 0.12em rgba(0,0,0,0.22)";
+      el.style.letterSpacing = "0.02em";
+      el.style.webkitTextStroke = "0.012em currentColor";
+    }
+    if (st.bg || st.style === "bubble") {
+      el.style.backgroundColor = st.color || "#111827";
+      el.style.color = "#ffffff";
+      el.style.padding = "0.08em 0.38em";
+      el.style.borderRadius = "0.5em";
+      el.style.boxDecorationBreak = "clone";
+      el.style.webkitBoxDecorationBreak = "clone";
+    }
     // Box width (owner, 2026-12-15 22:34): dragging the box wider
     // puts the text on one line, narrower wraps it to two — normal
     // text wrap. width = fraction of sheet width (cqw, like dx/dy).
@@ -8647,7 +8664,18 @@
     const bar = document.createElement("div");
     bar.className = "admin-text-toolbar hidden";
     bar.id = "adminTextToolbar";
+    // Facebook-style one-line panel (owner, 2026-12-15 22:44-22:47,
+    // his Facebook screenshot): style chips Classic / Deco /
+    // Bubble, then Aa font, colour wheel, alignment and the
+    // boxed-Aa text-background toggle — everything on ONE line
+    // (sideways scroll on a phone, never wrapping down), keeping
+    // the existing লেখা বদল / arrows / A− A+ / রিসেট tools.
     bar.innerHTML = `
+      <span class="att-styles" role="group" aria-label="টেক্সট স্টাইল">
+        <button type="button" class="att-chip" data-att="style" data-style="classic">Classic</button>
+        <button type="button" class="att-chip att-chip-deco" data-att="style" data-style="deco">Deco</button>
+        <button type="button" class="att-chip att-chip-bubble" data-att="style" data-style="bubble">Bubble</button>
+      </span>
       <button type="button" class="att-btn" data-att="edit">লেখা বদল</button>
       <span class="att-arrows" role="group" aria-label="তীর দিয়ে সরান">
         <button type="button" class="att-btn" data-att="left" aria-label="বামে">←</button>
@@ -8657,8 +8685,10 @@
       </span>
       <button type="button" class="att-btn" data-att="smaller" aria-label="ছোট">A−</button>
       <button type="button" class="att-btn" data-att="bigger" aria-label="বড়">A+</button>
-      <select class="att-font" data-att="font" aria-label="ফন্ট"></select>
+      <label class="att-aa" aria-label="ফন্ট">Aa<select class="att-font" data-att="font" aria-label="ফন্ট"></select></label>
       <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
+      <button type="button" class="att-btn att-align" data-att="align" aria-label="লাইন সাজানো">☰</button>
+      <button type="button" class="att-btn att-bg" data-att="bg" aria-label="টেক্সট বক্স">Aa</button>
       <button type="button" class="att-btn att-reset" data-att="reset">রিসেট</button>
       <span class="att-confirm hidden" data-att="confirm">
         <span>মুছবেন?</span>
@@ -8684,6 +8714,19 @@
       if (!draft) return;
       if (act === "edit") {
         startAdminInlineEdit();
+      } else if (act === "style") {
+        const st = ensureTextStyle(draft, adminTextSelection.key);
+        st.style = btn.dataset.style || "classic";
+        commitAdminTextStyle();
+      } else if (act === "align") {
+        const st = ensureTextStyle(draft, adminTextSelection.key);
+        const order = ["center", "left", "right"];
+        st.align = order[(order.indexOf(st.align || "center") + 1) % order.length];
+        commitAdminTextStyle();
+      } else if (act === "bg") {
+        const st = ensureTextStyle(draft, adminTextSelection.key);
+        st.bg = !st.bg;
+        commitAdminTextStyle();
       } else if (["left", "right", "up", "down"].includes(act)) {
         // Arrow buttons (owner, 2026-12-15 22:34): nudge the text
         // without dragging. Step = 0.5% of sheet width per tap.
@@ -8756,6 +8799,13 @@
     adminTextSelection.el.style.maxWidth = "";
     adminTextSelection.el.style.whiteSpace = "";
     adminTextSelection.el.style.overflowWrap = "";
+    adminTextSelection.el.style.textAlign = "";
+    adminTextSelection.el.style.backgroundColor = "";
+    adminTextSelection.el.style.padding = "";
+    adminTextSelection.el.style.borderRadius = "";
+    adminTextSelection.el.style.textShadow = "";
+    adminTextSelection.el.style.letterSpacing = "";
+    adminTextSelection.el.style.webkitTextStroke = "";
     applyAdminTextStyle(adminTextSelection.el, st);
     positionAdminSelectionBox();
     syncAdminToolbar();
@@ -8772,6 +8822,17 @@
     const st = draft ? adminTextStyleOf(draft, adminTextSelection.key) : null;
     if (st && st.font) bar.querySelector('[data-att="font"]').value = st.font;
     if (st && st.color) bar.querySelector('[data-att="color"]').value = st.color;
+    const styleName = (st && st.style) || "classic";
+    bar.querySelectorAll('[data-att="style"]').forEach((chip) => {
+      chip.classList.toggle("is-on", chip.dataset.style === styleName);
+    });
+    const alignBtn = bar.querySelector('[data-att="align"]');
+    const alignName = (st && st.align) || "center";
+    alignBtn.textContent = alignName === "left" ? "☰" : alignName === "right" ? "☰" : "☰";
+    alignBtn.dataset.align = alignName;
+    alignBtn.classList.toggle("is-on", alignName !== "center");
+    bar.querySelector('[data-att="bg"]').classList.toggle(
+      "is-on", Boolean(st && (st.bg || st.style === "bubble")));
   }
 
   function positionAdminSelectionBox() {
@@ -9264,6 +9325,35 @@
             if (m) ctx.font = `${m[1]}${m[2]}px ${FONT_ROLE_STACKS[st.font]}`;
           }
           if (st.color) ctx.fillStyle = st.color;
+          // Facebook-panel style in export: Deco = soft shadow,
+          // Bubble / boxed-Aa = rounded background box, white text.
+          if (st.style === "deco") {
+            const mf = ctx.font.match(/(\d+(?:\.\d+)?)px/);
+            const fs = mf ? Number(mf[1]) : 16;
+            ctx.shadowColor = "rgba(0,0,0,0.35)";
+            ctx.shadowBlur = fs * 0.06;
+            ctx.shadowOffsetY = fs * 0.04;
+          }
+          const drawBoxedLine = (ln, ly) => {
+            const mf = ctx.font.match(/(\d+(?:\.\d+)?)px/);
+            const fs = mf ? Number(mf[1]) : 16;
+            const tw = ctx.measureText(ln).width;
+            const padX = fs * 0.38;
+            const alignOff = ctx.textAlign === "left" ? 0
+              : ctx.textAlign === "right" ? -tw : -tw / 2;
+            ctx.save();
+            ctx.shadowColor = "transparent";
+            ctx.fillStyle = st.color || "#111827";
+            ctx.beginPath();
+            ctx.roundRect(alignOff - padX, ly - fs * 0.82,
+              tw + padX * 2, fs * 1.24, fs * 0.5);
+            ctx.fill();
+            ctx.restore();
+            ctx.save();
+            ctx.fillStyle = "#ffffff";
+            origFillText(ln, 0, ly, maxWidth);
+            ctx.restore();
+          };
           if (Number(st.width) > 0 && hit.value === t) {
             // Box-width wrap in export, same as DOM: wider box =
             // one line, narrower = wrapped lines.
@@ -9281,7 +9371,25 @@
             if (line) lines.push(line);
             const m2 = ctx.font.match(/(\d+(?:\.\d+)?)px/);
             const pitch = (m2 ? Number(m2[1]) : 16) * 1.15;
-            lines.forEach((ln, i) => origFillText(ln, 0, i * pitch, maxWidth));
+            // Alignment inside the box (anchor is the box centre).
+            if (["left", "center", "right"].includes(st.align)) {
+              ctx.textAlign = st.align;
+            }
+            lines.forEach((ln, i) => {
+              const lw = ctx.measureText(ln).width;
+              const lx = st.align === "left" ? -maxW / 2
+                : st.align === "right" ? maxW / 2 : 0;
+              if (st.bg || st.style === "bubble") {
+                ctx.save();
+                ctx.translate(lx, 0);
+                drawBoxedLine(ln, i * pitch);
+                ctx.restore();
+              } else {
+                origFillText(ln, lx, i * pitch, maxWidth);
+              }
+            });
+          } else if (st.bg || st.style === "bubble") {
+            drawBoxedLine(text, 0);
           } else {
             origFillText(text, 0, 0, maxWidth);
           }

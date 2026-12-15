@@ -5531,6 +5531,78 @@ body.mode-arrange .preview-text-tap { cursor: move; touch-action: none; }
   min-height: 1em;
 }
 
+/* Facebook-style one-line admin text panel (owner, 2026-12-15
+   22:44-22:47): dark rounded bar, style chips Classic/Deco/
+   Bubble, Aa font, colour wheel, alignment, boxed-Aa — ALL on
+   one line; a phone scrolls it sideways, it never wraps down. */
+.admin-text-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(15, 23, 42, 0.94);
+  border-radius: 18px;
+  margin: 6px 8px;
+  padding: 7px 9px;
+}
+.admin-text-toolbar::-webkit-scrollbar { display: none; }
+.admin-text-toolbar > * { flex: 0 0 auto; }
+.admin-text-toolbar .att-styles { display: inline-flex; gap: 5px; }
+.admin-text-toolbar .att-chip {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.22);
+  border: none;
+  border-radius: 12px;
+  padding: 6px 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.admin-text-toolbar .att-chip.is-on { background: #ffffff; color: #111827; }
+.admin-text-toolbar .att-chip-deco { letter-spacing: 0.04em; }
+.admin-text-toolbar .att-chip-bubble { border-radius: 999px; }
+.admin-text-toolbar .att-btn { white-space: nowrap; border-radius: 10px; }
+.admin-text-toolbar .att-btn.is-on { background: #ffffff; color: #111827; }
+.admin-text-toolbar .att-aa {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 3px 4px 3px 9px;
+  cursor: pointer;
+}
+.admin-text-toolbar .att-font { max-width: 118px; background: transparent; color: #ffffff; border: none; }
+.admin-text-toolbar .att-font option { color: #111827; }
+.admin-text-toolbar .att-color {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  appearance: none;
+  -webkit-appearance: none;
+  overflow: hidden;
+}
+.admin-text-toolbar .att-color::-webkit-color-swatch-wrapper { padding: 0; }
+.admin-text-toolbar .att-color::-webkit-color-swatch { border: none; border-radius: 50%; background: transparent; }
+.admin-text-toolbar .att-color::-moz-color-swatch { border: none; border-radius: 50%; background: transparent; }
+.admin-text-toolbar .att-align { min-width: 38px; font-size: 1rem; line-height: 1; }
+.admin-text-toolbar .att-align[data-align="left"] { text-align: left; }
+.admin-text-toolbar .att-align[data-align="right"] { text-align: right; }
+.admin-text-toolbar .att-bg {
+  font-weight: 700;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 9px;
+  padding: 3px 8px;
+}
+.admin-text-toolbar .att-confirm { flex-wrap: nowrap; white-space: nowrap; }
+
 /* Admin "ঠিক আছে" save button: light until an edit makes it active */
 #editDesignBtn.is-idle { opacity: 0.45; filter: grayscale(0.6); cursor: default; }
 #editDesignBtn.is-active { opacity: 1; filter: none; cursor: pointer; box-shadow: 0 0 0 2px rgba(22,163,74,0.55); }
