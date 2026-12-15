@@ -5158,9 +5158,10 @@ button.wheel-cap-btn {
    MOSAIC COLLAGE GALLERY (ভিডিও gallery icon, owner 2026-12-15)
    Mosaic matched to his own Framer template copy (measured
    2026-12-15): pure black canvas, ~10px gaps, tile width
-   ~16.7% (5 columns + partial bleed), uniform portrait tile
-   heights (two alternating), NO auto-drift — drag in any
-   direction (transforms in app.js). Tiles stay at normal
+   ~16.7% (5 columns + partial bleed), mixed landscape +
+   vertical tile shapes with equal gaps (owner, 2026-12-15
+   afternoon), NO auto-drift — drag in any direction and
+   pinch / Ctrl+wheel zoom (transforms in app.js). Tiles stay at normal
    brightness with no hover change (owner, 2026-12-15
    afternoon: the dimmed look is removed completely).
    Tile corners are SQUARE — no rounding anywhere (owner).

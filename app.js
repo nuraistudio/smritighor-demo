@@ -4880,20 +4880,26 @@
   // ("STEVHEN CURRY (copy)", measured from its preview at
   // 1920×873, 2026-12-15): a full-screen mosaic on a pure black
   // canvas with ~10px gaps, tile width ~16.7% of the screen (5
-  // full columns plus a partial column bleeding off the edge),
-  // UNIFORM portrait tile heights only — two heights alternating
-  // (width/height aspect ~0.80 and ~0.75; landscape direction uses
-  // ~1.6 and ~1.5 the same way). Tiles stay at normal brightness
-  // with no hover change (owner, 2026-12-15 afternoon: the dimmed
-  // look is removed completely).
+  // full columns plus a partial column bleeding off the edge).
+  // Tiles stay at normal brightness with no hover change (owner,
+  // 2026-12-15 afternoon: the dimmed look is removed completely).
+  // MIXED tile shapes (owner, 2026-12-15 afternoon): some cards
+  // landscape (wider than tall), some vertical (taller than wide),
+  // sizes varying, every gap still equal — the mosaic is always
+  // mixed, whichever direction the bar toggle is on; each tile's
+  // artwork follows its own shape and tapping a tile opens the
+  // editor in that tile's direction.
   // NO auto-drift: drag in ANY direction (both axes), content
   // follows the pointer, release gives only a short ease-out
-  // glide. Own implementation; no template code, text or images
+  // glide. ZOOM (owner, same afternoon): two-finger pinch on
+  // touch, Ctrl+wheel / trackpad pinch on desktop, centred on
+  // the fingers/cursor, 0.5×–2.5×; plain wheel still pans.
+  // Own implementation; no template code, text or images
   // (none of its title/menu/mini-map/banner UI). Tiles are his
   // wish templates (current occasion chips + ছবি/ভিডিও স্লাইডশো
-  // switch + direction — the same set the grid shows); tapping a
-  // tile opens that template's editor exactly like its gallery
-  // card. Tile corners are SQUARE (owner: no rounding at all).
+  // switch — the same set the grid shows); tapping a tile opens
+  // that template's editor exactly like its gallery card. Tile
+  // corners are SQUARE (owner: no rounding at all).
   // Only visible tiles exist in the DOM (recycled pool).
   // =========================================================================
   const wishMosaic = {
@@ -4905,11 +4911,17 @@
     mediaType: "photo",
     offsetX: 0,
     offsetY: 0,
+    scale: 1, // zoom, 0.5–2.5 (screen = offset + content × scale)
     velX: 0,
     velY: 0,
     dragging: false,
     dragMoved: 0, // max displacement from the pointerdown point
     pointerId: null,
+    pointers: new Map(), // active pointerId -> {x, y} (pinch)
+    pinching: false,
+    pinchDist: 0,
+    pinchMidX: 0,
+    pinchMidY: 0,
     downTile: null,
     downX: 0,
     downY: 0,
@@ -4923,8 +4935,8 @@
     pool: [],
     tileW: 320,
     gap: 10,
-    heights: [400, 427], // the two alternating tile heights
-    periodH: 0, // two tiles + two gaps; same for every column
+    heights: [], // one height per pattern step (see below)
+    periodH: 0, // one full pattern cycle + gaps; same every column
   };
 
   // A genuine tap must never be swallowed by drag detection
@@ -4932,13 +4944,40 @@
   // not accumulated jitter, and a generous threshold.
   const WISH_MOSAIC_TAP_PX = 14;
 
-  // The two uniform tile shapes, width/height, measured from the
-  // template: portrait ~0.80 / ~0.75 alternating, landscape
-  // ~1.6 / ~1.5 the same way. No mixed-orientation tiles.
-  const WISH_MOSAIC_ASPECTS = {
-    vertical: [0.8, 0.75],
-    landscape: [1.6, 1.5],
-  };
+  // Mixed tile shapes (owner, 2026-12-15 afternoon: "কিছু কার্ড
+  // landscape, কিছু কার্ড vertical"): one pattern cycle of
+  // width/height aspects alternating vertical (<1, taller than
+  // wide) and landscape (>1, wider than tall), sizes varying.
+  // Each column runs the same cycle rotated by its column index,
+  // so neighbours never share a shape and every column's cycle
+  // height is identical — the mosaic wraps seamlessly and every
+  // gap stays the same. The bar's direction toggle no longer
+  // shapes the mosaic; a tile's own shape decides its artwork
+  // orientation and the direction its editor opens in.
+  const WISH_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6];
+
+  // Zoom limits (owner asked for zoom in/out; bounds keep the
+  // mosaic usable — never smaller than half, never past 2.5×).
+  const WISH_MOSAIC_MIN_SCALE = 0.5;
+  const WISH_MOSAIC_MAX_SCALE = 2.5;
+
+  // Zoom by `factor` keeping the content point under (cx, cy)
+  // fixed on screen, clamped to the scale limits.
+  function zoomWishMosaicAt(cx, cy, factor) {
+    const next = Math.min(
+      WISH_MOSAIC_MAX_SCALE,
+      Math.max(WISH_MOSAIC_MIN_SCALE, wishMosaic.scale * factor)
+    );
+    if (next === wishMosaic.scale) return;
+    const ratio = next / wishMosaic.scale;
+    wishMosaic.offsetX = cx - (cx - wishMosaic.offsetX) * ratio;
+    wishMosaic.offsetY = cy - (cy - wishMosaic.offsetY) * ratio;
+    wishMosaic.scale = next;
+    if (wishMosaic.root) {
+      wishMosaic.root.dataset.scale = String(Math.round(next * 1000) / 1000);
+    }
+    ensureWishMosaicLoop();
+  }
 
   function buildWishMosaicDom() {
     if (wishMosaic.root) return;
@@ -4964,8 +5003,10 @@
     root.appendChild(closeBtn);
 
     // Drag in ANY direction (both axes, mouse + touch), content
-    // follows the pointer. Only the first pointer counts, so a
-    // second finger can never steal or cancel a tap in progress.
+    // follows the pointer. A second finger starts a PINCH zoom
+    // (owner, 2026-12-15 afternoon) instead of stealing the drag:
+    // the mosaic scales around the fingers' midpoint and follows
+    // it, and a pinch can never end as a tap.
     // preventDefault + the dragstart guard below are load-bearing:
     // the tile artwork's active slide image is natively draggable,
     // and a native HTML5 drag fires pointercancel and kills the
@@ -4973,8 +5014,27 @@
     // afternoon — drag did nothing, click still worked).
     stage.addEventListener("dragstart", (e) => e.preventDefault());
     stage.addEventListener("pointerdown", (e) => {
-      if (wishMosaic.dragging) return;
       e.preventDefault();
+      wishMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (stage.setPointerCapture) {
+        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
+      if (wishMosaic.pointers.size === 2) {
+        // Pinch begins: cancel any tap/drag in progress.
+        const [a, b] = [...wishMosaic.pointers.values()];
+        wishMosaic.pinching = true;
+        wishMosaic.pinchDist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+        wishMosaic.pinchMidX = (a.x + b.x) / 2;
+        wishMosaic.pinchMidY = (a.y + b.y) / 2;
+        wishMosaic.dragMoved = Number.POSITIVE_INFINITY;
+        wishMosaic.downTile = null;
+        wishMosaic.velX = 0;
+        wishMosaic.velY = 0;
+        stage.classList.add("is-dragging");
+        ensureWishMosaicLoop();
+        return;
+      }
+      if (wishMosaic.pointers.size > 2 || wishMosaic.dragging) return;
       wishMosaic.dragging = true;
       wishMosaic.dragMoved = 0;
       wishMosaic.pointerId = e.pointerId;
@@ -4991,12 +5051,27 @@
       wishMosaic.velX = 0;
       wishMosaic.velY = 0;
       stage.classList.add("is-dragging");
-      if (stage.setPointerCapture) {
-        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      }
       ensureWishMosaicLoop();
     });
     stage.addEventListener("pointermove", (e) => {
+      if (!wishMosaic.pointers.has(e.pointerId)) return;
+      wishMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (wishMosaic.pinching && wishMosaic.pointers.size >= 2) {
+        const [a, b] = [...wishMosaic.pointers.values()];
+        const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2;
+        // Follow the midpoint, then scale around it so the
+        // content under the fingers stays under the fingers.
+        wishMosaic.offsetX += midX - wishMosaic.pinchMidX;
+        wishMosaic.offsetY += midY - wishMosaic.pinchMidY;
+        zoomWishMosaicAt(midX, midY, dist / wishMosaic.pinchDist);
+        wishMosaic.pinchDist = dist;
+        wishMosaic.pinchMidX = midX;
+        wishMosaic.pinchMidY = midY;
+        ensureWishMosaicLoop();
+        return;
+      }
       if (!wishMosaic.dragging || e.pointerId !== wishMosaic.pointerId) return;
       const now = performance.now();
       const dx = e.clientX - wishMosaic.lastX;
@@ -5022,6 +5097,40 @@
       ensureWishMosaicLoop();
     });
     const endDrag = (e) => {
+      const wasPinching = wishMosaic.pinching;
+      wishMosaic.pointers.delete(e.pointerId);
+      if (wasPinching) {
+        if (wishMosaic.pointers.size >= 2) {
+          const [a, b] = [...wishMosaic.pointers.values()];
+          wishMosaic.pinchDist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+          wishMosaic.pinchMidX = (a.x + b.x) / 2;
+          wishMosaic.pinchMidY = (a.y + b.y) / 2;
+          return;
+        }
+        wishMosaic.pinching = false;
+        wishMosaic.velX = 0;
+        wishMosaic.velY = 0;
+        if (wishMosaic.pointers.size === 1) {
+          // One finger remains: it pans from where it is, but the
+          // gesture already pinched, so it can never become a tap.
+          const [id, p] = [...wishMosaic.pointers.entries()][0];
+          wishMosaic.dragging = true;
+          wishMosaic.pointerId = id;
+          wishMosaic.downX = p.x;
+          wishMosaic.downY = p.y;
+          wishMosaic.lastX = p.x;
+          wishMosaic.lastY = p.y;
+          wishMosaic.lastT = performance.now();
+          wishMosaic.lastMoveT = wishMosaic.lastT;
+          wishMosaic.dragMoved = Number.POSITIVE_INFINITY;
+          ensureWishMosaicLoop();
+        } else {
+          wishMosaic.dragging = false;
+          wishMosaic.pointerId = null;
+          stage.classList.remove("is-dragging");
+        }
+        return;
+      }
       if (!wishMosaic.dragging || e.pointerId !== wishMosaic.pointerId) return;
       wishMosaic.dragging = false;
       wishMosaic.pointerId = null;
@@ -5047,7 +5156,9 @@
       // Tap (not drag): pointer capture retargets the click to the
       // stage, so resolve the tapped tile here. The tile's own click
       // handler still covers keyboard activation; it no-ops once
-      // the mosaic is closed, so a tap never opens twice.
+      // the mosaic is closed, so a tap never opens twice. The
+      // editor opens in the tapped tile's own direction (mixed
+      // landscape/vertical tiles).
       if (e.type === "pointerup" && wishMosaic.dragMoved <= WISH_MOSAIC_TAP_PX && wishMosaic.open) {
         let tile = null;
         if (document.elementFromPoint) {
@@ -5061,7 +5172,7 @@
         if (tile) {
           const tpl = getTemplateById(tile.dataset.templateId);
           if (tpl) {
-            const orientation = wishMosaic.orientation;
+            const orientation = tile.dataset.orientation || wishMosaic.orientation;
             closeWishGalleryMosaic();
             openTemplateFromGallery(tpl, orientation);
           }
@@ -5073,13 +5184,20 @@
     stage.addEventListener("pointerup", endDrag);
     stage.addEventListener("pointercancel", endDrag);
 
-    // Wheel pans both axes too (trackpads included).
+    // Wheel pans both axes (trackpads included); Ctrl+wheel —
+    // which is also what a trackpad pinch sends — zooms around
+    // the cursor instead (owner, 2026-12-15 afternoon).
     stage.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
-        wishMosaic.offsetX -= e.deltaX;
-        wishMosaic.offsetY -= e.deltaY;
+        if (e.ctrlKey) {
+          const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+          zoomWishMosaicAt(e.clientX, e.clientY, Math.exp(-dy * 0.0015));
+        } else {
+          wishMosaic.offsetX -= e.deltaX;
+          wishMosaic.offsetY -= e.deltaY;
+        }
         wishMosaic.velX = 0;
         wishMosaic.velY = 0;
         ensureWishMosaicLoop();
@@ -5112,11 +5230,15 @@
     const fraction = vw < 560 ? 0.385 : vw < 1024 ? 0.25 : 0.167;
     wishMosaic.tileW = Math.round(vw * fraction);
     wishMosaic.gap = Math.max(8, Math.min(10, Math.round(vw * 0.0052)));
-    const aspects =
-      WISH_MOSAIC_ASPECTS[wishMosaic.orientation] || WISH_MOSAIC_ASPECTS.vertical;
-    wishMosaic.heights = aspects.map((a) => Math.round(wishMosaic.tileW / a));
+    // Mixed landscape/vertical pattern (see WISH_MOSAIC_PATTERN):
+    // one height per pattern step; a full cycle is the same
+    // height in every column, so wrapping stays seamless.
+    wishMosaic.heights = WISH_MOSAIC_PATTERN.map((a) =>
+      Math.round(wishMosaic.tileW / a)
+    );
     wishMosaic.periodH =
-      wishMosaic.heights[0] + wishMosaic.heights[1] + wishMosaic.gap * 2;
+      wishMosaic.heights.reduce((sum, h) => sum + h, 0) +
+      wishMosaic.gap * WISH_MOSAIC_PATTERN.length;
     if (wishMosaic.root) {
       wishMosaic.root.dataset.gap = String(wishMosaic.gap);
       wishMosaic.root.dataset.tileW = String(wishMosaic.tileW);
@@ -5130,21 +5252,38 @@
     wishMosaic.tiles.clear();
   }
 
-  // Height of the tile at (col, idx): the two uniform heights
-  // alternate down each column, offset per column so neighbours
-  // never share a height.
+  // Pattern step of the tile at (col, idx): the mixed
+  // landscape/vertical cycle, rotated per column so neighbouring
+  // columns never line up shape-for-shape.
+  function wishMosaicPatternStep(col, idx) {
+    const n = WISH_MOSAIC_PATTERN.length;
+    return (((col + idx) % n) + n) % n;
+  }
+
   function wishMosaicTileH(col, idx) {
-    return wishMosaic.heights[(((col + idx) % 2) + 2) % 2];
+    return wishMosaic.heights[wishMosaicPatternStep(col, idx)];
+  }
+
+  // A tile's own direction, from its shape: wider than tall is
+  // landscape, taller than wide is vertical.
+  function wishMosaicTileOrientation(col, idx) {
+    return WISH_MOSAIC_PATTERN[wishMosaicPatternStep(col, idx)] > 1
+      ? "landscape"
+      : "vertical";
   }
 
   // Top of tile idx in a column, in content coordinates (before
-  // offset/stagger). The two-tile period is identical in every
-  // column, so the mosaic wraps seamlessly in both directions.
+  // offset/stagger/scale). One pattern cycle is identical in
+  // height in every column, so the mosaic wraps seamlessly in
+  // both directions with every gap equal.
   function wishMosaicTileTop(col, idx) {
-    const pair = Math.floor(idx / 2);
-    const within = ((idx % 2) + 2) % 2;
-    let top = pair * wishMosaic.periodH;
-    if (within) top += wishMosaicTileH(col, pair * 2) + wishMosaic.gap;
+    const n = WISH_MOSAIC_PATTERN.length;
+    const cycle = Math.floor(idx / n);
+    const within = ((idx % n) + n) % n;
+    let top = cycle * wishMosaic.periodH;
+    for (let k = 0; k < within; k++) {
+      top += wishMosaicTileH(col, cycle * n + k) + wishMosaic.gap;
+    }
     return top;
   }
 
@@ -5155,8 +5294,9 @@
     return list[(((col * 5 + idx * 3) % n) + n) % n];
   }
 
-  function fillWishMosaicTile(el, template) {
+  function fillWishMosaicTile(el, template, orientation) {
     el.dataset.templateId = template.id;
+    el.dataset.orientation = orientation;
     el.setAttribute("aria-label", `${template.title} দেখুন বা এডিট করুন`);
     el.innerHTML = "";
     const thumb = document.createElement("div");
@@ -5164,7 +5304,9 @@
     thumb.appendChild(
       buildArtworkElement(template, template.defaults, {
         isThumb: true,
-        orientationOverride: wishMosaic.orientation,
+        // Artwork follows the tile's own shape (mixed
+        // landscape/vertical), so nothing is distorted.
+        orientationOverride: orientation,
         mediaModeOverride: wishMosaic.mediaType,
       })
     );
@@ -5184,7 +5326,7 @@
       if (!wishMosaic.open || wishMosaic.dragMoved > WISH_MOSAIC_TAP_PX) return;
       const tpl = getTemplateById(el.dataset.templateId);
       if (!tpl) return;
-      const orientation = wishMosaic.orientation;
+      const orientation = el.dataset.orientation || wishMosaic.orientation;
       closeWishGalleryMosaic();
       openTemplateFromGallery(tpl, orientation);
     });
@@ -5224,33 +5366,38 @@
 
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    const { tileW, gap, offsetX, offsetY, periodH } = wishMosaic;
+    const { tileW, gap, offsetX, offsetY, periodH, scale } = wishMosaic;
     const cellW = tileW + gap;
     // Slight per-column stagger so columns never start aligned.
     const staggerFrac = [0, 0.37, 0.18, 0.55];
+    const steps = WISH_MOSAIC_PATTERN.length;
 
-    const colMin = Math.floor(-offsetX / cellW) - 1;
-    const colMax = Math.ceil((vw - offsetX) / cellW) + 1;
+    // Screen = offset + content × scale, so visible content
+    // ranges divide the screen extents by the zoom scale.
+    const colMin = Math.floor(-offsetX / scale / cellW) - 1;
+    const colMax = Math.ceil((vw - offsetX) / scale / cellW) + 1;
 
     const wanted = new Map(); // "col,idx" -> placement
     for (let col = colMin; col <= colMax; col++) {
       const stagger =
         staggerFrac[((col % 4) + 4) % 4] * (periodH / 2);
-      const colOffsetY = offsetY + stagger;
-      let idx = Math.floor((-colOffsetY / periodH) * 2) - 2;
+      const colOffsetY = offsetY + stagger * scale;
+      let idx =
+        Math.floor(((-colOffsetY / scale) / periodH) * steps) - steps;
       let top = wishMosaicTileTop(col, idx);
-      while (top + wishMosaicTileH(col, idx) + colOffsetY < -gap) {
+      while ((top + wishMosaicTileH(col, idx)) * scale + colOffsetY < -gap) {
         idx++;
         top = wishMosaicTileTop(col, idx);
       }
-      while (top + colOffsetY < vh + gap) {
+      while (top * scale + colOffsetY < vh + gap) {
         const h = wishMosaicTileH(col, idx);
         wanted.set(col + "," + idx, {
           col,
           idx,
           h,
-          x: col * cellW + offsetX,
-          y: top + colOffsetY,
+          orientation: wishMosaicTileOrientation(col, idx),
+          x: col * cellW * scale + offsetX,
+          y: top * scale + colOffsetY,
         });
         top += h + gap;
         idx++;
@@ -5273,16 +5420,25 @@
         wishMosaic.tiles.set(key, el);
       }
       const tpl = wishMosaicTemplateAt(pos.col, pos.idx);
-      if (tpl && el.dataset.templateId !== tpl.id) {
-        fillWishMosaicTile(el, tpl);
+      if (
+        tpl &&
+        (el.dataset.templateId !== tpl.id ||
+          el.dataset.orientation !== pos.orientation)
+      ) {
+        fillWishMosaicTile(el, tpl, pos.orientation);
       }
-      el.style.width = tileW + "px";
-      el.style.height = pos.h + "px";
+      el.style.width = tileW * scale + "px";
+      el.style.height = pos.h * scale + "px";
       el.style.transform =
         `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
     });
 
-    if (wishMosaic.dragging || wishMosaic.velX || wishMosaic.velY) {
+    if (
+      wishMosaic.dragging ||
+      wishMosaic.pinching ||
+      wishMosaic.velX ||
+      wishMosaic.velY
+    ) {
       wishMosaic.raf = window.requestAnimationFrame
         ? window.requestAnimationFrame(renderWishMosaicFrame)
         : window.setTimeout(() => renderWishMosaicFrame(performance.now()), 16);
@@ -5311,8 +5467,13 @@
     wishMosaic.velX = 0;
     wishMosaic.velY = 0;
     wishMosaic.dragMoved = 0;
+    wishMosaic.scale = 1;
+    wishMosaic.pointers.clear();
+    wishMosaic.pinching = false;
+    wishMosaic.dragging = false;
     wishMosaic.open = true;
     wishMosaic.root.dataset.totalTemplates = String(matches.length);
+    wishMosaic.root.dataset.scale = "1";
     wishMosaic.root.classList.remove("hidden");
     document.body.style.overflow = "hidden";
     layoutWishMosaic();
@@ -5331,6 +5492,8 @@
     if (!wishMosaic.open) return;
     wishMosaic.open = false;
     wishMosaic.dragging = false;
+    wishMosaic.pinching = false;
+    wishMosaic.pointers.clear();
     if (wishMosaic.raf && window.cancelAnimationFrame) {
       window.cancelAnimationFrame(wishMosaic.raf);
     }
