@@ -4063,9 +4063,49 @@
     showToast("লগআউট হয়েছে");
   }
 
-  // Shared by gallery cards and the infinite gallery wall tiles:
-  // opening a design from either place behaves identically.
-  function openTemplateFromGallery(template, orientationOverride) {
+  // Back-navigation rule (owner, 2026-12-15 afternoon): wherever
+  // you go from, back returns exactly there — mosaic → editor →
+  // back lands in the same mosaic (offset/zoom kept), grid card →
+  // editor → back lands on the same grid (section + scroll kept),
+  // and the phone's browser back button follows the same rule.
+  // editorReturn remembers where the editor was opened from;
+  // history entries are pushed for page / mosaic / editor so the
+  // browser back button walks the same path (before this, the
+  // editor only replaceState'd the hash, so phone back left the
+  // page entirely, and the editor's own back button always went
+  // to #home top).
+  let editorReturn = null; // {type:"mosaic",...} | {type:"grid",page,scrollY}
+
+  function captureGridReturn() {
+    return { type: "grid", page: state.activePage, scrollY: window.scrollY || 0 };
+  }
+
+  function pushHistoryState(stateObj, hash) {
+    try {
+      history.pushState(stateObj, "", hash);
+    } catch (err) { /* history unavailable — in-page back still works */ }
+  }
+
+  function replaceHistoryState(stateObj, hash) {
+    try {
+      history.replaceState(stateObj, "", hash);
+    } catch (err) { /* ignore */ }
+  }
+
+  function currentHistoryState() {
+    try {
+      return history.state || null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  // Shared by gallery cards and mosaic tiles: opening a design
+  // from either place behaves identically. `origin` is where back
+  // must return to; grid cards capture the current grid, mosaic
+  // tiles pass their mosaic snapshot.
+  function openTemplateFromGallery(template, orientationOverride, origin) {
+    editorReturn = origin || captureGridReturn();
     if (orientationOverride) {
       const draft = getOrCreateDraft(template.id);
       if (draft) {
@@ -4074,9 +4114,9 @@
       }
     }
     if (state.selectedIds.includes(template.id) && state.selectedIds.length > 1) {
-      openBatchEditor(state.selectedIds, template.id);
+      openBatchEditor(state.selectedIds, template.id, editorReturn);
     } else {
-      openSingleEditor(template.id);
+      openSingleEditor(template.id, false, editorReturn);
     }
   }
 
@@ -4280,7 +4320,7 @@
   }
 
   // The ছবি designs currently on show: রিয়েল/AI switch + category
-  // chips. The gallery wall shows exactly this same set.
+  // chips. The ছবি mosaic shows exactly this same set.
   function frameGalleryMatches() {
     return TEMPLATES.filter(
       (tpl) =>
@@ -4298,7 +4338,7 @@
       saveStateToStorage();
       renderFrameGallery();
       syncViewModeUI();
-    }, "lg", true, openFrameGalleryWall, galleryWall.open);
+    }, "lg", true, () => openGalleryMosaic("frame"), galleryMosaic.open && galleryMosaic.mode === "frame");
     renderFrameCategoryTabs();
     frameGalleryGrid.innerHTML = "";
 
@@ -4329,553 +4369,23 @@
     syncSelectionUI();
   }
 
-  // =========================================================================
-  // Infinite gallery wall (ছবি section gallery icon, owner 2026-12-15)
-  // Behaviour matched to the owner's own Framer template copy
-  // ("Borderless - Infinite CMS Gallery (copy)", measured from its
-  // preview at 1920×873, 2026-12-15): an endless image wall on an
-  // off-white/light-grey canvas with ~14–18px gaps of canvas
-  // showing between tiles, ~6 full columns plus partial columns
-  // bleeding off both edges (tile width ~12–16% of the screen),
-  // widely varied tile heights (aspect ~0.65–1.7), and a
-  // fisheye/barrel feel — centre tiles magnified ~1.3×, edge tiles
-  // compressed to ~0.85× and slightly tilted, grid lines bowing.
-  // NO auto-drift: drag in both axes, content follows the pointer,
-  // release gives only a short ease-out glide (~250ms). Desktop
-  // hover/drag shows a custom translucent ~36px circle cursor.
-  // Own implementation; no template code, text or images. Owner
-  // rules that override the template: tile corners SQUARE (the
-  // template rounds them), no overlay text, only the ✕ close
-  // button, and tapping a tile opens his template's editor exactly
-  // like its gallery card. Tiles are his frame templates (current
-  // রিয়েল/AI + category filter, current direction). Only visible
-  // tiles exist in the DOM (recycled pool), so ~75 designs stay
-  // smooth on mobile. (The ভিডিও gallery icon opens its own
-  // mosaic collage below.)
-  // =========================================================================
-  const galleryWall = {
-    open: false,
-    root: null,
-    stage: null,
-    cursorEl: null,
-    templates: [],
-    orientation: "vertical",
-    offsetX: 0,
-    offsetY: 0,
-    velX: 0,
-    velY: 0,
-    dragging: false,
-    dragMoved: 0,
-    pointerId: null,
-    startX: 0,
-    startY: 0,
-    startT: 0,
-    downTile: null,
-    lastX: 0,
-    lastY: 0,
-    lastT: 0,
-    lastMoveT: 0,
-    raf: 0,
-    lastFrameT: 0,
-    tiles: new Map(), // "col,idx" -> element
-    pool: [],
-    tileW: 240,
-    gap: 16,
-    // Widely varied tile shapes like the template (owner
-    // 2026-12-15: "এক একটা এক এক রকম সাইজ", but "প্রত্যেকটা ছবির
-    // গ্যাপ সমান" — every image a different size, the gap equal
-    // everywhere). Height/width ratios span ~0.65–1.7 and repeat
-    // down each column (rotated per column); every column's period
-    // height is identical, so the wall wraps seamlessly.
-    ratios: [1.7, 0.65, 1.15, 0.8, 1.45, 0.7, 1, 1.6],
-    cumTops: [], // cumulative tile tops within one period
-    periodH: 0,
-    patternCols: 10,
-  };
-
-  function galleryWallReducedMotion() {
+  function galleryMosaicReducedMotion() {
     return Boolean(
       window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches
     );
   }
 
-  function buildGalleryWallDom() {
-    if (galleryWall.root) return;
-    const root = document.createElement("div");
-    root.id = "frameGalleryWall";
-    root.className = "gallery-wall hidden";
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-modal", "true");
-    root.setAttribute("aria-label", "গ্যালারি");
-
-    const stage = document.createElement("div");
-    stage.className = "gallery-wall-stage";
-    root.appendChild(stage);
-
-    // Custom translucent circle cursor (desktop hover/drag, like
-    // the template); the native cursor is hidden over the stage
-    // by CSS on fine pointers. Touch never shows it.
-    const cursorEl = document.createElement("div");
-    cursorEl.className = "gallery-wall-cursor";
-    cursorEl.setAttribute("aria-hidden", "true");
-    root.appendChild(cursorEl);
-
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "gallery-wall-close";
-    closeBtn.setAttribute("aria-label", "বন্ধ করুন");
-    closeBtn.title = "বন্ধ করুন";
-    closeBtn.innerHTML =
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-    closeBtn.addEventListener("click", () => closeFrameGalleryWall());
-    root.appendChild(closeBtn);
-
-    const moveCursor = (e) => {
-      if (e.pointerType && e.pointerType !== "mouse") return;
-      cursorEl.classList.add("is-visible");
-      cursorEl.style.transform =
-        `translate3d(${(e.clientX - 18).toFixed(1)}px, ${(e.clientY - 18).toFixed(1)}px, 0)`;
-    };
-    stage.addEventListener("pointerleave", () => {
-      cursorEl.classList.remove("is-visible");
-    });
-
-    // Drag / pan (mouse + touch via pointer events). A tap is
-    // detected here on pointerup — NOT via the tile's click event:
-    // pointer capture retargets the compatibility click to the
-    // stage, so a tile click handler never fires on a real phone
-    // (owner 2026-12-15: "ছবিতে ক্লিক করলে আমার টেমপ্লেট আসে না").
-    // Only the first pointer counts, so a second finger can never
-    // steal or cancel a tap/drag in progress.
-    stage.addEventListener("pointerdown", (e) => {
-      if (galleryWall.dragging) return;
-      galleryWall.dragging = true;
-      galleryWall.dragMoved = 0;
-      galleryWall.pointerId = e.pointerId;
-      galleryWall.startX = e.clientX;
-      galleryWall.startY = e.clientY;
-      galleryWall.startT = performance.now();
-      galleryWall.downTile =
-        e.target && e.target.closest
-          ? e.target.closest(".gallery-wall-tile")
-          : null;
-      galleryWall.lastX = e.clientX;
-      galleryWall.lastY = e.clientY;
-      galleryWall.lastT = performance.now();
-      galleryWall.lastMoveT = galleryWall.lastT;
-      galleryWall.velX = 0;
-      galleryWall.velY = 0;
-      stage.classList.add("is-dragging");
-      cursorEl.classList.add("is-dragging");
-      moveCursor(e);
-      if (stage.setPointerCapture) {
-        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      }
-      ensureGalleryWallLoop();
-    });
-    stage.addEventListener("pointermove", (e) => {
-      moveCursor(e);
-      if (!galleryWall.dragging || e.pointerId !== galleryWall.pointerId) return;
-      const now = performance.now();
-      const dx = e.clientX - galleryWall.lastX;
-      const dy = e.clientY - galleryWall.lastY;
-      const dt = Math.max(1, now - galleryWall.lastT);
-      galleryWall.offsetX += dx;
-      galleryWall.offsetY += dy;
-      // Net displacement from the press point (finger jitter during
-      // a tap must not count as a drag).
-      galleryWall.dragMoved = Math.hypot(
-        e.clientX - galleryWall.startX,
-        e.clientY - galleryWall.startY
-      );
-      // Velocity in px/ms, lightly smoothed for the short glide.
-      galleryWall.velX = galleryWall.velX * 0.7 + (dx / dt) * 0.3;
-      galleryWall.velY = galleryWall.velY * 0.7 + (dy / dt) * 0.3;
-      galleryWall.lastX = e.clientX;
-      galleryWall.lastY = e.clientY;
-      galleryWall.lastT = now;
-      galleryWall.lastMoveT = now;
-    });
-    const endDrag = (e) => {
-      if (!galleryWall.dragging || e.pointerId !== galleryWall.pointerId) return;
-      galleryWall.dragging = false;
-      galleryWall.pointerId = null;
-      stage.classList.remove("is-dragging");
-      cursorEl.classList.remove("is-dragging");
-      // Release glide is short and small (template feel): only if
-      // the pointer was still moving right before release, capped,
-      // and never with reduced motion.
-      if (
-        e.type !== "pointerup" ||
-        galleryWallReducedMotion() ||
-        performance.now() - galleryWall.lastMoveT > 80
-      ) {
-        galleryWall.velX = 0;
-        galleryWall.velY = 0;
-      } else {
-        const speed = Math.hypot(galleryWall.velX, galleryWall.velY);
-        if (speed > 1.1) {
-          galleryWall.velX *= 1.1 / speed;
-          galleryWall.velY *= 1.1 / speed;
-        }
-      }
-      ensureGalleryWallLoop();
-      if (e.type !== "pointerup") return;
-      // Genuine tap: barely moved, not a long press → open the
-      // template under the finger.
-      const moved = Math.hypot(
-        e.clientX - galleryWall.startX,
-        e.clientY - galleryWall.startY
-      );
-      const held = performance.now() - galleryWall.startT;
-      if (moved > 12 || held > 700) return;
-      let tile = galleryWall.downTile;
-      if (document.elementFromPoint) {
-        try {
-          const hit = document.elementFromPoint(e.clientX, e.clientY);
-          const hitTile =
-            hit && hit.closest ? hit.closest(".gallery-wall-tile") : null;
-          if (hitTile) tile = hitTile;
-        } catch (err) { /* keep the press-point tile */ }
-      }
-      galleryWall.downTile = null;
-      if (!tile) return;
-      const tpl = getTemplateById(tile.dataset.templateId);
-      if (!tpl) return;
-      const orientation = galleryWall.orientation;
-      closeFrameGalleryWall();
-      openTemplateFromGallery(tpl, orientation);
-    };
-    stage.addEventListener("pointerup", endDrag);
-    stage.addEventListener("pointercancel", endDrag);
-
-    // Wheel pans the wall too (trackpads included), both axes.
-    stage.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault();
-        galleryWall.offsetX -= e.deltaX;
-        galleryWall.offsetY -= e.deltaY;
-        galleryWall.velX = 0;
-        galleryWall.velY = 0;
-        ensureGalleryWallLoop();
-      },
-      { passive: false }
-    );
-
-    document.addEventListener("keydown", (e) => {
-      if (!galleryWall.open) return;
-      if (e.key === "Escape") closeFrameGalleryWall();
-    });
-    window.addEventListener("resize", () => {
-      if (galleryWall.open) {
-        layoutGalleryWall();
-        ensureGalleryWallLoop();
-      }
-    });
-
-    document.body.appendChild(root);
-    galleryWall.root = root;
-    galleryWall.stage = stage;
-    galleryWall.cursorEl = cursorEl;
-  }
-
-  function layoutGalleryWall() {
-    const vw = window.innerWidth || 1024;
-    const landscape = galleryWall.orientation === "landscape";
-    // Template proportions (measured at 1920 wide): ~6 full
-    // columns plus a partial column bleeding off each edge, tile
-    // width ~12–16% of the screen (centre wider once the fisheye
-    // magnification applies), and one equal gap everywhere with
-    // the off-white canvas showing through (~14–18px at desktop
-    // width). Mobile keeps the same feel with fewer columns
-    // (~2 full + partials).
-    const pitches = vw < 640 ? 2.7 : vw < 900 ? 4.6 : 7.5;
-    galleryWall.gap = Math.max(12, Math.min(18, Math.round(vw * 0.0083)));
-    galleryWall.tileW = Math.round(vw / pitches - galleryWall.gap);
-    const base = landscape
-      ? galleryWall.ratios.map((r) => 1 / r)
-      : galleryWall.ratios;
-    galleryWall.activeRatios = base;
-    galleryWall.cumTops = [];
-    let acc = 0;
-    base.forEach((r) => {
-      galleryWall.cumTops.push(acc);
-      acc += Math.round(galleryWall.tileW * r) + galleryWall.gap;
-    });
-    galleryWall.periodH = acc;
-    const n = Math.max(1, galleryWall.templates.length);
-    galleryWall.patternCols = Math.max(
-      6,
-      Math.ceil(n / galleryWall.ratios.length)
-    );
-    if (galleryWall.root) {
-      galleryWall.root.dataset.gap = String(galleryWall.gap);
-      galleryWall.root.dataset.tileW = String(galleryWall.tileW);
-    }
-    // Metrics changed: every pooled tile must be re-placed/rebuilt.
-    galleryWall.tiles.forEach((el) => {
-      el.remove();
-      galleryWall.pool.push(el);
-    });
-    galleryWall.tiles.clear();
-  }
-
-  function galleryWallTemplateAt(col, idx) {
-    const list = galleryWall.templates;
-    if (!list.length) return null;
-    const rows = galleryWall.ratios.length;
-    const c = ((col % galleryWall.patternCols) + galleryWall.patternCols) % galleryWall.patternCols;
-    const r = ((idx % rows) + rows) % rows;
-    return list[(c * rows + r) % list.length];
-  }
-
-  // Height of the tile at (col, idx): the ratio pattern is rotated
-  // per column so neighbouring columns never line up.
-  function galleryWallTileH(col, idx) {
-    const ratios = galleryWall.activeRatios || galleryWall.ratios;
-    const rows = ratios.length;
-    const r = ratios[(((idx + col) % rows) + rows) % rows];
-    return Math.round(galleryWall.tileW * r);
-  }
-
-  // Top of tile idx in a column, in content coordinates (before
-  // offset/stagger). cumTops is built for the unrotated pattern;
-  // rotation only permutes heights within the period, so a
-  // column's own cumulative tops are the same multiset rotated —
-  // compute them directly to stay exact.
-  function galleryWallTileTop(col, idx) {
-    const rows = galleryWall.ratios.length;
-    const period = Math.floor(idx / rows);
-    const within = ((idx % rows) + rows) % rows;
-    let top = period * galleryWall.periodH;
-    for (let i = 0; i < within; i++) {
-      top += galleryWallTileH(col, period * rows + i) + galleryWall.gap;
-    }
-    return top;
-  }
-
-  function fillGalleryWallTile(el, template) {
-    el.dataset.templateId = template.id;
-    el.setAttribute("aria-label", `${template.title} দেখুন বা এডিট করুন`);
-    el.innerHTML = "";
-    const thumb = document.createElement("div");
-    thumb.className = "gallery-wall-thumb";
-    thumb.appendChild(
-      buildArtworkElement(template, template.defaults, {
-        isThumb: true,
-        orientationOverride: galleryWall.orientation,
-      })
-    );
-    el.appendChild(thumb);
-  }
-
-  function makeGalleryWallTile() {
-    const el = document.createElement("button");
-    el.type = "button";
-    el.className = "gallery-wall-tile";
-    // Pointer taps are handled on the stage (pointer capture eats
-    // the tile click); this click path is for keyboard activation
-    // only (detail 0), so a tap can never double-open.
-    el.addEventListener("click", (e) => {
-      if (e.detail !== 0) return;
-      const tpl = getTemplateById(el.dataset.templateId);
-      if (!tpl) return;
-      const orientation = galleryWall.orientation;
-      closeFrameGalleryWall();
-      openTemplateFromGallery(tpl, orientation);
-    });
-    return el;
-  }
-
-  // The wall only animates while dragging or gliding — there is
-  // NO idle auto-drift (template behaviour, measured 2026-12-15),
-  // so the frame loop stops completely when the wall is still.
-  function ensureGalleryWallLoop() {
-    if (!galleryWall.open || galleryWall.raf) return;
-    galleryWall.lastFrameT = 0;
-    galleryWall.raf = window.requestAnimationFrame
-      ? window.requestAnimationFrame(renderGalleryWallFrame)
-      : window.setTimeout(() => renderGalleryWallFrame(performance.now()), 16);
-  }
-
-  function renderGalleryWallFrame(now) {
-    if (!galleryWall.open) return;
-    galleryWall.raf = 0;
-    const dt = Math.min(50, now - (galleryWall.lastFrameT || now));
-    galleryWall.lastFrameT = now;
-
-    if (!galleryWall.dragging && (galleryWall.velX || galleryWall.velY)) {
-      // Short ease-out glide after release (~250ms, small
-      // distance), then the wall is completely still.
-      galleryWall.offsetX += galleryWall.velX * dt;
-      galleryWall.offsetY += galleryWall.velY * dt;
-      const friction = Math.pow(0.78, dt / 16.7);
-      galleryWall.velX *= friction;
-      galleryWall.velY *= friction;
-      if (Math.hypot(galleryWall.velX, galleryWall.velY) < 0.015) {
-        galleryWall.velX = 0;
-        galleryWall.velY = 0;
-      }
-    }
-
-    const vw = window.innerWidth || 1024;
-    const vh = window.innerHeight || 768;
-    const { tileW, gap, offsetX, offsetY, periodH } = galleryWall;
-    const cellW = tileW + gap;
-    const rows = galleryWall.ratios.length;
-    // Slight per-column stagger like the template's offset columns.
-    const staggerFrac = [0, 0.31, 0.13, 0.47];
-    const cx = vw / 2;
-    const cy = vh / 2;
-    const corner = Math.hypot(cx, cy) || 1;
-
-    // Fisheye/barrel approximation (the template distorts
-    // continuously): each tile centre is mapped radially outward
-    // by s(u) = 0.96 + 0.34·e^(−0.9u²), u = distance from screen
-    // centre over the corner distance, and the tile is scaled by
-    // the local spacing factor f = s + u·s′(u) — so centre tiles
-    // render ~1.30×, edge tiles ~0.85×, gaps stay open everywhere
-    // (never squeezed to a hairline), and a slight rotation toward
-    // the corners bows the grid lines.
-    const warp = (px, py) => {
-      const dx = px - cx;
-      const dy = py - cy;
-      const u2 = (dx * dx + dy * dy) / (corner * corner);
-      const e = Math.exp(-0.9 * u2);
-      const s = 0.96 + 0.34 * e;
-      const f = s - 2 * 0.9 * u2 * 0.34 * e;
-      const rot = Math.max(
-        -5,
-        Math.min(5, 5 * (dx / (cx || 1)) * (dy / (cy || 1)))
-      );
-      return { mx: cx + dx * s, my: cy + dy * s, scale: f, rot };
-    };
-
-    const colMin = Math.floor(-offsetX / cellW) - 1;
-    const colMax = Math.ceil((vw - offsetX) / cellW) + 1;
-
-    const wanted = new Map(); // "col,idx" -> placement
-    for (let col = colMin; col <= colMax; col++) {
-      const stagger =
-        staggerFrac[((col % 4) + 4) % 4] * (periodH / rows);
-      const colOffsetY = offsetY + stagger;
-      // First tile index whose bottom is below the viewport top.
-      let idx = Math.floor((-colOffsetY / periodH) * rows) - rows;
-      let top = galleryWallTileTop(col, idx);
-      while (top + galleryWallTileH(col, idx) + colOffsetY < -gap) {
-        idx++;
-        top = galleryWallTileTop(col, idx);
-      }
-      while (top + colOffsetY < vh + gap) {
-        const h = galleryWallTileH(col, idx);
-        const x = col * cellW + offsetX;
-        const y = top + colOffsetY;
-        const w = warp(x + tileW / 2, y + h / 2);
-        // The warp pushes tiles outward, so base tiles near the
-        // edges can land fully off-screen — skip those instead of
-        // spending pooled DOM on them.
-        if (
-          w.mx + (tileW * w.scale) / 2 > -48 &&
-          w.mx - (tileW * w.scale) / 2 < vw + 48 &&
-          w.my + (h * w.scale) / 2 > -48 &&
-          w.my - (h * w.scale) / 2 < vh + 48
-        ) {
-          wanted.set(col + "," + idx, { col, idx, h, ...w });
-        }
-        top += h + gap;
-        idx++;
-      }
-    }
-    // Recycle tiles that left the viewport.
-    galleryWall.tiles.forEach((el, key) => {
-      if (!wanted.has(key)) {
-        el.remove();
-        galleryWall.pool.push(el);
-        galleryWall.tiles.delete(key);
-      }
-    });
-
-    wanted.forEach((pos, key) => {
-      let el = galleryWall.tiles.get(key);
-      if (!el) {
-        el = galleryWall.pool.pop() || makeGalleryWallTile();
-        const tpl = galleryWallTemplateAt(pos.col, pos.idx);
-        if (tpl) fillGalleryWallTile(el, tpl);
-        el.style.width = tileW + "px";
-        el.style.height = pos.h + "px";
-        galleryWall.stage.appendChild(el);
-        galleryWall.tiles.set(key, el);
-      }
-      el.style.transform =
-        `translate3d(${(pos.mx - tileW / 2).toFixed(1)}px, ${(pos.my - pos.h / 2).toFixed(1)}px, 0)` +
-        ` rotate(${pos.rot.toFixed(2)}deg) scale(${pos.scale.toFixed(3)})`;
-    });
-
-    if (
-      galleryWall.dragging ||
-      galleryWall.velX ||
-      galleryWall.velY
-    ) {
-      galleryWall.raf = window.requestAnimationFrame
-        ? window.requestAnimationFrame(renderGalleryWallFrame)
-        : window.setTimeout(() => renderGalleryWallFrame(performance.now()), 16);
-    }
-  }
-
-  function syncGalleryWallButton() {
-    const btn = document.querySelector("#frameOrientationPicker .bare-gallery-btn");
-    if (btn && btn.hasAttribute("aria-pressed")) {
-      btn.setAttribute("aria-pressed", String(galleryWall.open));
-    }
-  }
-
-  function openFrameGalleryWall() {
-    const matches = frameGalleryMatches();
-    if (!matches.length) return; // e.g. AI ছবি before any AI design exists
-    buildGalleryWallDom();
-    galleryWall.templates = matches;
-    galleryWall.orientation = state.activeFrameOrientation;
-    galleryWall.offsetX = 0;
-    galleryWall.offsetY = 0;
-    galleryWall.velX = 0;
-    galleryWall.velY = 0;
-    galleryWall.dragMoved = 0;
-    galleryWall.open = true;
-    galleryWall.root.dataset.totalTemplates = String(matches.length);
-    galleryWall.root.classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-    layoutGalleryWall();
-    // Start with partial columns bleeding off both edges, like
-    // the template.
-    galleryWall.offsetX = -Math.round(galleryWall.tileW * 0.45);
-    galleryWall.offsetY = -Math.round(galleryWall.periodH * 0.12);
-    syncGalleryWallButton();
-    galleryWall.lastFrameT = 0;
-    renderGalleryWallFrame(performance.now());
-    const closeBtn = galleryWall.root.querySelector(".gallery-wall-close");
-    if (closeBtn) closeBtn.focus();
-  }
-
-  function closeFrameGalleryWall() {
-    if (!galleryWall.open) return;
-    galleryWall.open = false;
-    galleryWall.dragging = false;
-    if (galleryWall.raf && window.cancelAnimationFrame) {
-      window.cancelAnimationFrame(galleryWall.raf);
-    }
-    galleryWall.raf = 0;
-    if (galleryWall.cursorEl) {
-      galleryWall.cursorEl.classList.remove("is-visible", "is-dragging");
-    }
-    if (galleryWall.root) galleryWall.root.classList.add("hidden");
-    document.body.style.overflow = "";
-    syncGalleryWallButton();
-  }
-
   // =========================================================================
-  // Mosaic collage gallery (ভিডিও section gallery icon, owner 2026-12-15)
+  // Mosaic collage gallery (BOTH sections' gallery icons, owner
+  // 2026-12-15 afternoon: "ভিডিও গ্যালারি আইকন দিলে যেরকম আসে
+  // same যেন ছবির গ্যালারি আইকনে দিলেও ওইরকমই আসে" — the ছবি
+  // gallery is exactly the ভিডিও mosaic, same template, same
+  // everything; the old white Borderless wall is gone. One code
+  // path serves both: mode "frame" shows the ছবি templates
+  // (current রিয়েল/AI + category filter), mode "wish" the শুভেচ্ছা
+  // templates (current occasion chips + ছবি/ভিডিও স্লাইডশো switch)
+  // — in each case the same set its grid shows.)
   // Behaviour matched to the owner's own Framer template copy
   // ("STEVHEN CURRY (copy)", measured from its preview at
   // 1920×873, 2026-12-15): a full-screen mosaic on a pure black
@@ -4895,15 +4405,16 @@
   // touch, Ctrl+wheel / trackpad pinch on desktop, centred on
   // the fingers/cursor, 0.5×–2.5×; plain wheel still pans.
   // Own implementation; no template code, text or images
-  // (none of its title/menu/mini-map/banner UI). Tiles are his
-  // wish templates (current occasion chips + ছবি/ভিডিও স্লাইডশো
-  // switch — the same set the grid shows); tapping a tile opens
-  // that template's editor exactly like its gallery card. Tile
-  // corners are SQUARE (owner: no rounding at all).
+  // (none of its title/menu/mini-map/banner UI). Tapping a tile
+  // opens that template's editor exactly like its gallery card,
+  // and back from the editor returns to this same mosaic
+  // (offset/zoom kept — owner back rule, 2026-12-15 afternoon).
+  // Tile corners are SQUARE (owner: no rounding at all).
   // Only visible tiles exist in the DOM (recycled pool).
   // =========================================================================
-  const wishMosaic = {
+  const galleryMosaic = {
     open: false,
+    mode: "wish", // "frame" (ছবি) | "wish" (ভিডিও) — same mosaic either way
     root: null,
     stage: null,
     templates: [],
@@ -4942,7 +4453,7 @@
   // A genuine tap must never be swallowed by drag detection
   // (owner, 2026-12-15): displacement from the touch-down point,
   // not accumulated jitter, and a generous threshold.
-  const WISH_MOSAIC_TAP_PX = 14;
+  const GALLERY_MOSAIC_TAP_PX = 14;
 
   // Mixed tile shapes (owner, 2026-12-15 afternoon: "কিছু কার্ড
   // landscape, কিছু কার্ড vertical"): one pattern cycle of
@@ -4954,52 +4465,52 @@
   // gap stays the same. The bar's direction toggle no longer
   // shapes the mosaic; a tile's own shape decides its artwork
   // orientation and the direction its editor opens in.
-  const WISH_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6];
+  const GALLERY_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6];
 
   // Zoom limits (owner asked for zoom in/out; bounds keep the
   // mosaic usable — never smaller than half, never past 2.5×).
-  const WISH_MOSAIC_MIN_SCALE = 0.5;
-  const WISH_MOSAIC_MAX_SCALE = 2.5;
+  const GALLERY_MOSAIC_MIN_SCALE = 0.5;
+  const GALLERY_MOSAIC_MAX_SCALE = 2.5;
 
   // Zoom by `factor` keeping the content point under (cx, cy)
   // fixed on screen, clamped to the scale limits.
-  function zoomWishMosaicAt(cx, cy, factor) {
+  function zoomGalleryMosaicAt(cx, cy, factor) {
     const next = Math.min(
-      WISH_MOSAIC_MAX_SCALE,
-      Math.max(WISH_MOSAIC_MIN_SCALE, wishMosaic.scale * factor)
+      GALLERY_MOSAIC_MAX_SCALE,
+      Math.max(GALLERY_MOSAIC_MIN_SCALE, galleryMosaic.scale * factor)
     );
-    if (next === wishMosaic.scale) return;
-    const ratio = next / wishMosaic.scale;
-    wishMosaic.offsetX = cx - (cx - wishMosaic.offsetX) * ratio;
-    wishMosaic.offsetY = cy - (cy - wishMosaic.offsetY) * ratio;
-    wishMosaic.scale = next;
-    if (wishMosaic.root) {
-      wishMosaic.root.dataset.scale = String(Math.round(next * 1000) / 1000);
+    if (next === galleryMosaic.scale) return;
+    const ratio = next / galleryMosaic.scale;
+    galleryMosaic.offsetX = cx - (cx - galleryMosaic.offsetX) * ratio;
+    galleryMosaic.offsetY = cy - (cy - galleryMosaic.offsetY) * ratio;
+    galleryMosaic.scale = next;
+    if (galleryMosaic.root) {
+      galleryMosaic.root.dataset.scale = String(Math.round(next * 1000) / 1000);
     }
-    ensureWishMosaicLoop();
+    ensureGalleryMosaicLoop();
   }
 
-  function buildWishMosaicDom() {
-    if (wishMosaic.root) return;
+  function buildGalleryMosaicDom() {
+    if (galleryMosaic.root) return;
     const root = document.createElement("div");
-    root.id = "wishGalleryMosaic";
-    root.className = "wish-mosaic hidden";
+    root.id = "galleryMosaic";
+    root.className = "gallery-mosaic hidden";
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-label", "গ্যালারি");
 
     const stage = document.createElement("div");
-    stage.className = "wish-mosaic-stage";
+    stage.className = "gallery-mosaic-stage";
     root.appendChild(stage);
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
-    closeBtn.className = "wish-mosaic-close";
+    closeBtn.className = "gallery-mosaic-close";
     closeBtn.setAttribute("aria-label", "বন্ধ করুন");
     closeBtn.title = "বন্ধ করুন";
     closeBtn.innerHTML =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-    closeBtn.addEventListener("click", () => closeWishGalleryMosaic());
+    closeBtn.addEventListener("click", () => requestCloseGalleryMosaic());
     root.appendChild(closeBtn);
 
     // Drag in ANY direction (both axes, mouse + touch), content
@@ -5015,170 +4526,169 @@
     stage.addEventListener("dragstart", (e) => e.preventDefault());
     stage.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      wishMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      galleryMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (stage.setPointerCapture) {
         try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       }
-      if (wishMosaic.pointers.size === 2) {
+      if (galleryMosaic.pointers.size === 2) {
         // Pinch begins: cancel any tap/drag in progress.
-        const [a, b] = [...wishMosaic.pointers.values()];
-        wishMosaic.pinching = true;
-        wishMosaic.pinchDist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-        wishMosaic.pinchMidX = (a.x + b.x) / 2;
-        wishMosaic.pinchMidY = (a.y + b.y) / 2;
-        wishMosaic.dragMoved = Number.POSITIVE_INFINITY;
-        wishMosaic.downTile = null;
-        wishMosaic.velX = 0;
-        wishMosaic.velY = 0;
+        const [a, b] = [...galleryMosaic.pointers.values()];
+        galleryMosaic.pinching = true;
+        galleryMosaic.pinchDist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+        galleryMosaic.pinchMidX = (a.x + b.x) / 2;
+        galleryMosaic.pinchMidY = (a.y + b.y) / 2;
+        galleryMosaic.dragMoved = Number.POSITIVE_INFINITY;
+        galleryMosaic.downTile = null;
+        galleryMosaic.velX = 0;
+        galleryMosaic.velY = 0;
         stage.classList.add("is-dragging");
-        ensureWishMosaicLoop();
+        ensureGalleryMosaicLoop();
         return;
       }
-      if (wishMosaic.pointers.size > 2 || wishMosaic.dragging) return;
-      wishMosaic.dragging = true;
-      wishMosaic.dragMoved = 0;
-      wishMosaic.pointerId = e.pointerId;
-      wishMosaic.downTile =
+      if (galleryMosaic.pointers.size > 2 || galleryMosaic.dragging) return;
+      galleryMosaic.dragging = true;
+      galleryMosaic.dragMoved = 0;
+      galleryMosaic.pointerId = e.pointerId;
+      galleryMosaic.downTile =
         e.target && e.target.closest
-          ? e.target.closest(".wish-mosaic-tile")
+          ? e.target.closest(".gallery-mosaic-tile")
           : null;
-      wishMosaic.downX = e.clientX;
-      wishMosaic.downY = e.clientY;
-      wishMosaic.lastX = e.clientX;
-      wishMosaic.lastY = e.clientY;
-      wishMosaic.lastT = performance.now();
-      wishMosaic.lastMoveT = wishMosaic.lastT;
-      wishMosaic.velX = 0;
-      wishMosaic.velY = 0;
+      galleryMosaic.downX = e.clientX;
+      galleryMosaic.downY = e.clientY;
+      galleryMosaic.lastX = e.clientX;
+      galleryMosaic.lastY = e.clientY;
+      galleryMosaic.lastT = performance.now();
+      galleryMosaic.lastMoveT = galleryMosaic.lastT;
+      galleryMosaic.velX = 0;
+      galleryMosaic.velY = 0;
       stage.classList.add("is-dragging");
-      ensureWishMosaicLoop();
+      ensureGalleryMosaicLoop();
     });
     stage.addEventListener("pointermove", (e) => {
-      if (!wishMosaic.pointers.has(e.pointerId)) return;
-      wishMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (wishMosaic.pinching && wishMosaic.pointers.size >= 2) {
-        const [a, b] = [...wishMosaic.pointers.values()];
+      if (!galleryMosaic.pointers.has(e.pointerId)) return;
+      galleryMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (galleryMosaic.pinching && galleryMosaic.pointers.size >= 2) {
+        const [a, b] = [...galleryMosaic.pointers.values()];
         const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
         const midX = (a.x + b.x) / 2;
         const midY = (a.y + b.y) / 2;
         // Follow the midpoint, then scale around it so the
         // content under the fingers stays under the fingers.
-        wishMosaic.offsetX += midX - wishMosaic.pinchMidX;
-        wishMosaic.offsetY += midY - wishMosaic.pinchMidY;
-        zoomWishMosaicAt(midX, midY, dist / wishMosaic.pinchDist);
-        wishMosaic.pinchDist = dist;
-        wishMosaic.pinchMidX = midX;
-        wishMosaic.pinchMidY = midY;
-        ensureWishMosaicLoop();
+        galleryMosaic.offsetX += midX - galleryMosaic.pinchMidX;
+        galleryMosaic.offsetY += midY - galleryMosaic.pinchMidY;
+        zoomGalleryMosaicAt(midX, midY, dist / galleryMosaic.pinchDist);
+        galleryMosaic.pinchDist = dist;
+        galleryMosaic.pinchMidX = midX;
+        galleryMosaic.pinchMidY = midY;
+        ensureGalleryMosaicLoop();
         return;
       }
-      if (!wishMosaic.dragging || e.pointerId !== wishMosaic.pointerId) return;
+      if (!galleryMosaic.dragging || e.pointerId !== galleryMosaic.pointerId) return;
       const now = performance.now();
-      const dx = e.clientX - wishMosaic.lastX;
-      const dy = e.clientY - wishMosaic.lastY;
-      const dt = Math.max(1, now - wishMosaic.lastT);
-      wishMosaic.offsetX += dx;
-      wishMosaic.offsetY += dy;
+      const dx = e.clientX - galleryMosaic.lastX;
+      const dy = e.clientY - galleryMosaic.lastY;
+      const dt = Math.max(1, now - galleryMosaic.lastT);
+      galleryMosaic.offsetX += dx;
+      galleryMosaic.offsetY += dy;
       // Displacement from touch-down, not accumulated path: finger
       // jitter during a tap must not read as a drag.
-      wishMosaic.dragMoved = Math.max(
-        wishMosaic.dragMoved,
-        Math.hypot(e.clientX - wishMosaic.downX, e.clientY - wishMosaic.downY)
+      galleryMosaic.dragMoved = Math.max(
+        galleryMosaic.dragMoved,
+        Math.hypot(e.clientX - galleryMosaic.downX, e.clientY - galleryMosaic.downY)
       );
       // Velocity in px/ms, lightly smoothed for the short glide.
-      wishMosaic.velX = wishMosaic.velX * 0.7 + (dx / dt) * 0.3;
-      wishMosaic.velY = wishMosaic.velY * 0.7 + (dy / dt) * 0.3;
-      wishMosaic.lastX = e.clientX;
-      wishMosaic.lastY = e.clientY;
-      wishMosaic.lastT = now;
-      wishMosaic.lastMoveT = now;
+      galleryMosaic.velX = galleryMosaic.velX * 0.7 + (dx / dt) * 0.3;
+      galleryMosaic.velY = galleryMosaic.velY * 0.7 + (dy / dt) * 0.3;
+      galleryMosaic.lastX = e.clientX;
+      galleryMosaic.lastY = e.clientY;
+      galleryMosaic.lastT = now;
+      galleryMosaic.lastMoveT = now;
       // The frame loop runs while dragging; restart it here too in
       // case it ever stopped, so the offset always reaches screen.
-      ensureWishMosaicLoop();
+      ensureGalleryMosaicLoop();
     });
     const endDrag = (e) => {
-      const wasPinching = wishMosaic.pinching;
-      wishMosaic.pointers.delete(e.pointerId);
+      const wasPinching = galleryMosaic.pinching;
+      galleryMosaic.pointers.delete(e.pointerId);
       if (wasPinching) {
-        if (wishMosaic.pointers.size >= 2) {
-          const [a, b] = [...wishMosaic.pointers.values()];
-          wishMosaic.pinchDist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-          wishMosaic.pinchMidX = (a.x + b.x) / 2;
-          wishMosaic.pinchMidY = (a.y + b.y) / 2;
+        if (galleryMosaic.pointers.size >= 2) {
+          const [a, b] = [...galleryMosaic.pointers.values()];
+          galleryMosaic.pinchDist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+          galleryMosaic.pinchMidX = (a.x + b.x) / 2;
+          galleryMosaic.pinchMidY = (a.y + b.y) / 2;
           return;
         }
-        wishMosaic.pinching = false;
-        wishMosaic.velX = 0;
-        wishMosaic.velY = 0;
-        if (wishMosaic.pointers.size === 1) {
+        galleryMosaic.pinching = false;
+        galleryMosaic.velX = 0;
+        galleryMosaic.velY = 0;
+        if (galleryMosaic.pointers.size === 1) {
           // One finger remains: it pans from where it is, but the
           // gesture already pinched, so it can never become a tap.
-          const [id, p] = [...wishMosaic.pointers.entries()][0];
-          wishMosaic.dragging = true;
-          wishMosaic.pointerId = id;
-          wishMosaic.downX = p.x;
-          wishMosaic.downY = p.y;
-          wishMosaic.lastX = p.x;
-          wishMosaic.lastY = p.y;
-          wishMosaic.lastT = performance.now();
-          wishMosaic.lastMoveT = wishMosaic.lastT;
-          wishMosaic.dragMoved = Number.POSITIVE_INFINITY;
-          ensureWishMosaicLoop();
+          const [id, p] = [...galleryMosaic.pointers.entries()][0];
+          galleryMosaic.dragging = true;
+          galleryMosaic.pointerId = id;
+          galleryMosaic.downX = p.x;
+          galleryMosaic.downY = p.y;
+          galleryMosaic.lastX = p.x;
+          galleryMosaic.lastY = p.y;
+          galleryMosaic.lastT = performance.now();
+          galleryMosaic.lastMoveT = galleryMosaic.lastT;
+          galleryMosaic.dragMoved = Number.POSITIVE_INFINITY;
+          ensureGalleryMosaicLoop();
         } else {
-          wishMosaic.dragging = false;
-          wishMosaic.pointerId = null;
+          galleryMosaic.dragging = false;
+          galleryMosaic.pointerId = null;
           stage.classList.remove("is-dragging");
         }
         return;
       }
-      if (!wishMosaic.dragging || e.pointerId !== wishMosaic.pointerId) return;
-      wishMosaic.dragging = false;
-      wishMosaic.pointerId = null;
+      if (!galleryMosaic.dragging || e.pointerId !== galleryMosaic.pointerId) return;
+      galleryMosaic.dragging = false;
+      galleryMosaic.pointerId = null;
       stage.classList.remove("is-dragging");
       // Release glide is short and small (template feel): only if
       // the pointer was still moving right before release, capped,
       // and never with reduced motion.
       if (
         e.type !== "pointerup" ||
-        galleryWallReducedMotion() ||
-        performance.now() - wishMosaic.lastMoveT > 80
+        galleryMosaicReducedMotion() ||
+        performance.now() - galleryMosaic.lastMoveT > 80
       ) {
-        wishMosaic.velX = 0;
-        wishMosaic.velY = 0;
+        galleryMosaic.velX = 0;
+        galleryMosaic.velY = 0;
       } else {
-        const speed = Math.hypot(wishMosaic.velX, wishMosaic.velY);
+        const speed = Math.hypot(galleryMosaic.velX, galleryMosaic.velY);
         if (speed > 1.1) {
-          wishMosaic.velX *= 1.1 / speed;
-          wishMosaic.velY *= 1.1 / speed;
+          galleryMosaic.velX *= 1.1 / speed;
+          galleryMosaic.velY *= 1.1 / speed;
         }
       }
-      ensureWishMosaicLoop();
+      ensureGalleryMosaicLoop();
       // Tap (not drag): pointer capture retargets the click to the
       // stage, so resolve the tapped tile here. The tile's own click
       // handler still covers keyboard activation; it no-ops once
       // the mosaic is closed, so a tap never opens twice. The
       // editor opens in the tapped tile's own direction (mixed
       // landscape/vertical tiles).
-      if (e.type === "pointerup" && wishMosaic.dragMoved <= WISH_MOSAIC_TAP_PX && wishMosaic.open) {
+      if (e.type === "pointerup" && galleryMosaic.dragMoved <= GALLERY_MOSAIC_TAP_PX && galleryMosaic.open) {
         let tile = null;
         if (document.elementFromPoint) {
           try {
             const hit = document.elementFromPoint(e.clientX, e.clientY);
-            tile = hit && hit.closest ? hit.closest(".wish-mosaic-tile") : null;
+            tile = hit && hit.closest ? hit.closest(".gallery-mosaic-tile") : null;
           } catch (err) { /* fall back to the press-point tile */ }
         }
-        if (!tile) tile = wishMosaic.downTile;
-        wishMosaic.downTile = null;
+        if (!tile) tile = galleryMosaic.downTile;
+        galleryMosaic.downTile = null;
         if (tile) {
           const tpl = getTemplateById(tile.dataset.templateId);
           if (tpl) {
-            const orientation = tile.dataset.orientation || wishMosaic.orientation;
-            closeWishGalleryMosaic();
-            openTemplateFromGallery(tpl, orientation);
+            const orientation = tile.dataset.orientation || galleryMosaic.orientation;
+            openTemplateFromMosaic(tpl, orientation);
           }
         }
       } else {
-        wishMosaic.downTile = null;
+        galleryMosaic.downTile = null;
       }
     };
     stage.addEventListener("pointerup", endDrag);
@@ -5193,81 +4703,81 @@
         e.preventDefault();
         if (e.ctrlKey) {
           const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-          zoomWishMosaicAt(e.clientX, e.clientY, Math.exp(-dy * 0.0015));
+          zoomGalleryMosaicAt(e.clientX, e.clientY, Math.exp(-dy * 0.0015));
         } else {
-          wishMosaic.offsetX -= e.deltaX;
-          wishMosaic.offsetY -= e.deltaY;
+          galleryMosaic.offsetX -= e.deltaX;
+          galleryMosaic.offsetY -= e.deltaY;
         }
-        wishMosaic.velX = 0;
-        wishMosaic.velY = 0;
-        ensureWishMosaicLoop();
+        galleryMosaic.velX = 0;
+        galleryMosaic.velY = 0;
+        ensureGalleryMosaicLoop();
       },
       { passive: false }
     );
 
     document.addEventListener("keydown", (e) => {
-      if (!wishMosaic.open) return;
-      if (e.key === "Escape") closeWishGalleryMosaic();
+      if (!galleryMosaic.open) return;
+      if (e.key === "Escape") requestCloseGalleryMosaic();
     });
     window.addEventListener("resize", () => {
-      if (wishMosaic.open) {
-        layoutWishMosaic();
-        ensureWishMosaicLoop();
+      if (galleryMosaic.open) {
+        layoutGalleryMosaic();
+        ensureGalleryMosaicLoop();
       }
     });
 
     document.body.appendChild(root);
-    wishMosaic.root = root;
-    wishMosaic.stage = stage;
+    galleryMosaic.root = root;
+    galleryMosaic.stage = stage;
   }
 
-  function layoutWishMosaic() {
+  function layoutGalleryMosaic() {
     const vw = window.innerWidth || 1024;
     // Template proportions (measured at 1920 wide): tile width
     // ~16.7% of the screen — 5 full columns plus a partial column
     // bleeding off the edge — with ~10px black gaps. Mobile keeps
     // the same feel with fewer columns (~2 full + partial).
     const fraction = vw < 560 ? 0.385 : vw < 1024 ? 0.25 : 0.167;
-    wishMosaic.tileW = Math.round(vw * fraction);
-    wishMosaic.gap = Math.max(8, Math.min(10, Math.round(vw * 0.0052)));
-    // Mixed landscape/vertical pattern (see WISH_MOSAIC_PATTERN):
+    galleryMosaic.tileW = Math.round(vw * fraction);
+    galleryMosaic.gap = Math.max(8, Math.min(10, Math.round(vw * 0.0052)));
+    // Mixed landscape/vertical pattern (see GALLERY_MOSAIC_PATTERN):
     // one height per pattern step; a full cycle is the same
     // height in every column, so wrapping stays seamless.
-    wishMosaic.heights = WISH_MOSAIC_PATTERN.map((a) =>
-      Math.round(wishMosaic.tileW / a)
+    galleryMosaic.heights = GALLERY_MOSAIC_PATTERN.map((a) =>
+      Math.round(galleryMosaic.tileW / a)
     );
-    wishMosaic.periodH =
-      wishMosaic.heights.reduce((sum, h) => sum + h, 0) +
-      wishMosaic.gap * WISH_MOSAIC_PATTERN.length;
-    if (wishMosaic.root) {
-      wishMosaic.root.dataset.gap = String(wishMosaic.gap);
-      wishMosaic.root.dataset.tileW = String(wishMosaic.tileW);
+    galleryMosaic.periodH =
+      galleryMosaic.heights.reduce((sum, h) => sum + h, 0) +
+      galleryMosaic.gap * GALLERY_MOSAIC_PATTERN.length;
+    if (galleryMosaic.root) {
+      galleryMosaic.root.dataset.gap = String(galleryMosaic.gap);
+      galleryMosaic.root.dataset.tileW = String(galleryMosaic.tileW);
     }
     // Cell geometry changed: pooled tiles must be refilled/re-placed.
-    wishMosaic.tiles.forEach((el) => {
+    galleryMosaic.tiles.forEach((el) => {
       el.remove();
       el.dataset.templateId = "";
-      wishMosaic.pool.push(el);
+      galleryMosaic.pool.push(el);
     });
-    wishMosaic.tiles.clear();
+    galleryMosaic.tiles.clear();
   }
 
   // Pattern step of the tile at (col, idx): the mixed
   // landscape/vertical cycle, rotated per column so neighbouring
   // columns never line up shape-for-shape.
-  function wishMosaicPatternStep(col, idx) {
-    const n = WISH_MOSAIC_PATTERN.length;
+  function galleryMosaicPatternStep(col, idx) {
+    const n = GALLERY_MOSAIC_PATTERN.length;
     return (((col + idx) % n) + n) % n;
   }
 
-  function wishMosaicTileH(col, idx) {
-    return wishMosaic.heights[wishMosaicPatternStep(col, idx)];
+  function galleryMosaicTileH(col, idx) {
+    return galleryMosaic.heights[galleryMosaicPatternStep(col, idx)];
   }
 
   // A tile's own direction, from its shape: wider than tall is
   // landscape, taller than wide is vertical.
-  function wishMosaicTileOrientation(col, idx) {
-    return WISH_MOSAIC_PATTERN[wishMosaicPatternStep(col, idx)] > 1
+  function galleryMosaicTileOrientation(col, idx) {
+    return GALLERY_MOSAIC_PATTERN[galleryMosaicPatternStep(col, idx)] > 1
       ? "landscape"
       : "vertical";
   }
@@ -5276,38 +4786,39 @@
   // offset/stagger/scale). One pattern cycle is identical in
   // height in every column, so the mosaic wraps seamlessly in
   // both directions with every gap equal.
-  function wishMosaicTileTop(col, idx) {
-    const n = WISH_MOSAIC_PATTERN.length;
+  function galleryMosaicTileTop(col, idx) {
+    const n = GALLERY_MOSAIC_PATTERN.length;
     const cycle = Math.floor(idx / n);
     const within = ((idx % n) + n) % n;
-    let top = cycle * wishMosaic.periodH;
+    let top = cycle * galleryMosaic.periodH;
     for (let k = 0; k < within; k++) {
-      top += wishMosaicTileH(col, cycle * n + k) + wishMosaic.gap;
+      top += galleryMosaicTileH(col, cycle * n + k) + galleryMosaic.gap;
     }
     return top;
   }
 
-  function wishMosaicTemplateAt(col, idx) {
-    const list = wishMosaic.templates;
+  function galleryMosaicTemplateAt(col, idx) {
+    const list = galleryMosaic.templates;
     if (!list.length) return null;
     const n = list.length;
     return list[(((col * 5 + idx * 3) % n) + n) % n];
   }
 
-  function fillWishMosaicTile(el, template, orientation) {
+  function fillGalleryMosaicTile(el, template, orientation) {
     el.dataset.templateId = template.id;
     el.dataset.orientation = orientation;
     el.setAttribute("aria-label", `${template.title} দেখুন বা এডিট করুন`);
     el.innerHTML = "";
     const thumb = document.createElement("div");
-    thumb.className = "wish-mosaic-thumb";
+    thumb.className = "gallery-mosaic-thumb";
     thumb.appendChild(
       buildArtworkElement(template, template.defaults, {
         isThumb: true,
         // Artwork follows the tile's own shape (mixed
         // landscape/vertical), so nothing is distorted.
         orientationOverride: orientation,
-        mediaModeOverride: wishMosaic.mediaType,
+        mediaModeOverride:
+          galleryMosaic.mode === "wish" ? galleryMosaic.mediaType : null,
       })
     );
     // Slide images must never start a native HTML5 drag — it
@@ -5316,19 +4827,18 @@
     el.appendChild(thumb);
   }
 
-  function makeWishMosaicTile() {
+  function makeGalleryMosaicTile() {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = "wish-mosaic-tile";
+    el.className = "gallery-mosaic-tile";
     el.addEventListener("click", () => {
       // A drag that ends on a tile is not a tap; a pointer tap is
       // already handled on pointerup (capture retargets the click).
-      if (!wishMosaic.open || wishMosaic.dragMoved > WISH_MOSAIC_TAP_PX) return;
+      if (!galleryMosaic.open || galleryMosaic.dragMoved > GALLERY_MOSAIC_TAP_PX) return;
       const tpl = getTemplateById(el.dataset.templateId);
       if (!tpl) return;
-      const orientation = el.dataset.orientation || wishMosaic.orientation;
-      closeWishGalleryMosaic();
-      openTemplateFromGallery(tpl, orientation);
+      const orientation = el.dataset.orientation || galleryMosaic.orientation;
+      openTemplateFromMosaic(tpl, orientation);
     });
     return el;
   }
@@ -5336,41 +4846,41 @@
   // The mosaic only animates while dragging or gliding — there is
   // NO idle auto-drift (template behaviour, measured 2026-12-15),
   // so the frame loop stops completely when it is still.
-  function ensureWishMosaicLoop() {
-    if (!wishMosaic.open || wishMosaic.raf) return;
-    wishMosaic.lastFrameT = 0;
-    wishMosaic.raf = window.requestAnimationFrame
-      ? window.requestAnimationFrame(renderWishMosaicFrame)
-      : window.setTimeout(() => renderWishMosaicFrame(performance.now()), 16);
+  function ensureGalleryMosaicLoop() {
+    if (!galleryMosaic.open || galleryMosaic.raf) return;
+    galleryMosaic.lastFrameT = 0;
+    galleryMosaic.raf = window.requestAnimationFrame
+      ? window.requestAnimationFrame(renderGalleryMosaicFrame)
+      : window.setTimeout(() => renderGalleryMosaicFrame(performance.now()), 16);
   }
 
-  function renderWishMosaicFrame(now) {
-    if (!wishMosaic.open) return;
-    wishMosaic.raf = 0;
-    const dt = Math.min(50, now - (wishMosaic.lastFrameT || now));
-    wishMosaic.lastFrameT = now;
+  function renderGalleryMosaicFrame(now) {
+    if (!galleryMosaic.open) return;
+    galleryMosaic.raf = 0;
+    const dt = Math.min(50, now - (galleryMosaic.lastFrameT || now));
+    galleryMosaic.lastFrameT = now;
 
-    if (!wishMosaic.dragging && (wishMosaic.velX || wishMosaic.velY)) {
+    if (!galleryMosaic.dragging && (galleryMosaic.velX || galleryMosaic.velY)) {
       // Short ease-out glide after release (~250ms, small
       // distance), then the mosaic is completely still.
-      wishMosaic.offsetX += wishMosaic.velX * dt;
-      wishMosaic.offsetY += wishMosaic.velY * dt;
+      galleryMosaic.offsetX += galleryMosaic.velX * dt;
+      galleryMosaic.offsetY += galleryMosaic.velY * dt;
       const friction = Math.pow(0.78, dt / 16.7);
-      wishMosaic.velX *= friction;
-      wishMosaic.velY *= friction;
-      if (Math.hypot(wishMosaic.velX, wishMosaic.velY) < 0.015) {
-        wishMosaic.velX = 0;
-        wishMosaic.velY = 0;
+      galleryMosaic.velX *= friction;
+      galleryMosaic.velY *= friction;
+      if (Math.hypot(galleryMosaic.velX, galleryMosaic.velY) < 0.015) {
+        galleryMosaic.velX = 0;
+        galleryMosaic.velY = 0;
       }
     }
 
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    const { tileW, gap, offsetX, offsetY, periodH, scale } = wishMosaic;
+    const { tileW, gap, offsetX, offsetY, periodH, scale } = galleryMosaic;
     const cellW = tileW + gap;
     // Slight per-column stagger so columns never start aligned.
     const staggerFrac = [0, 0.37, 0.18, 0.55];
-    const steps = WISH_MOSAIC_PATTERN.length;
+    const steps = GALLERY_MOSAIC_PATTERN.length;
 
     // Screen = offset + content × scale, so visible content
     // ranges divide the screen extents by the zoom scale.
@@ -5384,18 +4894,18 @@
       const colOffsetY = offsetY + stagger * scale;
       let idx =
         Math.floor(((-colOffsetY / scale) / periodH) * steps) - steps;
-      let top = wishMosaicTileTop(col, idx);
-      while ((top + wishMosaicTileH(col, idx)) * scale + colOffsetY < -gap) {
+      let top = galleryMosaicTileTop(col, idx);
+      while ((top + galleryMosaicTileH(col, idx)) * scale + colOffsetY < -gap) {
         idx++;
-        top = wishMosaicTileTop(col, idx);
+        top = galleryMosaicTileTop(col, idx);
       }
       while (top * scale + colOffsetY < vh + gap) {
-        const h = wishMosaicTileH(col, idx);
+        const h = galleryMosaicTileH(col, idx);
         wanted.set(col + "," + idx, {
           col,
           idx,
           h,
-          orientation: wishMosaicTileOrientation(col, idx),
+          orientation: galleryMosaicTileOrientation(col, idx),
           x: col * cellW * scale + offsetX,
           y: top * scale + colOffsetY,
         });
@@ -5404,28 +4914,28 @@
       }
     }
     // Recycle tiles that left the viewport.
-    wishMosaic.tiles.forEach((el, key) => {
+    galleryMosaic.tiles.forEach((el, key) => {
       if (!wanted.has(key)) {
         el.remove();
-        wishMosaic.pool.push(el);
-        wishMosaic.tiles.delete(key);
+        galleryMosaic.pool.push(el);
+        galleryMosaic.tiles.delete(key);
       }
     });
 
     wanted.forEach((pos, key) => {
-      let el = wishMosaic.tiles.get(key);
+      let el = galleryMosaic.tiles.get(key);
       if (!el) {
-        el = wishMosaic.pool.pop() || makeWishMosaicTile();
-        wishMosaic.stage.appendChild(el);
-        wishMosaic.tiles.set(key, el);
+        el = galleryMosaic.pool.pop() || makeGalleryMosaicTile();
+        galleryMosaic.stage.appendChild(el);
+        galleryMosaic.tiles.set(key, el);
       }
-      const tpl = wishMosaicTemplateAt(pos.col, pos.idx);
+      const tpl = galleryMosaicTemplateAt(pos.col, pos.idx);
       if (
         tpl &&
         (el.dataset.templateId !== tpl.id ||
           el.dataset.orientation !== pos.orientation)
       ) {
-        fillWishMosaicTile(el, tpl, pos.orientation);
+        fillGalleryMosaicTile(el, tpl, pos.orientation);
       }
       el.style.width = tileW * scale + "px";
       el.style.height = pos.h * scale + "px";
@@ -5434,73 +4944,136 @@
     });
 
     if (
-      wishMosaic.dragging ||
-      wishMosaic.pinching ||
-      wishMosaic.velX ||
-      wishMosaic.velY
+      galleryMosaic.dragging ||
+      galleryMosaic.pinching ||
+      galleryMosaic.velX ||
+      galleryMosaic.velY
     ) {
-      wishMosaic.raf = window.requestAnimationFrame
-        ? window.requestAnimationFrame(renderWishMosaicFrame)
-        : window.setTimeout(() => renderWishMosaicFrame(performance.now()), 16);
+      galleryMosaic.raf = window.requestAnimationFrame
+        ? window.requestAnimationFrame(renderGalleryMosaicFrame)
+        : window.setTimeout(() => renderGalleryMosaicFrame(performance.now()), 16);
     }
   }
 
-  function syncWishMosaicButton() {
-    const btn = document.querySelector("#wishOrientationPicker .bare-gallery-btn");
-    if (btn && btn.hasAttribute("aria-pressed")) {
-      btn.setAttribute("aria-pressed", String(wishMosaic.open));
+  function syncGalleryMosaicButtons() {
+    const frameBtn = document.querySelector("#frameOrientationPicker .bare-gallery-btn");
+    if (frameBtn && frameBtn.hasAttribute("aria-pressed")) {
+      frameBtn.setAttribute(
+        "aria-pressed",
+        String(galleryMosaic.open && galleryMosaic.mode === "frame")
+      );
+    }
+    const wishBtn = document.querySelector("#wishOrientationPicker .bare-gallery-btn");
+    if (wishBtn && wishBtn.hasAttribute("aria-pressed")) {
+      wishBtn.setAttribute(
+        "aria-pressed",
+        String(galleryMosaic.open && galleryMosaic.mode === "wish")
+      );
     }
   }
 
-  function openWishGalleryMosaic() {
-    const matches = wishGalleryMatches();
-    if (!matches.length) return;
-    buildWishMosaicDom();
-    wishMosaic.templates = matches;
-    wishMosaic.orientation = state.activeWishOrientation;
-    wishMosaic.mediaType = state.activeWishMediaType;
+  // Where back from the editor must land: this same mosaic, same
+  // mode, same offset/zoom (owner back rule, 2026-12-15).
+  function galleryMosaicReturnSnapshot() {
+    return {
+      type: "mosaic",
+      mode: galleryMosaic.mode,
+      offsetX: galleryMosaic.offsetX,
+      offsetY: galleryMosaic.offsetY,
+      scale: galleryMosaic.scale,
+    };
+  }
+
+  function openTemplateFromMosaic(template, orientation) {
+    const origin = galleryMosaicReturnSnapshot();
+    closeGalleryMosaic();
+    openTemplateFromGallery(template, orientation, origin);
+  }
+
+  // One mosaic for both sections (owner, 2026-12-15 afternoon):
+  // mode "frame" = ছবি templates, mode "wish" = শুভেচ্ছা
+  // templates; look and behaviour identical. `restore` reopens
+  // it exactly as it was (back from the editor); a fresh open
+  // starts unzoomed and pushes a history entry so the phone's
+  // back button closes the mosaic back to the grid.
+  function openGalleryMosaic(mode = "wish", restore = null) {
+    const matches =
+      mode === "frame" ? frameGalleryMatches() : wishGalleryMatches();
+    if (!matches.length) return; // e.g. AI ছবি before any AI design exists
+    buildGalleryMosaicDom();
+    galleryMosaic.mode = mode;
+    galleryMosaic.templates = matches;
+    galleryMosaic.orientation =
+      mode === "frame" ? state.activeFrameOrientation : state.activeWishOrientation;
+    galleryMosaic.mediaType = state.activeWishMediaType;
     // Mode/direction may have changed since the last session:
     // pooled tiles must refill, not show a stale badge/artwork.
-    wishMosaic.pool.forEach((el) => {
+    galleryMosaic.pool.forEach((el) => {
       el.dataset.templateId = "";
+      el.dataset.orientation = "";
     });
-    wishMosaic.velX = 0;
-    wishMosaic.velY = 0;
-    wishMosaic.dragMoved = 0;
-    wishMosaic.scale = 1;
-    wishMosaic.pointers.clear();
-    wishMosaic.pinching = false;
-    wishMosaic.dragging = false;
-    wishMosaic.open = true;
-    wishMosaic.root.dataset.totalTemplates = String(matches.length);
-    wishMosaic.root.dataset.scale = "1";
-    wishMosaic.root.classList.remove("hidden");
+    galleryMosaic.tiles.forEach((el) => {
+      el.dataset.templateId = "";
+      el.dataset.orientation = "";
+    });
+    galleryMosaic.velX = 0;
+    galleryMosaic.velY = 0;
+    galleryMosaic.dragMoved = 0;
+    galleryMosaic.scale = restore ? restore.scale || 1 : 1;
+    galleryMosaic.pointers.clear();
+    galleryMosaic.pinching = false;
+    galleryMosaic.dragging = false;
+    galleryMosaic.open = true;
+    galleryMosaic.root.dataset.totalTemplates = String(matches.length);
+    galleryMosaic.root.dataset.mode = mode;
+    galleryMosaic.root.dataset.scale = String(
+      Math.round(galleryMosaic.scale * 1000) / 1000
+    );
+    galleryMosaic.root.classList.remove("hidden");
     document.body.style.overflow = "hidden";
-    layoutWishMosaic();
-    // Start with a partial column bleeding off the left edge and
-    // the columns already staggered, like the template.
-    wishMosaic.offsetX = -Math.round(wishMosaic.tileW * 0.4);
-    wishMosaic.offsetY = -Math.round(wishMosaic.periodH * 0.18);
-    syncWishMosaicButton();
-    wishMosaic.lastFrameT = 0;
-    renderWishMosaicFrame(performance.now());
-    const closeBtn = wishMosaic.root.querySelector(".wish-mosaic-close");
+    layoutGalleryMosaic();
+    if (restore) {
+      galleryMosaic.offsetX = restore.offsetX || 0;
+      galleryMosaic.offsetY = restore.offsetY || 0;
+    } else {
+      // Start with a partial column bleeding off the left edge and
+      // the columns already staggered, like the template.
+      galleryMosaic.offsetX = -Math.round(galleryMosaic.tileW * 0.4);
+      galleryMosaic.offsetY = -Math.round(galleryMosaic.periodH * 0.18);
+      pushHistoryState({ sg: "mosaic", mode }, `#gallery-${mode}`);
+    }
+    syncGalleryMosaicButtons();
+    galleryMosaic.lastFrameT = 0;
+    renderGalleryMosaicFrame(performance.now());
+    const closeBtn = galleryMosaic.root.querySelector(".gallery-mosaic-close");
     if (closeBtn) closeBtn.focus();
   }
 
-  function closeWishGalleryMosaic() {
-    if (!wishMosaic.open) return;
-    wishMosaic.open = false;
-    wishMosaic.dragging = false;
-    wishMosaic.pinching = false;
-    wishMosaic.pointers.clear();
-    if (wishMosaic.raf && window.cancelAnimationFrame) {
-      window.cancelAnimationFrame(wishMosaic.raf);
+  function closeGalleryMosaic() {
+    if (!galleryMosaic.open) return;
+    galleryMosaic.open = false;
+    galleryMosaic.dragging = false;
+    galleryMosaic.pinching = false;
+    galleryMosaic.pointers.clear();
+    if (galleryMosaic.raf && window.cancelAnimationFrame) {
+      window.cancelAnimationFrame(galleryMosaic.raf);
     }
-    wishMosaic.raf = 0;
-    if (wishMosaic.root) wishMosaic.root.classList.add("hidden");
+    galleryMosaic.raf = 0;
+    if (galleryMosaic.root) galleryMosaic.root.classList.add("hidden");
     document.body.style.overflow = "";
-    syncWishMosaicButton();
+    syncGalleryMosaicButtons();
+  }
+
+  // ✕ / Esc close through history when the mosaic entry is
+  // current, so the back stack stays truthful (grid → mosaic →
+  // back → grid); otherwise close directly.
+  function requestCloseGalleryMosaic() {
+    const hs = currentHistoryState();
+    if (galleryMosaic.open && hs && hs.sg === "mosaic") {
+      history.back();
+    } else {
+      closeGalleryMosaic();
+    }
   }
 
   function createOrientationSvg(kind, variant = "md") {
@@ -5642,7 +5215,7 @@
       saveStateToStorage();
       renderWishGalleryByOccasion();
       syncViewModeUI();
-    }, "lg", true, openWishGalleryMosaic, wishMosaic.open);
+    }, "lg", true, () => openGalleryMosaic("wish"), galleryMosaic.open && galleryMosaic.mode === "wish");
     if (!wishTemplatesGrid) return;
 
     wishTemplatesGrid.innerHTML = "";
@@ -5691,7 +5264,7 @@
     syncSelectionUI();
   }
 
-  function navigateToPage(pageName) {
+  function navigateToPage(pageName, options = {}) {
     const valid = ["home", "photo-frames", "wishes-invites"].includes(pageName)
       ? pageName
       : "home";
@@ -5710,25 +5283,87 @@
       affiliateThankYou.classList.add("hidden");
     }
 
-    if (state.activeTemplateId) {
-      closeEditor();
-    } else {
+    // Leaving for a page closes whatever was over it (editor /
+    // mosaic) — back from there is handled by history entries,
+    // not by this function.
+    if (galleryMosaic.open) closeGalleryMosaic();
+    if (state.activeTemplateId) hideEditorUI();
+
+    if (options.scrollY != null) {
+      window.scrollTo({ top: options.scrollY, behavior: "auto" });
+    } else if (!options.keepScroll) {
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // History (owner back rule, 2026-12-15 afternoon): every page
+    // is an entry, so phone back walks page → page exactly where
+    // the user came from. Init replaces the base entry instead.
+    if (options.replace) {
+      // Init keeps a landed hash (#show=…, #editor/…) intact for
+      // the deep-link handling that runs right after.
+      const hash =
+        options.keepHash && window.location.hash
+          ? window.location.hash
+          : `#${valid}`;
+      replaceHistoryState({ sg: "page", page: valid }, hash);
+    } else if (!options.fromHistory) {
+      const hs = currentHistoryState();
+      if (!hs || hs.sg !== "page" || hs.page !== valid) {
+        pushHistoryState({ sg: "page", page: valid }, `#${valid}`);
+      }
     }
 
     syncSelectionUI();
   }
 
+  // Browser/phone back (and forward): render whatever the entry
+  // says, returning exactly where the user came from.
+  function handlePopState(e) {
+    const hs = e.state || null;
+    // Every entry this app creates carries an sg state; a
+    // stateless popstate is an anchor hashchange, not a back.
+    if (!hs || !hs.sg) return;
+    if (state.activeTemplateId) {
+      if (hs && hs.sg === "editor") return;
+      performEditorReturn(editorReturn);
+      return;
+    }
+    if (galleryMosaic.open) {
+      if (hs && hs.sg === "mosaic") return;
+      closeGalleryMosaic();
+      if (hs && hs.sg === "page") {
+        navigateToPage(hs.page, { fromHistory: true });
+      }
+      return;
+    }
+    // Forward navigation back into a mosaic/editor entry.
+    if (hs && hs.sg === "editor" && getTemplateById(hs.templateId)) {
+      openSingleEditor(hs.templateId, true);
+    } else if (hs && hs.sg === "mosaic") {
+      const restore =
+        editorReturn &&
+        editorReturn.type === "mosaic" &&
+        editorReturn.mode === hs.mode
+          ? editorReturn
+          : { offsetX: 0, offsetY: 0, scale: 1 };
+      openGalleryMosaic(hs.mode, restore);
+    } else if (hs && hs.sg === "page") {
+      navigateToPage(hs.page, { fromHistory: true });
+    }
+  }
+
   // =========================================================================
   // 8. Editor & Batch Switcher
   // =========================================================================
-  function openSingleEditor(templateId, skipHashUpdate = false) {
+  function openSingleEditor(templateId, skipHashUpdate = false, origin = null) {
+    if (!skipHashUpdate) editorReturn = origin || captureGridReturn();
     state.editorQueueIds = [templateId];
     loadTemplateIntoEditor(templateId, skipHashUpdate);
   }
 
-  function openBatchEditor(ids, focusId = null) {
+  function openBatchEditor(ids, focusId = null, origin = null) {
     if (!ids || ids.length === 0) return;
+    editorReturn = origin || captureGridReturn();
     state.editorQueueIds = [...ids];
     const targetId = focusId && ids.includes(focusId) ? focusId : ids[0];
     loadTemplateIntoEditor(targetId, false);
@@ -5787,7 +5422,16 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     if (!skipHashUpdate) {
-      history.replaceState(null, "", `#editor/${tpl.id}`);
+      // First entry into the editor PUSHES a history entry (so
+      // phone back returns where the user came from instead of
+      // leaving the page — the old replaceState-only flow was the
+      // bug); switching templates inside the editor replaces it.
+      const hs = currentHistoryState();
+      if (hs && hs.sg === "editor") {
+        replaceHistoryState({ sg: "editor", templateId: tpl.id }, `#editor/${tpl.id}`);
+      } else {
+        pushHistoryState({ sg: "editor", templateId: tpl.id }, `#editor/${tpl.id}`);
+      }
     }
   }
 
@@ -5865,19 +5509,58 @@
     }
   }
 
-  function closeEditor(scrollTargetId = null) {
+  function hideEditorUI() {
     clearLiveTimers();
     state.activeTemplateId = null;
     editorView.classList.add("hidden");
     homeView.classList.remove("hidden");
     syncSelectionUI();
-    history.replaceState(null, "", scrollTargetId ? `#${scrollTargetId}` : "#home");
+  }
 
+  // Land exactly where the editor was opened from (owner back
+  // rule, 2026-12-15 afternoon): the same mosaic with its
+  // offset/zoom, or the same grid section at the same scroll.
+  function performEditorReturn(ret) {
+    hideEditorUI();
+    if (ret && ret.type === "mosaic") {
+      openGalleryMosaic(ret.mode, ret);
+    } else {
+      navigateToPage(ret && ret.page ? ret.page : state.activePage, {
+        fromHistory: true,
+        scrollY: ret && ret.scrollY ? ret.scrollY : 0,
+      });
+    }
+  }
+
+  // The editor's own back button ("সব টেমপ্লেটে ফিরে যান") goes
+  // through history when the editor entry is current, so it
+  // lands exactly where phone back would; otherwise it returns
+  // directly to the recorded origin.
+  function closeEditor(scrollTargetId = null) {
     if (scrollTargetId) {
+      hideEditorUI();
+      replaceHistoryState(
+        { sg: "page", page: state.activePage },
+        `#${scrollTargetId}`
+      );
       const target = document.getElementById(scrollTargetId);
       if (target) target.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    const hs = currentHistoryState();
+    if (state.activeTemplateId && hs && hs.sg === "editor") {
+      history.back(); // popstate performs the return
+      return;
+    }
+    const ret = editorReturn;
+    performEditorReturn(ret);
+    if (ret && ret.type === "mosaic") {
+      replaceHistoryState({ sg: "mosaic", mode: ret.mode }, `#gallery-${ret.mode}`);
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      replaceHistoryState(
+        { sg: "page", page: state.activePage },
+        `#${state.activePage}`
+      );
     }
   }
 
@@ -9512,6 +9195,9 @@
   }
 
   function bindEvents() {
+    // Phone/browser back + forward follow the same return rule
+    // as every in-page back button (owner, 2026-12-15 afternoon).
+    window.addEventListener("popstate", handlePopState);
     // Profile button + dropdown menu
     if (profileBtn && profileMenu) {
       profileBtn.addEventListener("click", (e) => {
@@ -10090,17 +9776,23 @@
   // =========================================================================
   renderGallery();
   renderPriceNotes();
-  navigateToPage(state.activePage);
+  navigateToPage(state.activePage, { replace: true, keepHash: true });
   maybeOpenSharedSlideshow();
   syncViewModeUI();
   bindEvents();
 
   if (window.location.hash === "#affiliate") {
-    navigateToPage("affiliate");
+    navigateToPage("affiliate", { replace: true });
   } else if (window.location.hash.startsWith("#editor/")) {
     const id = window.location.hash.replace("#editor/", "").trim();
-    if (getTemplateById(id)) {
-      openSingleEditor(id, true);
+    const tpl = getTemplateById(id);
+    if (tpl) {
+      // Deep link: base entry is the template's own grid, editor
+      // entry pushed over it — back lands on that grid.
+      const page = tpl.category === "frame" ? "photo-frames" : "wishes-invites";
+      navigateToPage(page, { replace: true });
+      editorReturn = { type: "grid", page, scrollY: 0 };
+      openSingleEditor(id, false, editorReturn);
     }
   }
 })();
