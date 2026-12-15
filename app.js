@@ -162,12 +162,23 @@
   // is mapped through that cover transform, so the print size math stays
   // exact at 300 DPI for all 7 sizes. Geometry was measured by pixel
   // analysis of the artwork files (1408×1760):
-  //  - boy window: white disc centre (0.501, 0.373), radius 0.269W —
-  //    photo disc inset to 0.250W so the wreath stays visible around it.
-  //  - girl window: white disc centre (0.501, 0.374), radius 0.227W —
-  //    photo disc inset to 0.213W.
+  //  - boy window: white disc centre (0.501, 0.373), radius 0.269W.
+  //    Owner (2026-12-15 evening): the photo shape sits BEHIND the
+  //    design, so the wreath petals/ribbon fall over the photo's edge
+  //    like a real frame. The boy artwork therefore ships as an
+  //    overlay (assets/artwork-birth-boy-overlay.webp — same artwork,
+  //    the white disc flood-filled transparent so every petal/leaf
+  //    intruding into the disc stays painted) drawn OVER a slightly
+  //    larger photo disc (0.290W; the excess hides under the overlay).
+  //  - girl window: white disc centre (0.501, 0.374), radius 0.227W.
+  //    Owner (2026-12-15 evening, after approving the boy preview):
+  //    EVERY photo template puts the photo behind the design — so the
+  //    girl disc is the same overlay treatment (transparent disc,
+  //    wreath intact) over a larger photo disc (0.245W).
   //  - birthday windows: the painted white rounded rectangles (hero +
-  //    four small), photo boxes tucked ~0.003 under the painted outline.
+  //    four small). Same rule: overlay artwork with the five windows
+  //    flood-filled transparent (painted outline + leaves intact),
+  //    photo boxes slightly larger than the windows behind it.
   // Text colours are sampled from the approved demo composites.
   // ---------------------------------------------------------------------
   const ARTWORK_IW = 1408;
@@ -175,19 +186,22 @@
   const BIRTH_ARTWORK = {
     boy: {
       src: "assets/artwork-birth-boy.webp",
-      photo: { cx: 0.501, cy: 0.373, rx: 0.25, ry: 0.2 },
+      overlaySrc: "assets/artwork-birth-boy-overlay.webp",
+      photo: { cx: 0.501, cy: 0.373, rx: 0.29, ry: 0.232 },
       bandTop: 0.688,
       colors: { headline: "#46618c", name: "#2f4e79", sub: "#55708f", ink: "#2f4e79" },
     },
     girl: {
       src: "assets/artwork-birth-girl.webp",
-      photo: { cx: 0.501, cy: 0.374, rx: 0.213, ry: 0.17 },
+      overlaySrc: "assets/artwork-birth-girl-overlay.webp",
+      photo: { cx: 0.501, cy: 0.374, rx: 0.245, ry: 0.196 },
       bandTop: 0.676,
       colors: { headline: "#9e5870", name: "#7a3a54", sub: "#926676", ink: "#7a3a54" },
     },
   };
   const BDAY_ARTWORK = {
     src: "assets/artwork-birthday.webp",
+    overlaySrc: "assets/artwork-birthday-overlay.webp",
     hero: { x0: 0.268, y0: 0.134, x1: 0.738, y1: 0.43, r: 0.04 },
     smalls: [
       { x0: 0.079, y0: 0.49, x1: 0.244, y1: 0.64, r: 0.016 },
@@ -203,12 +217,16 @@
   // BR DAY design (owner's own Illustrator file, "BR DAY CARD DESIGN.ai",
   // A4 595.276×841.89pt, analysed with PyMuPDF — see NOTES.md): a birthday
   // calendar frame that must stay EXACTLY as designed, so it is built as
-  // three layers: (1) the full-bleed hero photo (photo slot 0), (2) the
-  // overlay artwork below — the four white photo frames, the "Happy
-  // Birthday" lettering and the dark bottom gradient, captured from the
-  // design itself with the sample photos/text cleaned out (2480×3508 =
-  // A4 at 300 DPI), (3) the four window photos (slots 1–4) over the
-  // overlay's blank windows, then the calendar, name and message drawn in
+  // three layers: (1) the full-bleed hero photo (photo slot 0) and the
+  // four window photos (slots 1–4, slightly larger than their windows),
+  // (2) the overlay artwork below — the four white photo frames, the
+  // "Happy Birthday" lettering and the dark bottom gradient, captured
+  // from the design itself with the sample photos/text cleaned out
+  // (2480×3508 = A4 at 300 DPI) and the window interiors cut
+  // transparent, so every photo sits BEHIND the design and the white
+  // frame borders fall over the photos' edges (owner, 2026-12-15
+  // evening: all photo templates, photo behind the design), then the
+  // calendar, name and message drawn in
   // the design's own fonts (Poppins / Great Vibes — assets/fonts/FONTS.md).
   // Every fraction below was measured from the file: window rects are the
   // photos' visible (clipped) rects, text sizes/baselines are the live
@@ -217,7 +235,7 @@
   // only (no year), as in the design.
   // ---------------------------------------------------------------------
   const BRDAY_ARTWORK = {
-    src: "assets/artwork-brday-overlay.webp",
+    src: "assets/artwork-brday-windows-overlay.webp",
     iw: 2480,
     ih: 3508,
     windows: [
@@ -236,32 +254,37 @@
     name: { x: 0.688932, base: 0.882462, size: 0.068422 },
     message: { x: 0.707408, base0: 0.914028, linePitch: 0.0296, size: 0.034891, wrapW: 0.49 },
     colors: { ink: "#ffffff", message: "#fffdfd", heart: "#9e2024" },
+    // Artwork fraction rect that must stay fully inside the sheet at
+    // every print size (window frames + calendar + name/message).
+    // Wider sizes (8R/10R) would cover-crop the top window and the
+    // message away, so the BR Day map scales down to fit this rect
+    // instead (owner, 2026-12-15 evening: windows were cut).
+    safe: { x0: 0.03, y0: 0.025, x1: 0.99, y1: 0.985 },
   };
-  // Default photo crops reproducing the design's own photo placements
-  // (zoom/offsets in the shared transform model, computed from each
-  // embedded photo's placement rect vs its window). They apply to
-  // whichever photos fill the slots until the customer adjusts a photo.
-  const BRDAY_DEFAULT_TRANSFORMS = [
-    // Hero: the design places this photo MIRRORED horizontally (the
-    // content-stream matrix has a negative width); the offset below is
-    // for the photo as supplied, so the same crop window shows.
-    { zoom: 1.0045, offsetX: -15.19, offsetY: 0.22, rotation: 0 },
-    { zoom: 2.7471, offsetX: -14.22, offsetY: -11.82, rotation: 0 },
-    { zoom: 1.7663, offsetX: -18.96, offsetY: -4.74, rotation: 0 },
-    { zoom: 1.0615, offsetX: -0.49, offsetY: 1.2, rotation: 0 },
-    { zoom: 1.4979, offsetX: 21.78, offsetY: -5.25, rotation: 0 },
-  ];
+  // Default photo transforms: NEUTRAL (owner, 2026-12-15 evening).
+  // These used to reproduce the design file's own sample-photo crops
+  // (zoom up to 2.75×, big offsets); applied to the placeholder
+  // samples — and to a customer's own photo — they cut the four
+  // window photos and left a white strip beside the hero. Photos now
+  // start cover-fitted and centred in their window; the customer
+  // adjusts from there in the photo editor.
+  const BRDAY_DEFAULT_TRANSFORMS = Array.from({ length: 5 }, () => ({
+    zoom: 1, offsetX: 0, offsetY: 0, rotation: 0,
+  }));
   // ---------------------------------------------------------------------
   // PDF A4 design (owner's own Figma-exported PDF, "A4.pdf", 368×521pt =
   // A4 ratio, portrait; analysed with PyMuPDF — capture in
   // design-uploads/a4-capture.json): the "PDF-ই টেমপ্লেট" method — the
   // PDF page IS the design, nothing is redrawn in code. Layers: (1) the
-  // full-page hero photo (slot 0), (2) the overlay artwork below — the
-  // design's own black page border (10pt ring), its black bottom
-  // gradient and the three black-bordered photo frames, captured from
-  // the design itself with the sample photos/text removed (2480×3512 =
-  // the PDF page rendered at 300 DPI), (3) the three window photos
-  // (slots 1–3) inside the frames' white interiors, (4) the name in the
+  // full-page hero photo (slot 0) and the three window photos (slots
+  // 1–3, slightly larger than their windows), (2) the overlay artwork
+  // below — the design's own black page border (10pt ring), its black
+  // bottom gradient and the three black-bordered photo frames, captured
+  // from the design itself with the sample photos/text removed
+  // (2480×3512 = the PDF page rendered at 300 DPI) and the frames'
+  // white interiors cut transparent, so every photo sits BEHIND the
+  // design and the black frame borders fall over the photos' edges
+  // (owner, 2026-12-15 evening), (3) the name in the
   // design's own font (Italianno, owner's file — assets/fonts/FONTS.md),
   // white, centred, on the captured baseline. Every fraction below was
   // measured from the file: window rects are the frames' visible white
@@ -270,7 +293,7 @@
   // Italianno's own rendering of the sample word to <0.2pt.
   // ---------------------------------------------------------------------
   const PDFA4_ARTWORK = {
-    src: "assets/artwork-pdfa4-overlay.webp",
+    src: "assets/artwork-pdfa4-windows-overlay.webp",
     iw: 2480,
     ih: 3512,
     windows: [
@@ -315,6 +338,37 @@
     };
   }
 
+  // Like artworkCoverMap, but the scale is capped so the artwork's
+  // safe rect always fits inside the sheet — at wider print sizes the
+  // design letterboxes slightly instead of cover-cropping its windows
+  // / text away. Returns the same x/y/w/h mapping plus rect(), the
+  // artwork image's own box in sheet percentages (for positioning the
+  // overlay <img> exactly, instead of object-fit: cover).
+  function artworkSafeMap(aspectW, aspectH, iw, ih, safe) {
+    const cover = Math.max(aspectW / iw, aspectH / ih);
+    const fit = Math.min(
+      aspectW / ((safe.x1 - safe.x0) * iw),
+      aspectH / ((safe.y1 - safe.y0) * ih)
+    );
+    const sc = Math.min(cover, fit);
+    const rw = iw * sc;
+    const rh = ih * sc;
+    const ox = (aspectW - rw) / 2;
+    const oy = (aspectH - rh) / 2;
+    return {
+      x: (fx) => ((ox + fx * rw) / aspectW) * 100,
+      y: (fy) => ((oy + fy * rh) / aspectH) * 100,
+      w: (f) => ((f * rw) / aspectW) * 100,
+      h: (f) => ((f * rh) / aspectH) * 100,
+      rect: () => ({
+        left: (ox / aspectW) * 100,
+        top: (oy / aspectH) * 100,
+        width: (rw / aspectW) * 100,
+        height: (rh / aspectH) * 100,
+      }),
+    };
+  }
+
   function positionArtBox(el, map, fx0, fy0, fx1, fy1) {
     el.style.position = "absolute";
     el.style.left = `${map.x(fx0)}%`;
@@ -322,6 +376,19 @@
     el.style.width = `${map.x(fx1) - map.x(fx0)}%`;
     el.style.height = `${map.y(fy1) - map.y(fy0)}%`;
     el.style.margin = "0";
+  }
+
+  // Photo-behind-design (owner, 2026-12-15 evening): a window photo box
+  // is drawn slightly larger than its window so the design's frame /
+  // outline (the overlay artwork painted over it) covers the photo's
+  // edge with no pale gap. dx/dy are artwork fractions.
+  function expandedArtRect(rect, dx, dy) {
+    return {
+      x0: rect.x0 - dx,
+      y0: rect.y0 - dy,
+      x1: rect.x1 + dx,
+      y1: rect.y1 + dy,
+    };
   }
 
   // ---------------------------------------------------------------------
@@ -609,6 +676,40 @@
     congrats1: makeSampleSvg("#fae8ff", "#f3e8ff", "#9333ea", "সাফল্যের মুহূর্ত", "star"),
     thanks1: makeSampleSvg("#fff1f2", "#ffe4e6", "#be123c", "আন্তরিক কৃতজ্ঞতা", "heart"),
   };
+
+  // Plain gradient placeholder (no icon/label) — for full-bleed hero
+  // slots where a centred label would sit over the design's own text.
+  function makePlainSampleSvg(bg1, bg2) {
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="100%" stop-color="${bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="300" fill="url(#g)"/>
+      </svg>
+    `.trim();
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  // BR Day placeholders (owner, 2026-12-15 evening: the four window
+  // photos were cut). The shared samples' long labels ("জন্মদিনের
+  // ভালোবাসা", "ভালোবাসার মুহূর্ত") overflow the narrow portrait
+  // windows and get cropped; these short labels stay fully inside,
+  // and the hero is a plain gradient so no placeholder text sits over
+  // the calendar / name / message.
+  const BRDAY_SAMPLES = [
+    makePlainSampleSvg("#fae8ff", "#f5d0fe"),
+    makeSampleSvg("#fef3c7", "#fde68a", "#d97706", "ছবি ১", "star"),
+    makeSampleSvg("#e0f2fe", "#bae6fd", "#0284c7", "ছবি ২", "heart"),
+    makeSampleSvg("#e0f2fe", "#dbeafe", "#0284c7", "ছবি ৩", "baby"),
+    makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ছবি ৪", "heart"),
+  ];
+  const BRDAY_OLD_SAMPLES = [
+    SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1,
+  ];
 
   function defineFrameTemplate({
     id,
@@ -2040,7 +2141,7 @@
 
     // Owner's own design ("BR DAY CARD DESIGN.ai") arranged as a template
     // without changing the design: birthday section, artwork-layer layout
-    // "brday-calendar" (hero photo + overlay + 4 window photos + English
+    // "brday-calendar" (hero + 4 window photos behind overlay + English
     // calendar + script name/message). Defaults reproduce the design's
     // sample content (name, October 2025 calendar with the 17th marked,
     // message and photo crops).
@@ -2061,7 +2162,7 @@
         font: "hind",
         fontRoles: { script: "Great Vibes", info: "Poppins" },
         artwork: { main: BRDAY_ARTWORK.src },
-        photos: [SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1],
+        photos: [...BRDAY_SAMPLES],
         photoTransforms: BRDAY_DEFAULT_TRANSFORMS.map((t) => ({ ...t })),
         calendarDefault: { year: 2025, month: 9, day: 17 },
       })
@@ -2069,7 +2170,7 @@
 
     // Owner's own PDF design ("A4.pdf", Figma export) as a template via
     // the "PDF-ই টেমপ্লেট" method — layout "pdf-fullpage": the PDF page
-    // itself is the design (hero photo + overlay + 3 window photos +
+    // itself is the design (hero + 3 window photos behind overlay +
     // Italianno name); nothing is redrawn in code. Registered only for
     // the sizes whose centred cover-fit crop keeps every frame fully
     // inside the print area (safe-zone report in
@@ -2299,6 +2400,20 @@
       d.photos = d.photos.map((src, idx) =>
         src === "__MEM__" ? memoryHeavyMedia[`${templateId}_photo_${idx}`] || tpl.defaults.photos[idx] : src
       );
+      // BR Day (owner, 2026-12-15 evening): drafts seeded before the
+      // window fix still hold the old long-label placeholders with the
+      // design-file crop transforms that cut them. Swap those slots
+      // (only those — a customer's own photo is never touched) to the
+      // new placeholders with a neutral transform.
+      if (tpl.layout === "brday-calendar") {
+        d.photos = d.photos.map((src, idx) => {
+          if (BRDAY_OLD_SAMPLES.includes(src)) {
+            d.photoTransforms[idx] = { zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 };
+            return BRDAY_SAMPLES[idx];
+          }
+          return src;
+        });
+      }
     } else {
       if (!d.font) d.font = tpl.defaults.font || "hind";
       if (!d.orientation) d.orientation = tpl.defaults.orientation || "vertical";
@@ -2847,13 +2962,24 @@
     // vertical — this artwork path only runs for vertical sheets).
     const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
 
-    sheet.appendChild(buildArtworkBg(spec.src));
-
     const p = spec.photo;
     const circle = buildPhotoBox(template, data, 0, options);
     circle.classList.add("art-photo-circle");
     positionArtBox(circle, map, p.cx - p.rx, p.cy - p.ry, p.cx + p.rx, p.cy + p.ry);
-    sheet.appendChild(circle);
+    if (spec.overlaySrc) {
+      // Photo behind the design (boy): the placeholder/photo disc goes
+      // down first, then the overlay artwork (transparent window) over
+      // it, so the wreath petals cover the photo's edge. The overlay
+      // is pointer-events:none (.artwork-bg), so taps on the circle
+      // still reach the photo box and open the photo editor.
+      sheet.appendChild(circle);
+      const overlay = buildArtworkBg(spec.overlaySrc);
+      overlay.classList.add("artwork-overlay");
+      sheet.appendChild(overlay);
+    } else {
+      sheet.appendChild(buildArtworkBg(spec.src));
+      sheet.appendChild(circle);
+    }
 
     const band = document.createElement("div");
     band.className = "art-band";
@@ -2919,21 +3045,30 @@
     // vertical — this artwork path only runs for vertical sheets).
     const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
 
-    sheet.appendChild(buildArtworkBg(spec.src));
-
+    // Photos behind the design: the five window photos (slightly
+    // larger than their windows) go down first, then the overlay
+    // artwork (transparent windows, painted outline + leaves intact)
+    // over them. The overlay is pointer-events:none, so taps on a
+    // window still reach its photo box.
+    const heroRect = expandedArtRect(spec.hero, 0.008, 0.006);
     const heroBox = buildPhotoBox(template, data, 0, options);
     heroBox.classList.add("art-slot");
-    positionArtBox(heroBox, map, spec.hero.x0, spec.hero.y0, spec.hero.x1, spec.hero.y1);
+    positionArtBox(heroBox, map, heroRect.x0, heroRect.y0, heroRect.x1, heroRect.y1);
     heroBox.style.borderRadius = "0";
     sheet.appendChild(heroBox);
 
     spec.smalls.forEach((rect, i) => {
+      const r = expandedArtRect(rect, 0.008, 0.006);
       const box = buildPhotoBox(template, data, i + 1, options);
       box.classList.add("art-slot");
-      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      positionArtBox(box, map, r.x0, r.y0, r.x1, r.y1);
       box.style.borderRadius = "0";
       sheet.appendChild(box);
     });
+
+    const overlay = buildArtworkBg(spec.overlaySrc);
+    overlay.classList.add("artwork-overlay");
+    sheet.appendChild(overlay);
 
     const band = document.createElement("div");
     band.className = "art-band";
@@ -2988,13 +3123,15 @@
     return sheet;
   }
 
-  // --- PDF A4 design (owner's own PDF): hero photo → overlay → windows -
+  // --- PDF A4 design (owner's own PDF): photos → overlay → name -------
   // The "PDF-ই টেমপ্লেট" layer order: the full-page hero photo (slot 0)
-  // is the background, the overlay artwork (the design's own border,
-  // gradient and three photo frames, sample content removed) sits over
-  // it, the three window photos fill the frames' white interiors, and
-  // the name sits on top in the design's own font (Italianno) at the
-  // captured size and baseline. Nothing is redrawn in code.
+  // and the three window photos (slightly larger than their windows)
+  // are the background, the overlay artwork (the design's own border,
+  // gradient and three photo frames, sample content removed, window
+  // interiors transparent) sits over them so the black frame borders
+  // fall over the photos' edges, and the name sits on top in the
+  // design's own font (Italianno) at the captured size and baseline.
+  // Nothing is redrawn in code.
   function buildPdfFullpageArtworkSheet(sheet, template, data, options = {}) {
     const spec = PDFA4_ARTWORK;
     sheet.classList.add("has-artwork", "is-pdf-fullpage");
@@ -3007,15 +3144,18 @@
     heroBox.style.borderRadius = "0";
     sheet.appendChild(heroBox);
 
-    sheet.appendChild(buildArtworkBg(spec.src));
-
     spec.windows.forEach((rect, i) => {
+      const r = expandedArtRect(rect, 0.004, 0.003);
       const box = buildPhotoBox(template, data, i + 1, options);
       box.classList.add("art-slot");
-      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      positionArtBox(box, map, r.x0, r.y0, r.x1, r.y1);
       box.style.borderRadius = "0";
       sheet.appendChild(box);
     });
+
+    const overlay = buildArtworkBg(spec.src);
+    overlay.classList.add("artwork-overlay");
+    sheet.appendChild(overlay);
 
     const nm = (data.name || "").trim();
     if (nm) {
@@ -3033,17 +3173,18 @@
     return sheet;
   }
 
-  // --- BR DAY design (owner's own file): hero photo → overlay → windows -
-  // Layer order follows the design itself: the hero photo (slot 0) is the
-  // background, the overlay artwork (white frames, "Happy Birthday"
-  // lettering, bottom gradient) sits over it, the four window photos sit
-  // over the overlay's blank windows, and the calendar / name / message
-  // sit on top in the design's own fonts and positions.
+  // --- BR DAY design (owner's own file): photos → overlay → text ------
+  // Layer order: the hero photo (slot 0) and the four window photos
+  // (slightly larger than their windows) are the background, the overlay
+  // artwork (white frames with transparent window interiors, "Happy
+  // Birthday" lettering, bottom gradient) sits over them so the white
+  // frame borders fall over the photos' edges, and the calendar / name
+  // / message sit on top in the design's own fonts and positions.
   function buildBrdayArtworkSheet(sheet, template, data, options = {}) {
     const spec = BRDAY_ARTWORK;
     sheet.classList.add("has-artwork", "is-brday-calendar");
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih);
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
 
     const heroBox = buildPhotoBox(template, data, 0, options);
     heroBox.classList.add("art-slot", "brday-hero");
@@ -3051,15 +3192,27 @@
     heroBox.style.borderRadius = "0";
     sheet.appendChild(heroBox);
 
-    sheet.appendChild(buildArtworkBg(spec.src));
-
     spec.windows.forEach((rect, i) => {
+      const r = expandedArtRect(rect, 0.004, 0.003);
       const box = buildPhotoBox(template, data, i + 1, options);
       box.classList.add("art-slot");
-      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      positionArtBox(box, map, r.x0, r.y0, r.x1, r.y1);
       box.style.borderRadius = "0";
       sheet.appendChild(box);
     });
+
+    const overlay = buildArtworkBg(spec.src);
+    overlay.classList.add("artwork-overlay");
+    // Position the overlay on the safe-map artwork rect exactly (not
+    // object-fit: cover), so frame borders stay over the window
+    // photos at every size, letterboxed sizes included.
+    const orc = map.rect();
+    overlay.style.left = `${orc.left}%`;
+    overlay.style.top = `${orc.top}%`;
+    overlay.style.width = `${orc.width}%`;
+    overlay.style.height = `${orc.height}%`;
+    overlay.style.objectFit = "fill";
+    sheet.appendChild(overlay);
 
     const parts = resolveCalendarParts(template, data);
     if (parts) {
@@ -3072,8 +3225,11 @@
       nameEl.className = "brday-name";
       nameEl.textContent = nm;
       nameEl.style.fontFamily = fontRoleStack(template, "script");
-      nameEl.style.left = `${map.x(0.4983)}%`;
-      nameEl.style.width = `${map.w(0.3813)}%`;
+      // Box wider than the design's glyph box and nowrap (CSS): the
+      // name must stay on one line — wrapped to two lines it overlapped
+      // the message below (owner screenshot, 2026-12-15 evening).
+      nameEl.style.left = `${map.x(spec.name.x - 0.25)}%`;
+      nameEl.style.width = `${map.w(0.5)}%`;
       nameEl.style.top = `${map.y(0.8476)}%`;
       nameEl.style.fontSize = `${map.w(spec.name.size)}cqw`;
       sheet.appendChild(nameEl);
@@ -3085,8 +3241,11 @@
       msgEl.className = "brday-message";
       msgEl.textContent = msg;
       msgEl.style.fontFamily = fontRoleStack(template, "script");
-      msgEl.style.left = `${map.x(0.5168)}%`;
-      msgEl.style.width = `${map.w(0.3813)}%`;
+      // Same wrap width the canvas export uses (spec.message.wrapW),
+      // centred on the design's message centre — the narrower box
+      // wrapped to three lines and ran into the name / sheet edge.
+      msgEl.style.left = `${map.x(spec.message.x - spec.message.wrapW / 2)}%`;
+      msgEl.style.width = `${map.w(spec.message.wrapW)}%`;
       msgEl.style.top = `${map.y(0.8963)}%`;
       msgEl.style.fontSize = `${map.w(spec.message.size)}cqw`;
       sheet.appendChild(msgEl);
@@ -7527,19 +7686,33 @@
             : tpl.layout === "pdf-fullpage"
               ? PDFA4_ARTWORK
               : BDAY_ARTWORK;
-      const artImg = await loadImage(artSpec.src).catch(() => null);
+      const artImg = await loadImage(artSpec.overlaySrc || artSpec.src).catch(() => null);
       if (artImg) {
         const iw = artImg.width;
         const ih = artImg.height;
-        const cs = Math.max(width / iw, height / ih);
+        let cs = Math.max(width / iw, height / ih);
+        if (tpl.layout === "brday-calendar") {
+          // Same safe-rect cap as the DOM sheet: wider sizes letterbox
+          // slightly instead of cropping the top window / message.
+          cs = Math.min(
+            cs,
+            width / ((artSpec.safe.x1 - artSpec.safe.x0) * iw),
+            height / ((artSpec.safe.y1 - artSpec.safe.y0) * ih)
+          );
+        }
         const rw = iw * cs;
         const rh = ih * cs;
         const ox = (width - rw) / 2;
         const oy = (height - rh) / 2;
-        // BR DAY / PDF A4: the artwork is an OVERLAY — the hero photo
-        // goes under it, so those branches draw the overlay themselves,
-        // in order.
-        if (tpl.layout !== "brday-calendar" && tpl.layout !== "pdf-fullpage") {
+        // Every artwork family now puts the photos BEHIND the design
+        // (owner, 2026-12-15 evening): the artwork is an overlay with
+        // transparent photo windows, so each branch draws its photos
+        // first, then the overlay over their edges, then text.
+        const photoBehindArtwork =
+          tpl.layout === "brday-calendar" ||
+          tpl.layout === "pdf-fullpage" ||
+          Boolean(artSpec.overlaySrc);
+        if (!photoBehindArtwork) {
           ctx.drawImage(artImg, ox, oy, rw, rh);
         }
         const X = (fx) => ox + fx * rw;
@@ -7556,6 +7729,11 @@
           const p = artSpec.photo;
           if (artPhotos[0]) {
             await drawEllipsePhoto(artPhotos[0], X(p.cx), Y(p.cy), SW(p.rx), SH(p.ry), artTransforms[0]);
+          }
+          if (artSpec.overlaySrc) {
+            // Wreath/petals over the photo's edge — same layer order
+            // as the DOM sheet, so the HD JPG matches the preview.
+            ctx.drawImage(artImg, ox, oy, rw, rh);
           }
           let by = Y(artSpec.bandTop);
           const headline = (data.headline || "").trim() || tpl.defaults.headline || "";
@@ -7633,10 +7811,11 @@
             }
           }
         } else if (tpl.layout === "brday-calendar") {
-          // BR DAY (owner's design, unchanged): hero photo full-bleed →
-          // overlay artwork → window photos → calendar / name / message
-          // at the design's measured positions, sizes and baselines, in
-          // the design's fonts (Poppins / Great Vibes), all white.
+          // BR DAY (owner's design): hero + window photos behind the
+          // design → overlay artwork (white frame borders over the
+          // photos' edges) → calendar / name / message at the design's
+          // measured positions, sizes and baselines, in the design's
+          // fonts (Poppins / Great Vibes), all white.
           const C = artSpec.colors;
           const loaded = await Promise.all(
             artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
@@ -7649,48 +7828,50 @@
             const zoom = tr.zoom || 1;
             const rotation = tr.rotation ? normalizeRotation(tr.rotation) : 0;
             const imgRatio = img.width / img.height;
-            const boxRatio = width / height;
-            let bw = width;
-            let bh = height;
+            const boxRatio = rw / rh;
+            let bw = rw;
+            let bh = rh;
             if (imgRatio > boxRatio) {
-              bh = height;
-              bw = height * imgRatio;
+              bh = rh;
+              bw = rh * imgRatio;
             } else {
-              bw = width;
-              bh = width / imgRatio;
+              bw = rw;
+              bh = rw / imgRatio;
             }
             const dw = bw * zoom;
             const dh = bh * zoom;
             if (rotation) {
-              const cx = width / 2 + ((tr.offsetX || 0) / 100) * width;
-              const cy = height / 2 + ((tr.offsetY || 0) / 100) * height;
+              const cx = ox + rw / 2 + ((tr.offsetX || 0) / 100) * rw;
+              const cy = oy + rh / 2 + ((tr.offsetY || 0) / 100) * rh;
               ctx.save();
               ctx.translate(cx, cy);
               ctx.rotate((rotation * Math.PI) / 180);
               ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
               ctx.restore();
             } else {
-              const dx = (width - dw) / 2 + ((tr.offsetX || 0) / 100) * width;
-              const dy = (height - dh) / 2 + ((tr.offsetY || 0) / 100) * height;
+              const dx = ox + (rw - dw) / 2 + ((tr.offsetX || 0) / 100) * rw;
+              const dy = oy + (rh - dh) / 2 + ((tr.offsetY || 0) / 100) * rh;
               ctx.drawImage(img, dx, dy, dw, dh);
             }
           }
 
-          ctx.drawImage(artImg, ox, oy, rw, rh);
-
           artSpec.windows.forEach((rect, i) => {
             if (!loaded[i + 1]) return;
+            const r = expandedArtRect(rect, 0.004, 0.003);
             drawRoundedImageCover(
               ctx,
               loaded[i + 1],
-              X(rect.x0),
-              Y(rect.y0),
-              SW(rect.x1 - rect.x0),
-              SH(rect.y1 - rect.y0),
+              X(r.x0),
+              Y(r.y0),
+              SW(r.x1 - r.x0),
+              SH(r.y1 - r.y0),
               0,
               artTransforms[i + 1]
             );
           });
+
+          // Frame borders over the window photos' edges.
+          ctx.drawImage(artImg, ox, oy, rw, rh);
 
           ctx.fillStyle = C.ink;
           const parts = resolveCalendarParts(tpl, data);
@@ -7737,10 +7918,11 @@
               });
           }
         } else if (tpl.layout === "pdf-fullpage") {
-          // PDF A4 (owner's own PDF, unchanged): hero photo full-bleed →
-          // overlay artwork (border, gradient, frames) → window photos →
-          // the name in the design's own font (Italianno) at the captured
-          // size, centred on the captured baseline, white.
+          // PDF A4 (owner's own PDF): hero + window photos behind the
+          // design → overlay artwork (border, gradient, black frame
+          // borders over the photos' edges) → the name in the design's
+          // own font (Italianno) at the captured size, centred on the
+          // captured baseline, white.
           const loaded = await Promise.all(
             artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
           );
@@ -7779,21 +7961,23 @@
             }
           }
 
-          ctx.drawImage(artImg, ox, oy, rw, rh);
-
           artSpec.windows.forEach((rect, i) => {
             if (!loaded[i + 1]) return;
+            const r = expandedArtRect(rect, 0.004, 0.003);
             drawRoundedImageCover(
               ctx,
               loaded[i + 1],
-              X(rect.x0),
-              Y(rect.y0),
-              SW(rect.x1 - rect.x0),
-              SH(rect.y1 - rect.y0),
+              X(r.x0),
+              Y(r.y0),
+              SW(r.x1 - r.x0),
+              SH(r.y1 - r.y0),
               0,
               artTransforms[i + 1]
             );
           });
+
+          // Frame borders over the window photos' edges.
+          ctx.drawImage(artImg, ox, oy, rw, rh);
 
           const nm = (data.name || "").trim();
           if (nm) {
@@ -7819,8 +8003,13 @@
               artTransforms[idx]
             );
           };
-          drawSlot(loaded[0], artSpec.hero, 0);
-          artSpec.smalls.forEach((rect, i) => drawSlot(loaded[i + 1], rect, i + 1));
+          drawSlot(loaded[0], expandedArtRect(artSpec.hero, 0.008, 0.006), 0);
+          artSpec.smalls.forEach((rect, i) =>
+            drawSlot(loaded[i + 1], expandedArtRect(rect, 0.008, 0.006), i + 1)
+          );
+
+          // Painted outline + leaves over the photos' edges.
+          ctx.drawImage(artImg, ox, oy, rw, rh);
 
           ctx.fillStyle = C.script;
           ctx.font = `400 ${SW(0.054)}px ${fontRoleStack(tpl, "script")}`;

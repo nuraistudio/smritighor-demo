@@ -1,3 +1,29 @@
+/* BR Day design fonts, self-hosted (OFL — assets/fonts/FONTS.md) so
+   the script name/message render in the design's own font even when
+   the Google Fonts CDN is slow or blocked; without Great Vibes the
+   serif fallback wrapped "Rubel Ahmed" onto the message. */
+@font-face {
+  font-family: "Great Vibes";
+  src: url("assets/fonts/GreatVibes-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("assets/fonts/Poppins-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("assets/fonts/Poppins-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #f8fafc;
   --surface: #ffffff;
@@ -2991,10 +3017,13 @@ body.mode-view .preview-stage .artwork-sheet::after {
 
 .brday-name {
   line-height: 1.1;
+  /* One line always — a wrapped second line overlapped the message. */
+  white-space: nowrap;
 }
 
 .brday-message {
-  line-height: 1.36;
+  /* Matches the export's line pitch (0.0296H at 0.0349W font size). */
+  line-height: 1.2;
 }
 
 .brday-cal {
@@ -3047,6 +3076,17 @@ body.mode-view .preview-stage .artwork-sheet::after {
 
 .art-photo-circle {
   border-radius: 50%;
+}
+
+/* Boy birth-info (owner, 2026-12-15 evening): the photo disc sits
+   BEHIND the design — this overlay artwork (transparent photo
+   window, wreath petals intact) paints over the photo's edge.
+   DOM order in buildBirthInfoArtworkSheet puts it after the photo
+   box and before the text band; taps pass through (pointer-events
+   none from .artwork-bg) so the circle still opens the photo
+   editor and the band texts stay tappable above it. */
+.artwork-overlay {
+  pointer-events: none;
 }
 
 .art-band {
@@ -5149,6 +5189,51 @@ button.wheel-cap-btn {
   max-width: none;
   padding: 0;
   gap: 0;
+}
+
+/* Code-drawn frame sheets (single / grid-2 / grid-4 / grid-12)
+   are flex columns in the editor: the collage flexes to fill
+   the sheet and the photo windows take the leftover height.
+   The full-bleed rule above sets display:block, which broke
+   that column inside the mosaic — the windows fell back to
+   their square 1/1 aspect with a blank band under them, so
+   the frame looked square and unadjusted in the thumbnail
+   (owner, 2026-12-15 evening; the 4-photo birthday frames at
+   the end of the list were the worst — tiny square windows in
+   a row over a big empty area). Restore the editor's flex
+   column for these sheets so the windows fill the tile in
+   the design's own layout, never square-locked, never
+   stretched (sample photos still object-fit: cover).
+   Artwork sheets (has-artwork, cover-fit stage) and wish
+   sheets (slideshow stage) keep display:block. */
+.gallery-mosaic-thumb .artwork-sheet.is-thumb:not(.has-artwork):not(.is-wish) {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Landscape grid-4 is 4 windows in one row; the print-size
+   rule's two rows would leave the bottom half of the tile
+   empty. */
+.gallery-mosaic-thumb .is-frame-landscape .collage-grid-4 {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* First-year grid-12 in a landscape tile: 3 columns × 4 rows
+   squashes the month windows to slivers under the headline;
+   6 × 2 keeps every month window readable. */
+.gallery-mosaic-thumb .is-frame-landscape .collage-grid-12 {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+/* The tile is the design alone (see above): no divider line
+   and no name/details text under a first-year grid — the
+   headline and month labels are part of the design and stay. */
+.gallery-mosaic-thumb .artwork-divider,
+.gallery-mosaic-thumb .first-year-name,
+.gallery-mosaic-thumb .details-icon-row,
+.gallery-mosaic-thumb .birth-parents {
+  display: none;
 }
 
 .gallery-mosaic-thumb .invite-locked-headline,
