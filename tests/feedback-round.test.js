@@ -698,11 +698,25 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     /\.wish-mosaic-thumb \{[^}]*border-radius: 0/.test(css) &&
     /\.wish-mosaic-thumb \.slideshow-stage \{[^}]*border-radius: 0/.test(css) &&
     !/\.wish-mosaic[^}]*border-radius: [1-9]/.test(css));
-  check("mosaic tiles dimmed, desktop hover brightens, edge gradient overlay",
-    /\.wish-mosaic-thumb \{[^}]*filter: brightness\(0\.65\)/.test(css) &&
-    /\.wish-mosaic-tile:hover \.wish-mosaic-thumb \{\s*filter: brightness\(1\);/.test(css) &&
-    /\.wish-mosaic::after \{[^}]*linear-gradient\(/.test(css) &&
-    /\.wish-mosaic::after \{[^}]*pointer-events: none/.test(css));
+  // Owner (2026-12-15 afternoon): the dimmed look is removed
+  // completely — normal brightness, no hover change, no gradient.
+  check("mosaic tiles NOT dimmed, no hover brighten, no edge gradient",
+    !/\.wish-mosaic-thumb \{[^}]*filter:/.test(css) &&
+    !css.includes(".wish-mosaic-tile:hover") &&
+    !css.includes(".wish-mosaic::after") &&
+    !css.includes("brightness(0.65)"));
+  // Live bug (2026-12-15 afternoon): mosaic drag did nothing —
+  // .slideshow-item.active re-enables pointer-events inside the
+  // thumb and its img starts a native drag that cancels the
+  // pointer drag; the is-thumb slideshow-stage also rounds its
+  // corners (8px) over the mosaic's square rule. Both are forced
+  // off inside the tile, and the stage guards dragstart.
+  check("mosaic tile contents forced square + pointer-transparent, drag guarded",
+    /\.wish-mosaic-thumb \* \{[^}]*border-radius: 0 !important/.test(css) &&
+    /\.wish-mosaic-thumb \* \{[^}]*pointer-events: none !important/.test(css) &&
+    /\.wish-mosaic-thumb \* \{[^}]*-webkit-user-drag: none/.test(css) &&
+    js.includes('stage.addEventListener("dragstart"') &&
+    js.includes("img.draggable = false"));
   check("mosaic uniform two-height aspects (portrait + landscape)",
     js.includes("vertical: [0.8, 0.75]") && js.includes("landscape: [1.6, 1.5]"));
   check("no auto-drift machinery left in either effect",
@@ -960,11 +974,23 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   const dragMosaicTile = [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")]
     .find((t) => { const p = parseXY(t.style.transform); return p && p[0] > 200 && p[0] < 650 && p[1] > 120 && p[1] < 450; });
   const mosaicBeforeXY = parseXY(dragMosaicTile.style.transform);
+  // Regression (live, 2026-12-15 afternoon): a native image drag
+  // cancelled the pointer drag, so the mosaic never moved. The
+  // slide img must not be draggable and dragstart is prevented.
+  const mosaicImg = dragMosaicTile.querySelector("img");
+  const dragStartEv = new w.Event("dragstart", { bubbles: true, cancelable: true });
+  dragMosaicTile.dispatchEvent(dragStartEv);
+  check("mosaic slide image cannot start a native drag",
+    Boolean(mosaicImg) && mosaicImg.draggable === false &&
+    dragStartEv.defaultPrevented);
   ptr(w, dragMosaicTile, "pointerdown", 400, 300);
+  ptr(w, dragMosaicTile, "pointermove", 435, 328);
   ptr(w, dragMosaicTile, "pointermove", 470, 355);
   ptr(w, dragMosaicTile, "pointerup", 470, 355);
   await sleep(120);
   const mosaicAfterXY = parseXY(dragMosaicTile.style.transform);
+  // (Opens nothing = the mosaic stays open; the editor behind it
+  // was already open from the wall tap above.)
   check("dragging the mosaic moves both axes, opens nothing",
     mosaicAfterXY && mosaicAfterXY[0] - mosaicBeforeXY[0] > 40 &&
     mosaicAfterXY[1] - mosaicBeforeXY[1] > 30 &&
@@ -974,7 +1000,11 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   click(wishBtn());
   const firstMosaicTile = d.querySelector("#wishGalleryMosaic .wish-mosaic-tile");
   const mosaicTileId = firstMosaicTile.dataset.templateId;
-  click(firstMosaicTile);
+  // A short pointer tap (tiny jitter, under the 14px threshold)
+  // opens the editor — detected on pointerup, not click.
+  ptr(w, firstMosaicTile, "pointerdown", 300, 300);
+  ptr(w, firstMosaicTile, "pointermove", 303, 302);
+  ptr(w, firstMosaicTile, "pointerup", 303, 302);
   check("tapping a mosaic tile opens that template editor",
     mosaic.classList.contains("hidden") &&
     !d.querySelector("#editorView").classList.contains("hidden") &&

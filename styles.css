@@ -5159,10 +5159,10 @@ button.wheel-cap-btn {
    Mosaic matched to his own Framer template copy (measured
    2026-12-15): pure black canvas, ~10px gaps, tile width
    ~16.7% (5 columns + partial bleed), uniform portrait tile
-   heights (two alternating), tiles dimmed to ~65% brightness
-   with desktop hover brightening to full (no scaling), slight
-   darkening toward the top/bottom edges, NO auto-drift —
-   drag in any direction (transforms in app.js).
+   heights (two alternating), NO auto-drift — drag in any
+   direction (transforms in app.js). Tiles stay at normal
+   brightness with no hover change (owner, 2026-12-15
+   afternoon: the dimmed look is removed completely).
    Tile corners are SQUARE — no rounding anywhere (owner).
    ========================================================= */
 .wish-mosaic {
@@ -5171,22 +5171,6 @@ button.wheel-cap-btn {
   z-index: 55;
   background: #000000;
   overflow: hidden;
-}
-
-/* Slight darkening toward the top/bottom viewport edges. */
-.wish-mosaic::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.55),
-    rgba(0, 0, 0, 0) 18%,
-    rgba(0, 0, 0, 0) 82%,
-    rgba(0, 0, 0, 0.55)
-  );
 }
 
 .wish-mosaic-stage {
@@ -5216,6 +5200,9 @@ button.wheel-cap-btn {
   margin: 0;
   cursor: pointer;
   will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 .wish-mosaic-thumb {
@@ -5225,16 +5212,19 @@ button.wheel-cap-btn {
   border-radius: 0;
   background: #111111;
   pointer-events: none;
-  /* Tiles sit dimmed (~65% brightness) like the template. */
-  filter: brightness(0.65);
-  transition: filter 0.25s ease;
 }
 
-/* Desktop hover brightens that tile to full — no scaling. */
-@media (hover: hover) and (pointer: fine) {
-  .wish-mosaic-tile:hover .wish-mosaic-thumb {
-    filter: brightness(1);
-  }
+/* Everything inside a tile is display-only and square-cornered.
+   The artwork's own rules would otherwise win on specificity:
+   .slideshow-item.active sets pointer-events:auto (letting the
+   slide image start a native HTML5 drag that cancels the
+   pointer drag — live bug, 2026-12-15 afternoon) and
+   .artwork-sheet.is-wish.is-thumb .slideshow-stage rounds its
+   corners by 8px. Force both off inside the mosaic. */
+.wish-mosaic-thumb * {
+  border-radius: 0 !important;
+  pointer-events: none !important;
+  -webkit-user-drag: none;
 }
 
 /* Like the gallery cards, the tile preview is the slideshow alone,

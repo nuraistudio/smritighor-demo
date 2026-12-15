@@ -4883,9 +4883,9 @@
   // full columns plus a partial column bleeding off the edge),
   // UNIFORM portrait tile heights only — two heights alternating
   // (width/height aspect ~0.80 and ~0.75; landscape direction uses
-  // ~1.6 and ~1.5 the same way) — tiles dimmed to ~65%
-  // brightness with the hovered tile (desktop) brightening to
-  // full, and a slight darkening toward the top/bottom edges.
+  // ~1.6 and ~1.5 the same way). Tiles stay at normal brightness
+  // with no hover change (owner, 2026-12-15 afternoon: the dimmed
+  // look is removed completely).
   // NO auto-drift: drag in ANY direction (both axes), content
   // follows the pointer, release gives only a short ease-out
   // glide. Own implementation; no template code, text or images
@@ -4910,6 +4910,7 @@
     dragging: false,
     dragMoved: 0, // max displacement from the pointerdown point
     pointerId: null,
+    downTile: null,
     downX: 0,
     downY: 0,
     lastX: 0,
@@ -4965,11 +4966,22 @@
     // Drag in ANY direction (both axes, mouse + touch), content
     // follows the pointer. Only the first pointer counts, so a
     // second finger can never steal or cancel a tap in progress.
+    // preventDefault + the dragstart guard below are load-bearing:
+    // the tile artwork's active slide image is natively draggable,
+    // and a native HTML5 drag fires pointercancel and kills the
+    // pointer drag before it moves (live bug, 2026-12-15
+    // afternoon — drag did nothing, click still worked).
+    stage.addEventListener("dragstart", (e) => e.preventDefault());
     stage.addEventListener("pointerdown", (e) => {
       if (wishMosaic.dragging) return;
+      e.preventDefault();
       wishMosaic.dragging = true;
       wishMosaic.dragMoved = 0;
       wishMosaic.pointerId = e.pointerId;
+      wishMosaic.downTile =
+        e.target && e.target.closest
+          ? e.target.closest(".wish-mosaic-tile")
+          : null;
       wishMosaic.downX = e.clientX;
       wishMosaic.downY = e.clientY;
       wishMosaic.lastX = e.clientX;
@@ -5005,6 +5017,9 @@
       wishMosaic.lastY = e.clientY;
       wishMosaic.lastT = now;
       wishMosaic.lastMoveT = now;
+      // The frame loop runs while dragging; restart it here too in
+      // case it ever stopped, so the offset always reaches screen.
+      ensureWishMosaicLoop();
     });
     const endDrag = (e) => {
       if (!wishMosaic.dragging || e.pointerId !== wishMosaic.pointerId) return;
@@ -5034,10 +5049,15 @@
       // handler still covers keyboard activation; it no-ops once
       // the mosaic is closed, so a tap never opens twice.
       if (e.type === "pointerup" && wishMosaic.dragMoved <= WISH_MOSAIC_TAP_PX && wishMosaic.open) {
-        const hit = document.elementFromPoint
-          ? document.elementFromPoint(e.clientX, e.clientY)
-          : null;
-        const tile = hit && hit.closest ? hit.closest(".wish-mosaic-tile") : null;
+        let tile = null;
+        if (document.elementFromPoint) {
+          try {
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            tile = hit && hit.closest ? hit.closest(".wish-mosaic-tile") : null;
+          } catch (err) { /* fall back to the press-point tile */ }
+        }
+        if (!tile) tile = wishMosaic.downTile;
+        wishMosaic.downTile = null;
         if (tile) {
           const tpl = getTemplateById(tile.dataset.templateId);
           if (tpl) {
@@ -5046,6 +5066,8 @@
             openTemplateFromGallery(tpl, orientation);
           }
         }
+      } else {
+        wishMosaic.downTile = null;
       }
     };
     stage.addEventListener("pointerup", endDrag);
@@ -5146,6 +5168,9 @@
         mediaModeOverride: wishMosaic.mediaType,
       })
     );
+    // Slide images must never start a native HTML5 drag — it
+    // cancels the mosaic's pointer drag (see pointerdown above).
+    thumb.querySelectorAll("img").forEach((img) => { img.draggable = false; });
     el.appendChild(thumb);
   }
 
