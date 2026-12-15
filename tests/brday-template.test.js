@@ -91,13 +91,13 @@ const click = (el) =>
 
   console.log("== Gallery: all 7 sizes in the mosaic set (gallery-first, 2026-12-15) ==");
   check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
-  check("ছবি gallery mosaic is the section view (129 designs)",
+  check("ছবি gallery mosaic is the section view (34 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  const SIZES = ["3R", "4R", "5R", "6R", "8R", "10R", "A4"];
+  const SIZES = ["A4"];
   for (const code of SIZES) {
     const id = `frame-${code.toLowerCase()}-brday-calendar`;
     check(`mosaic set includes ${id}`, mosaicIds().includes(id));
@@ -143,12 +143,12 @@ const click = (el) =>
   check("message element from design", sheet.querySelector(".brday-message") && sheet.querySelector(".brday-message").textContent.includes("Born to shine, made to inspire"));
 
   console.log("== 4R design aspect ==");
-  dom.window.location.hash = "#editor/frame-4r-brday-calendar";
+  dom.window.location.hash = "#editor/frame-a4-brday-calendar";
   dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
   await until(() => d.querySelector("#editorTemplateTitle").textContent.includes("BR Day"));
   const sheet4r = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")]
     .find((el) => el.closest("#editorView"));
-  check("4R sheet aspect 4 / 6", (sheet4r.style.getPropertyValue("--frame-aspect") || "").includes("4 / 6"));
+  check("A4 sheet aspect 8.2677 / 11.6929", (sheet4r.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
 
   console.log("== Editor: draft seeding ==");
   // 4R editor already open from the aspect check above.
@@ -168,8 +168,8 @@ const click = (el) =>
 
   console.log("== Window fix: placeholders, safe map, name/message (2026-12-15 evening) ==");
   check("safe rect in spec", js.includes("safe: { x0: 0.03, y0: 0.025, x1: 0.99, y1: 0.985 }"));
-  check("artworkSafeMap used by builder", js.includes("artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe)"));
-  check("export safe-rect cap", js.includes("width / ((artSpec.safe.x1 - artSpec.safe.x0) * iw)"));
+  check("artworkSafeMap used by builder", js.includes("artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad)"));
+  check("export safe-rect cap", js.includes("width / (safeW * iw)"));
   check("hero fills whole sheet (no side bands)",
     js.includes('heroBox.style.width = "100%"') &&
     js.includes("const boxRatio = width / height;"));

@@ -36,7 +36,7 @@ check("PDFA4_ARTWORK spec present", js.includes("const PDFA4_ARTWORK = {"));
 check("overlay asset path (transparent windows)", js.includes('src: "assets/artwork-pdfa4-windows-overlay.webp"'));
 check("layout id pdf-fullpage", js.includes('layout: "pdf-fullpage"'));
 check("registered inside PRINT_SIZES loop", js.includes("frame-${sizeKey}-pdf-fullpage"));
-check("safe-zone size gate", js.includes('["3R", "4R", "5R", "6R", "A4"].includes(size.id)'));
+check("safe-zone size gate + A4-only catalog", js.includes('["3R", "4R", "5R", "6R", "A4"].includes(size.id)') && js.includes('TEMPLATES[i].sizeId !== "A4"'));
 check("baby frameCategory + title", /frameCategory: "baby",\s*\n\s*sizeId: size\.id,\s*\n\s*title: "বড় ছবি \+ ৩টি ছোট ফ্রেম"/.test(js));
 check("default name from design", js.includes('name: "Ohi"'));
 check("fontRoles Italianno", js.includes('fontRoles: { script: "Italianno" }'));
@@ -93,13 +93,13 @@ const click = (el) =>
 
   console.log("== Gallery: safe-zone sizes only in the mosaic set (gallery-first, 2026-12-15) ==");
   check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
-  check("ছবি gallery mosaic is the section view (129 designs)",
+  check("ছবি gallery mosaic is the section view (34 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  const OFFERED = ["3R", "4R", "5R", "6R", "A4"];
+  const OFFERED = ["A4"];
   const NOT_OFFERED = ["8R", "10R"];
   for (const code of OFFERED) {
     const id = `frame-${code.toLowerCase()}-pdf-fullpage`;

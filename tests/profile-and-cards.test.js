@@ -34,11 +34,11 @@ const landThumbBlock = cssBlock(/\.artwork-sheet\.is-thumb\.is-frame-landscape \
 check("A1 landscape thumb max-width none", /max-width:\s*none/.test(landThumbBlock));
 
 const stageBase = cssBlock(/\.slideshow-stage \{[^}]*\}/);
-check("A2 slideshow default 16/10", /aspect-ratio:\s*16 \/ 10/.test(stageBase));
+check("A2 slideshow default A4 landscape", /aspect-ratio:\s*11\.69 \/ 8\.27/.test(stageBase));
 const stageVert = cssBlock(/\.artwork-sheet\.is-wish\.orient-vertical \.slideshow-stage \{[^}]*\}/);
-check("A2 vertical stage 3/4", /aspect-ratio:\s*3 \/ 4/.test(stageVert));
+check("A2 vertical stage A4", /aspect-ratio:\s*8\.27 \/ 11\.69/.test(stageVert));
 const stageLand = cssBlock(/\.artwork-sheet\.is-wish\.orient-landscape \.slideshow-stage \{[^}]*\}/);
-check("A2 landscape stage 16/10", /aspect-ratio:\s*16 \/ 10/.test(stageLand));
+check("A2 landscape stage A4", /aspect-ratio:\s*11\.69 \/ 8\.27/.test(stageLand));
 const stageThumb = cssBlock(/\.artwork-sheet\.is-wish\.is-thumb \.slideshow-stage \{[^}]*\}/);
 check("A2 thumb override has no aspect-ratio", stageThumb !== "" && !/aspect-ratio/.test(stageThumb));
 const stageLanding = cssBlock(/\.landing-cat-visual \.artwork-sheet\.is-wish\.is-thumb \.slideshow-stage \{[^}]*\}/);
@@ -95,8 +95,8 @@ console.log("== DOM: logged out ==");
 
   console.log("== DOM: gallery mosaics (Part A, gallery-first 2026-12-15) ==");
   const mosaic = d.querySelector("#galleryMosaic");
-  check("A frame gallery mosaic rendered (129 designs)",
-    mosaic.dataset.mode === "frame" && mosaic.dataset.totalTemplates === "129" &&
+  check("A frame gallery mosaic rendered (34 designs)",
+    mosaic.dataset.mode === "frame" && mosaic.dataset.totalTemplates === "34" &&
     mosaic.querySelectorAll(".gallery-mosaic-tile").length > 0);
   check("A no heading/summary/chips above the ছবি mosaic",
     !d.querySelector("#photo-frames .section-head") &&

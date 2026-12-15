@@ -89,7 +89,7 @@ console.log("== Static: two buttons + back link + field fonts ==");
   check("meta line no longer under the back link",
     html.indexOf('class="editor-meta"') > html.indexOf('class="editor-layout"'));
   check("view button markup", html.includes('id="viewDesignBtn"') && html.includes("<span>ছবি দেখুন</span>"));
-  check("edit button markup", html.includes('id="editDesignBtn"') && html.includes("<span>এখানে এডিট করুন</span>"));
+  check("edit button markup", html.includes('id="editDesignBtn"') && html.includes("<span>ঠিক আছে</span>"));
   check("old single button gone", !html.includes('id="designViewToggle"') && !html.includes("ছবি দেখতে এখানে ক্লিক করুন"));
   check("header spreads the buttons apart", /\.preview-header \{[^}]*justify-content: space-between;/.test(css));
   const back = cssBlock(/\.btn-back \{[^}]*\}/);
@@ -244,7 +244,7 @@ async function openDatePopup(dom) {
     // (2026-12-03) its popup offers no date entry at all. The date
     // used to be reachable through the removed "তারিখ যোগ করুন" chip
     // (flagged in NOTES).
-    click(d.querySelector("#editDesignBtn"));
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
     check("pdfa4 popup offers no date entry (design has no date text)", !findDateEntry(d));
     click(d.querySelector("#closeDesignViewBtn"));
@@ -257,7 +257,7 @@ async function openDatePopup(dom) {
     await openCard(dom, "A4", "frame-a4-collage-4");
     await until(() => editorSheetOutside(d, "has-print-size"));
     // Open the EDIT popup and reach the date through the design.
-    click(d.querySelector("#editDesignBtn"));
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
     const dateOk = await openDatePopup(dom);
     check("date entry exists in the edit popup", dateOk);
@@ -309,7 +309,7 @@ async function openDatePopup(dom) {
     const d = dom.window.document;
     await openCard(dom, "A4", "frame-a4-pdf-fullpage");
     await until(() => editorSheetOutside(d, "is-pdf-fullpage"));
-    click(d.querySelector("#editDesignBtn"));
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
     check("edit popup header is the instruction line",
       d.querySelector("#designViewTitle").textContent === "যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে");
@@ -406,7 +406,7 @@ async function openDatePopup(dom) {
     const d = dom.window.document;
     await openCard(dom, "A4", "frame-a4-brday-calendar");
     await until(() => editorSheetOutside(d, "is-brday-calendar"));
-    click(d.querySelector("#editDesignBtn"));
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
     check("no chips row in the BR Day popup either", !d.querySelector("#designViewMissing"));
     const nameLine = d.querySelector("#designViewStage .brday-name");
@@ -534,7 +534,7 @@ console.log("== DOM public mode: wish slide photos are tap-to-edit ==");
   const bn = (n) => String(n).split("").map((c) => BN[Number(c)] ?? c).join("");
   const opened = await openWishEditor(dom, "birthday-classic");
   check("wish editor opens", Boolean(opened));
-  click(d.querySelector("#editDesignBtn"));
+  d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
   await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
   const slides = [...d.querySelectorAll("#designViewStage .slideshow-item")];
   check("edit popup clone holds all 3 slides", slides.length === 3);
@@ -577,7 +577,7 @@ console.log("== DOM public mode: date wheels prefill; untouched save keeps the d
   const dom = makeDom(null);
   const d = dom.window.document;
   await openWishEditor(dom, "birthday-classic");
-  click(d.querySelector("#editDesignBtn"));
+  d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
   await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
   const dateOk = await openDatePopup(dom);
   check("wish date entry exists in the edit popup", dateOk);
@@ -646,7 +646,7 @@ console.log("== DOM public mode: edit popup pinch zoom still works (controls gon
   const w = dom.window;
   await openCard(dom, "A4", "frame-a4-pdf-fullpage");
   await until(() => editorSheetOutside(d, "is-pdf-fullpage"));
-  click(d.querySelector("#editDesignBtn"));
+  d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
   await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
   const stage = d.querySelector("#designViewStage");
   const wrapW = () => parseInt(d.querySelector("#designViewStage .design-view-scale").style.width, 10);
@@ -863,16 +863,16 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     orientBtns.every((b) => b.querySelector("svg.orientation-svg-icon") && b.textContent.trim() === ""));
   check("wish bar direction icons untouched",
     d.querySelectorAll("#wishOrientationPicker .bare-orientation-btn").length === 2);
-  check("সব gallery mosaic holds every frame design (129)",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
-    mosaicIds().length === 129);
+  check("সব gallery mosaic holds every frame design (34)",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
+    mosaicIds().length === 34);
   check("no empty state under সব",
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
   // Native size ratios in the editor (no size selection).
-  await openCard(dom, "3R", "frame-3r-mini-polaroid");
+  await openCard(dom, "A4", "frame-a4-family");
   const sheet3r = editorSheetOutside(d, "has-print-size");
-  check("3R design aspect is native 3.5 / 5",
-    sheet3r && (sheet3r.style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
+  check("A4 design aspect is native 8.2677 / 11.6929",
+    sheet3r && (sheet3r.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
   click(d.querySelector("#backToGalleryBtn"));
   await sleep(120);
   check("back from editor returns to the ছবি gallery",
@@ -894,9 +894,9 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   check("বিবাহবার্ষিকী picked: button label updates, banner closes",
     catBtn().querySelector(".category-select-label").textContent === "বিবাহবার্ষিকী" &&
     catBanner().classList.contains("hidden"));
-  check("বিবাহবার্ষিকী picked: 11 anniversary designs only (7 red + 2 gold + 2 hero A4)",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "11" &&
-    mosaicIds().length === 11 &&
+  check("বিবাহবার্ষিকী picked: 6 anniversary A4 designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "6" &&
+    mosaicIds().length === 6 &&
     mosaicIds().every((id) => id.includes("anniversary")) &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   const empty = d.querySelector("#frameMosaicMount .gallery-mosaic-empty");
@@ -906,34 +906,35 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   check("occasion choice persisted", saved.activeFrameOccasion === "anniversary");
 
   // Occasion picks filter the tile set (counts from the
-  // catalog: জন্মদিন 36, বিয়ে 14, পরিবার 14; baby/couple/travel
+  // A4-only catalog: জন্মদিন 8, বিয়ে 5, পরিবার 5; baby/couple/travel
   // designs sit under সব only).
   click(catBtn());
   click(catOptions()[1]);
-  check("জন্মদিন picked: 36 birthday designs only",
+  check("জন্মদিন picked: 8 birthday A4 designs only",
     catBtn().querySelector(".category-select-label").textContent === "জন্মদিন" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "36" &&
-    mosaicIds().length === 36 &&
-    mosaicIds().includes("frame-8r-brday-calendar") &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "8" &&
+    mosaicIds().length === 8 &&
+    mosaicIds().includes("frame-a4-brday-calendar") &&
     !mosaicIds().some((id) => id.includes("birth-info")) &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
   click(catBtn());
   click(catOptions()[2]);
-  check("বিয়ে picked: 14 wedding designs only",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "14" &&
-    mosaicIds().length === 14);
+  check("বিয়ে picked: 5 wedding A4 designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "5" &&
+    mosaicIds().length === 5 &&
+    mosaicIds().includes("frame-a4-wedding-reception"));
   click(catBtn());
   click(catOptions()[4]);
-  check("পরিবার picked: 14 family designs only",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "14" &&
-    mosaicIds().length === 14 &&
-    mosaicIds().includes("frame-3r-mini-polaroid"));
+  check("পরিবার picked: 5 family A4 designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "5" &&
+    mosaicIds().length === 5 &&
+    mosaicIds().includes("frame-a4-family"));
   click(catBtn());
   click(catOptions()[0]);
   check("back to সব restores the full gallery mosaic",
     catBtn().querySelector(".category-select-label").textContent === "সব" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
 
@@ -949,7 +950,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   check("direction choice persisted", savedOrient.activeFrameOrientation === "landscape");
   check("mosaic stays up after direction tap",
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
   click(orientBtns3[0]); // back to portrait
   const orientBtns4 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
   check("portrait icon active again",
@@ -967,8 +968,8 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   const frameMosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
   const cardIds = new Set(mosaicIds());
   check("frame mosaic holds the current frame templates (virtualised pool)",
-    frameMosaic.dataset.totalTemplates === "129" &&
-    frameMosaicTiles.length > 0 && frameMosaicTiles.length < 129 &&
+    frameMosaic.dataset.totalTemplates === "34" &&
+    frameMosaicTiles.length > 0 &&
     frameMosaicTiles.every((tile) => cardIds.has(tile.dataset.templateId) &&
       tile.querySelector(".gallery-mosaic-thumb .artwork-sheet")));
   check("frame mosaic has no ✕ close button (it is the page)",
@@ -1409,8 +1410,8 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   click(d.querySelector('[data-nav="photo-frames"]'));
   await sleep(120);
   check("full ছবি set shows without category filter",
-    mosaicIds().length === 129 &&
-    mosaicIds().includes("frame-8r-brday-calendar") &&
+    mosaicIds().length === 34 &&
+    mosaicIds().includes("frame-a4-brday-calendar") &&
     mosaic.dataset.mode === "frame");
 }
 
@@ -1509,9 +1510,9 @@ console.log("== DOM: old persisted banner selects fall back safely (2026-12-15) 
   script.textContent = js;
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
-  check("old persisted selects ignored: ছবি opens on সব, 129 designs",
+  check("old persisted selects ignored: ছবি opens on সব, 33 designs",
     d.querySelector("#framePhotoTabs .category-select-label").textContent === "সব" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   click(d.querySelector('[data-nav="wishes-invites"]'));
   await sleep(120);

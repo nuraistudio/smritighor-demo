@@ -86,7 +86,7 @@ for (const asset of ["artwork-birthday-scrapbook-overlay.webp", "artwork-birth-p
     if (vx >= 0) {
       const w = buf.readUIntLE(vx + 12, 3) + 1;
       const h = buf.readUIntLE(vx + 15, 3) + 1;
-      check(`${asset} is 1296x1616 (got ${w}x${h})`, w === 1296 && h === 1616);
+      check(`${asset} is 1143x1616 (got ${w}x${h})`, w === 1143 && h === 1616);
     } else {
       check(`${asset} VP8X chunk found`, false);
     }
@@ -114,12 +114,12 @@ const click = (el) =>
   const d = dom.window.document;
 
   console.log("== Gallery: all 7 sizes each in the mosaic set (সব, 96) ==");
-  check("ছবি gallery mosaic is the section view (129 designs)",
+  check("ছবি gallery mosaic is the section view (34 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  for (const code of ["3R", "4R", "5R", "6R", "8R", "10R", "A4"]) {
+  for (const code of ["A4"]) {
     check(`mosaic set includes scrapbook ${code}`,
       mosaicIds().includes(`frame-${code.toLowerCase()}-birthday-scrapbook`));
     check(`mosaic set includes princess ${code}`,
@@ -205,7 +205,7 @@ const click = (el) =>
   }
 
   console.log("== Every size: texts inside sheet (cover-fill, content safe rect) ==");
-  for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"]) {
+  for (const code of ["a4"]) {
     await openEditor(`frame-${code}-birthday-scrapbook`);
     const s1 = editorSheet("is-birthday-scrapbook");
     check(`${code.toUpperCase()} scrapbook texts inside`, Boolean(s1) && insideSheet(s1, ".scrap-text"));
@@ -219,7 +219,7 @@ const click = (el) =>
   const editBtn = d.querySelector("#editDesignBtn");
   check("edit-design button present", Boolean(editBtn));
   if (editBtn) {
-    click(editBtn);
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => d.querySelector(".design-view-stage .scrap-title"));
     const cloneTitle = d.querySelector(".design-view-stage .scrap-title");
     check("popup clone has scrap texts", Boolean(cloneTitle));

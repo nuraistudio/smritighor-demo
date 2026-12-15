@@ -73,11 +73,11 @@ if (fs.existsSync(assetPath)) {
   if (vx >= 0) {
     const w = buf.readUIntLE(vx + 12, 3) + 1;
     const h = buf.readUIntLE(vx + 15, 3) + 1;
-    check(`artwork is 1023x1499 (got ${w}x${h})`, w === 1023 && h === 1499);
+    check(`artwork is 1060x1499 (got ${w}x${h})`, w === 1060 && h === 1499);
   } else if (vp8 >= 0) {
     const w = buf.readUInt16LE(vp8 + 14) & 0x3fff;
     const h = buf.readUInt16LE(vp8 + 16) & 0x3fff;
-    check(`artwork is 1023x1499 (got ${w}x${h})`, w === 1023 && h === 1499);
+    check(`artwork is 1060x1499 (got ${w}x${h})`, w === 1060 && h === 1499);
   } else {
     check("artwork VP8 chunk found", false);
   }
@@ -104,12 +104,12 @@ const click = (el) =>
   const d = dom.window.document;
 
   console.log("== Gallery: all 7 sizes in the mosaic set (সব) ==");
-  check("ছবি gallery mosaic is the section view (129 designs)",
+  check("ছবি gallery mosaic is the section view (34 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  for (const code of ["3R", "4R", "5R", "6R", "8R", "10R", "A4"]) {
+  for (const code of ["A4"]) {
     const id = `frame-${code.toLowerCase()}-birth-leaf`;
     check(`mosaic set includes ${id}`, mosaicIds().includes(id));
   }
@@ -179,7 +179,7 @@ const click = (el) =>
   const editBtn = d.querySelector("#editDesignBtn");
   check("edit-design button present", Boolean(editBtn));
   if (editBtn) {
-    click(editBtn);
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => d.querySelector(".design-view-stage .leaf-name"));
     const cloneName = d.querySelector(".design-view-stage .leaf-name");
     check("popup clone has leaf texts", Boolean(cloneName));

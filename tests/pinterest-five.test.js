@@ -43,7 +43,7 @@ for (const f of FIVE) {
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 134", d.querySelector("#galleryMosaic").dataset.totalTemplates === "134");
+  check("mosaic total 134", d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
   for (const f of FIVE) {
     check(`in mosaic ${f.id}`, ids.includes(f.id));
     for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"])

@@ -98,8 +98,8 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     const d = dom.window.document;
     const mosaicIds = () =>
       (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-    check("frame mosaic set includes BR Day 8R", mosaicIds().includes("frame-8r-brday-calendar"));
-    dom.window.location.hash = "#editor/frame-8r-brday-calendar";
+    check("frame mosaic set includes BR Day 8R", mosaicIds().includes("frame-a4-brday-calendar"));
+    dom.window.location.hash = "#editor/frame-a4-brday-calendar";
     dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
     check("frame editor price ৳২০", d.querySelector("#checkoutPrice").textContent.trim() === "৳২০");
@@ -124,10 +124,10 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("no chips row in ছবি section",
       !d.querySelector("#frameCategoryTabs") &&
       !d.querySelector("#photo-frames .filter-tabs"));
-    check("full ছবি set shows (129, BR Day + travel alike)",
-      mosaicIds().length === 129 &&
-      mosaicIds().includes("frame-8r-brday-calendar") &&
-      mosaicIds().includes("frame-8r-travel-4"));
+    check("full ছবি set shows (34, BR Day + travel alike)",
+      mosaicIds().length === 34 &&
+      mosaicIds().includes("frame-a4-brday-calendar") &&
+      mosaicIds().includes("frame-a4-travel"));
     click(d.querySelector('[data-nav="wishes-invites"]'));
     await until(() => d.querySelector("#galleryMosaic").dataset.mode === "wish");
     check("no chips row in ভিডিও section",
@@ -156,7 +156,7 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
       d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn").length === 2);
     check("artwork orientation guard still in source",
       js.includes('if (template.artwork) orientation = template.artworkOrientation || "vertical"'));
-    dom.window.location.hash = "#editor/frame-8r-brday-calendar";
+    dom.window.location.hash = "#editor/frame-a4-brday-calendar";
     dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     const sheet = await until(() =>
       [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => s.closest("#editorView"))
@@ -175,7 +175,7 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
   {
     const dom = makeDom(null);
     const d = dom.window.document;
-    dom.window.location.hash = "#editor/frame-8r-brday-calendar";
+    dom.window.location.hash = "#editor/frame-a4-brday-calendar";
     dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
     check("checkout label is ফাইল মূল্য", d.querySelector("#checkoutLabel").textContent === "ফাইল মূল্য");

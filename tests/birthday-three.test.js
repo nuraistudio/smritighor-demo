@@ -35,7 +35,7 @@ check("asset 1120x1584 A4 ratio", w === 1120 && h === 1584 && Math.abs(w / h - 0
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 129", d.querySelector("#galleryMosaic").dataset.totalTemplates === "129");
+  check("mosaic total 134", d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
   check("in mosaic set", ids.includes("frame-a4-birthday-three"));
   for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"])
     check(`no ${code} birthday-three (A4 only)`, !ids.includes(`frame-${code}-birthday-three`));

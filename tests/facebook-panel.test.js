@@ -4,7 +4,7 @@
    background — all tools on ONE line (sideways scroll on a
    phone, never wrapping), keeping লেখা বদল / arrows / A− A+ /
    রিসেট. Style/align/bg save with "ঠিক আছে" and mirror in the
-   HD export. Also pins the catalog/mosaic counts: 28 A4 frame
+   HD export. Also pins the catalog/mosaic counts: 34 A4 frame
    designs; the infinite mosaic fills the viewport with more
    tile slots than designs, so tiles repeat by design.
    Run: node tests/facebook-panel.test.js */
@@ -86,10 +86,10 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     await until(() => d.querySelector("#galleryMosaic"));
     await sleep(150);
     const mosaic = d.querySelector("#galleryMosaic");
-    check("28 A4 frame designs in catalog (সব)",
-      mosaic && mosaic.dataset.totalTemplates === "28");
+    check("34 A4 frame designs in catalog (সব)",
+      mosaic && mosaic.dataset.totalTemplates === "34");
     const ids = (mosaic.dataset.templateIds || "").split(",").filter(Boolean);
-    check("28 unique design ids", new Set(ids).size === 28);
+    check("34 unique design ids", new Set(ids).size === 34);
     const tiles = [...d.querySelectorAll(".gallery-mosaic-tile")];
     const tileIds = tiles.map((t) => t.dataset.templateId).filter(Boolean);
     console.log(`  (viewport tile slots: ${tiles.length}, filled: ${tileIds.length}, unique shown: ${new Set(tileIds).size})`);
