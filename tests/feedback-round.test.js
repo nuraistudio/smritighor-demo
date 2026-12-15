@@ -173,7 +173,7 @@ function makeDom(seedUser) {
   return dom;
 }
 const click = (el) =>
-  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 function tap(window, el) {
   const opts = { bubbles: true, clientX: 40, clientY: 40 };
   el.dispatchEvent(new window.MouseEvent("pointerdown", opts));
@@ -187,14 +187,14 @@ function ptr(window, el, type, x, y, pointerId) {
   el.dispatchEvent(ev);
 }
 const editorSheetOutside = (d, cls) =>
-  [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => !s.closest("#frameGalleryGrid"));
+  [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => s.closest("#editorView"));
 async function openCard(dom, sizeCode, id) {
-  // sizeCode is historical: the gallery size bar was removed
-  // (2026-12-15) — every design now shows at its native size.
-  const d = dom.window.document;
-  await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
-  const card = d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`);
-  if (card) click(card);
+  // Gallery-first (2026-12-15 afternoon): no grid cards — open
+  // the template through its #editor/<id> deep link instead.
+  const w = dom.window;
+  w.location.hash = `#editor/${id}`;
+  w.dispatchEvent(new w.HashChangeEvent("hashchange"));
+  await until(() => !w.document.querySelector("#editorView").classList.contains("hidden"));
 }
 const ITEM_H = 34;
 function setWheel(w, idx) {
@@ -518,8 +518,8 @@ check("wheel date comes from committed state", js.includes("function syncWheelSt
 async function openWishEditor(dom, id) {
   const d = dom.window.document;
   click(d.querySelector('[data-nav="wishes-invites"]'));
-  await until(() => d.querySelector(`#wishTemplatesGrid .template-card[data-template-id="${id}"]`));
-  click(d.querySelector(`#wishTemplatesGrid .template-card[data-template-id="${id}"]`));
+  dom.window.location.hash = `#editor/${id}`;
+  dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
   return until(() => editorSheetOutside(d, "is-wish"));
 }
 
@@ -671,22 +671,32 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     !html.includes('id="frameSizePicker"'));
   check("wish bar keeps its direction icons too",
     html.includes('id="wishOrientationPicker"'));
-  check("photo tabs mirror wish media tabs styling",
-    css.includes(".frame-photo-tabs .tab-btn.active") &&
-    css.includes(".wish-media-tabs .tab-btn.active"));
-  check("gallery empty-state style present", css.includes(".gallery-empty"));
-  check("gallery icon present, no density function left",
-    css.includes(".bare-gallery-btn") && js.includes("createGalleryGridSvg") &&
+  // Gallery-first (owner, 2026-12-15 ~15:27): ছবি/ভিডিও buttons
+  // open the galleries themselves; no ✕, no gallery icon, and
+  // the two bottom buttons become one category-select button
+  // whose up-down banner holds the options.
+  check("one category-select button + banner styling in both bars",
+    css.includes(".category-select-btn") &&
+    css.includes(".category-select-banner") &&
+    css.includes(".category-select-option") &&
+    js.includes("renderCategorySelect"));
+  check("gallery empty-state style present", css.includes(".gallery-mosaic-empty"));
+  check("no gallery icon, no ✕, no density function left",
+    !css.includes(".bare-gallery-btn") && !js.includes("createGalleryGridSvg") &&
+    !css.includes(".gallery-mosaic-close") && !js.includes("gallery-mosaic-close") &&
     !js.includes("galleryDensity") && !css.includes("gallery-dense") &&
     !js.includes("toggleGalleryDensity"));
+  check("mosaic mounts + gallery hashes in markup",
+    html.includes('id="frameMosaicMount"') && html.includes('id="wishMosaicMount"') &&
+    html.includes('href="#gallery-frame"') && html.includes('href="#gallery-wish"') &&
+    !html.includes('id="frameGalleryGrid"') && !html.includes('id="wishTemplatesGrid"'));
   // Owner (2026-12-15 afternoon): the ছবি gallery is EXACTLY the
   // ভিডিও mosaic — same template, same everything; the old white
   // Borderless wall is gone, dead code and CSS removed.
   check("no white gallery wall left, one mosaic for both sections",
     !js.includes("openFrameGalleryWall") && !js.includes("galleryWall") &&
     !css.includes(".gallery-wall") &&
-    js.includes('openGalleryMosaic("frame")') &&
-    js.includes('openGalleryMosaic("wish")') &&
+    js.includes("frameMosaicMount") && js.includes("wishMosaicMount") &&
     js.includes("frameGalleryMatches") && js.includes("wishGalleryMatches"));
   check("mosaic collage present, black canvas, square corners (no rounding)",
     js.includes("openGalleryMosaic") && js.includes("wishGalleryMatches") &&
@@ -757,21 +767,54 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     !html.includes("প্রিন্ট সাইজ বেছে নিয়ে"));
 }
 
-console.log("== DOM public mode: রিয়েল/AI toggle filters the frame gallery ==");
+console.log("== DOM public mode: gallery-first — ছবি opens the ছবি gallery (2026-12-15) ==");
 {
   const dom = makeDom(null);
   const d = dom.window.document;
   const w = dom.window;
-  const tabs = [...d.querySelectorAll("#framePhotoTabs .tab-btn")];
-  check("two photo-type buttons", tabs.length === 2);
-  check("button labels রিয়েল ছবি / AI ছবি",
-    tabs[0] && tabs[0].textContent === "রিয়েল ছবি" &&
-    tabs[1] && tabs[1].textContent === "AI ছবি");
-  check("রিয়েল ছবি selected by default",
-    tabs[0].classList.contains("active") && tabs[0].getAttribute("aria-selected") === "true" &&
-    !tabs[1].classList.contains("active"));
-  check("bar holds 2 photo tabs + gallery icon + 2 direction icons, nothing else",
-    d.querySelectorAll("#framePhotoHeader button").length === 5);
+  const mosaicIds = () =>
+    (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",").filter(Boolean);
+  // Site opens on the ছবি gallery itself: no landing, no grid.
+  check("site opens on the ছবি gallery (hash + section + mosaic)",
+    w.location.hash === "#gallery-frame" &&
+    !d.querySelector("#photo-frames").classList.contains("hidden") &&
+    d.querySelector("#landingHomeView").classList.contains("hidden") &&
+    d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
+    d.querySelector("#galleryMosaic").parentElement.id === "frameMosaicMount");
+  check("ছবি header button active, ভিডিও not",
+    d.querySelector('[data-nav="photo-frames"]').classList.contains("active") &&
+    !d.querySelector('[data-nav="wishes-invites"]').classList.contains("active"));
+  check("no ✕ on the gallery, no gallery icon in either bar",
+    !d.querySelector(".gallery-mosaic-close") &&
+    !d.querySelector(".bare-gallery-btn"));
+  // One category button instead of two (owner): label is the
+  // current choice; tap opens the up-down banner above it.
+  const catBtn = () => d.querySelector("#framePhotoTabs .category-select-btn");
+  const catBanner = () => d.querySelector("#framePhotoTabs .category-select-banner");
+  const catOptions = () => [...d.querySelectorAll("#framePhotoTabs .category-select-option")];
+  check("one category button labelled রিয়েল ছবি, banner closed",
+    d.querySelectorAll("#framePhotoTabs .category-select-btn").length === 1 &&
+    catBtn().textContent.includes("রিয়েল ছবি") &&
+    catBtn().getAttribute("aria-expanded") === "false" &&
+    catBanner().classList.contains("hidden"));
+  click(catBtn());
+  check("banner opens above the button with রিয়েল ছবি / AI ছবি",
+    !catBanner().classList.contains("hidden") &&
+    catBtn().getAttribute("aria-expanded") === "true" &&
+    catOptions().length === 2 &&
+    catOptions()[0].textContent === "রিয়েল ছবি" &&
+    catOptions()[1].textContent === "AI ছবি" &&
+    catOptions()[0].classList.contains("active"));
+  click(d.body);
+  check("outside click closes the banner", catBanner().classList.contains("hidden"));
+  click(catBtn());
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  check("Esc closes the banner", catBanner().classList.contains("hidden"));
+  check("bar holds 1 category button + 2 direction icons, nothing else",
+    d.querySelectorAll("#framePhotoTabs .category-select-btn").length === 1 &&
+    d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn").length === 2 &&
+    d.querySelectorAll("#frameOrientationPicker button").length === 2);
   const orientBtns = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
   check("two bare direction icons (portrait / landscape)", orientBtns.length === 2);
   check("portrait icon active by default, bare svg only",
@@ -781,85 +824,90 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     orientBtns.every((b) => b.querySelector("svg.orientation-svg-icon") && b.textContent.trim() === ""));
   check("wish bar direction icons untouched",
     d.querySelectorAll("#wishOrientationPicker .bare-orientation-btn").length === 2);
-  const realCards = d.querySelectorAll("#frameGalleryGrid .template-card");
-  check("real gallery shows every frame design (75)", realCards.length === 75);
-  check("no empty state in real mode", !d.querySelector("#frameGalleryGrid .gallery-empty"));
-  // Cards show each template's native size ratio (no size selection).
-  const card3r = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-3r-mini-polaroid"]');
-  check("3R card aspect is native 3.5 / 5",
-    card3r && (card3r.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
-  const cardA4 = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-pdf-fullpage"]');
-  check("A4 card aspect is native A4",
-    cardA4 && (cardA4.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
+  check("real gallery mosaic holds every frame design (75)",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
+    mosaicIds().length === 75);
+  check("no empty state in real mode",
+    d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
+  // Native size ratios in the editor (no size selection).
+  await openCard(dom, "3R", "frame-3r-mini-polaroid");
+  const sheet3r = editorSheetOutside(d, "has-print-size");
+  check("3R design aspect is native 3.5 / 5",
+    sheet3r && (sheet3r.style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
+  click(d.querySelector("#backToGalleryBtn"));
+  await sleep(120);
+  check("back from editor returns to the ছবি gallery",
+    d.querySelector("#editorView").classList.contains("hidden") &&
+    d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  await openCard(dom, "A4", "frame-a4-pdf-fullpage");
+  const sheetA4 = editorSheetOutside(d, "is-pdf-fullpage");
+  check("A4 design aspect is native A4",
+    sheetA4 && (sheetA4.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
+  click(d.querySelector("#backToGalleryBtn"));
+  await sleep(120);
 
-  click(tabs[1]);
-  const aiTabs = [...d.querySelectorAll("#framePhotoTabs .tab-btn")];
-  check("AI ছবি selected after tap",
-    aiTabs[1].classList.contains("active") && !aiTabs[0].classList.contains("active"));
-  check("AI gallery has no cards yet",
-    d.querySelectorAll("#frameGalleryGrid .template-card").length === 0);
-  const empty = d.querySelector("#frameGalleryGrid .gallery-empty");
-  check("AI empty state line shown",
-    Boolean(empty) && empty.textContent === "AI ছবির ডিজাইন শীঘ্রই আসছে।");
+  // Pick AI ছবি from the banner: label updates, banner closes,
+  // the শীঘ্রই আসছে state shows in the mosaic area.
+  click(catBtn());
+  click(catOptions()[1]);
+  check("AI ছবি picked: button label updates, banner closes",
+    catBtn().textContent.includes("AI ছবি") &&
+    catBanner().classList.contains("hidden"));
+  check("AI gallery has no designs yet (mosaic hidden, total 0)",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "0" &&
+    d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  const empty = d.querySelector("#frameMosaicMount .gallery-mosaic-empty");
+  check("AI empty state line shown in the mosaic area",
+    Boolean(empty) && !empty.classList.contains("hidden") &&
+    empty.textContent === "AI ছবির ডিজাইন শীঘ্রই আসছে।");
   const saved = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("photo-type choice persisted", saved.activeFramePhotoType === "ai");
 
-  click(aiTabs[0]);
-  check("back to real restores the gallery",
-    d.querySelectorAll("#frameGalleryGrid .template-card").length === 75 &&
-    !d.querySelector("#frameGalleryGrid .gallery-empty"));
+  click(catBtn());
+  click(catOptions()[0]);
+  check("back to real restores the gallery mosaic",
+    catBtn().textContent.includes("রিয়েল ছবি") &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
+    d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
 
-  // Direction icons flip card previews portrait <-> landscape.
+  // Direction icons stay in the bar (owner never asked to
+  // remove them); the choice persists and the mosaic stays up.
+  // (Tile shapes are the mixed pattern either way.)
   const orientBtns2 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
   click(orientBtns2[1]); // landscape
   const orientBtns3 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
   check("landscape icon active after tap",
     orientBtns3[1].classList.contains("active") && !orientBtns3[0].classList.contains("active"));
-  const card3rLand = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-3r-mini-polaroid"]');
-  const sheetLand = card3rLand && card3rLand.querySelector(".artwork-sheet");
-  check("landscape flips 3R card aspect to 5 / 3.5",
-    sheetLand && (sheetLand.style.getPropertyValue("--frame-aspect") || "").includes("5 / 3.5") &&
-    sheetLand.classList.contains("is-frame-landscape"));
   const savedOrient = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("direction choice persisted", savedOrient.activeFrameOrientation === "landscape");
+  check("mosaic stays up after direction tap",
+    !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "75");
   click(orientBtns3[0]); // back to portrait
-  const card3rPort = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-3r-mini-polaroid"]');
-  check("portrait restores 3R card aspect 3.5 / 5",
-    card3rPort && (card3rPort.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
+  const orientBtns4 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
+  check("portrait icon active again",
+    orientBtns4[0].classList.contains("active") && !orientBtns4[1].classList.contains("active"));
 
-  // Gallery/grid icon sits in front of the direction icons in both
-  // bars. Owner (2026-12-15 afternoon): the ছবি gallery is EXACTLY
-  // the ভিডিও mosaic — same black mosaic, same everything — with
-  // the ছবি templates inside; the old white wall is gone. Back
-  // from a template returns to this same mosaic.
-  const frameGalleryBtn = d.querySelector("#frameOrientationPicker .bare-gallery-btn");
-  const wishGalleryBtn = d.querySelector("#wishOrientationPicker .bare-gallery-btn");
-  check("gallery icon present in both bars, before direction icons",
-    Boolean(frameGalleryBtn && wishGalleryBtn) &&
-    frameGalleryBtn === d.querySelector("#frameOrientationPicker").firstElementChild &&
-    wishGalleryBtn === d.querySelector("#wishOrientationPicker").firstElementChild);
-  check("frame gallery icon is a bare svg toggle",
-    frameGalleryBtn.querySelector("svg.orientation-svg-icon") &&
-    frameGalleryBtn.textContent.trim() === "" &&
-    frameGalleryBtn.getAttribute("aria-pressed") === "false");
-  click(frameGalleryBtn);
+  // The ছবি gallery IS the mosaic (owner, 2026-12-15 ~15:27):
+  // same black mosaic as ভিডিও, ছবি templates inside, no ✕, no
+  // gallery icon. Back from a template returns to this mosaic.
   const frameMosaic = d.querySelector("#galleryMosaic");
-  check("frame gallery icon opens the same mosaic (frame mode, not a white wall)",
+  check("ছবি gallery is the mosaic itself (frame mode, in its mount)",
     Boolean(frameMosaic) && !frameMosaic.classList.contains("hidden") &&
     frameMosaic.dataset.mode === "frame" &&
-    !d.querySelector("#frameGalleryWall") &&
-    frameGalleryBtn.getAttribute("aria-pressed") === "true" &&
-    wishGalleryBtn.getAttribute("aria-pressed") === "false");
+    frameMosaic.parentElement.id === "frameMosaicMount" &&
+    !d.querySelector("#frameGalleryWall"));
   const frameMosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
-  const cardIds = new Set([...d.querySelectorAll("#frameGalleryGrid .template-card")].map((c) => c.dataset.templateId));
+  const cardIds = new Set(mosaicIds());
   check("frame mosaic holds the current frame templates (virtualised pool)",
     frameMosaic.dataset.totalTemplates === "75" &&
     frameMosaicTiles.length > 0 && frameMosaicTiles.length < 75 &&
     frameMosaicTiles.every((tile) => cardIds.has(tile.dataset.templateId) &&
       tile.querySelector(".gallery-mosaic-thumb .artwork-sheet")));
-  check("frame mosaic has an icon-only close button, no reference text",
-    Boolean(frameMosaic.querySelector(".gallery-mosaic-close svg")) &&
-    frameMosaic.querySelector(".gallery-mosaic-close").textContent.trim() === "");
+  check("frame mosaic has no ✕ close button (it is the page)",
+    !frameMosaic.querySelector(".gallery-mosaic-close"));
   // Mixed shapes, equal gaps, template proportions — identical
   // rules to the ভিডিও mosaic below.
   const frameGap = Number(frameMosaic.dataset.gap);
@@ -963,44 +1011,52 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     frameMosaic.dataset.mode === "frame" &&
     Number(frameMosaic.dataset.scale) === frameScaleBeforeTap &&
     d.querySelector("#editorView").classList.contains("hidden"));
-  // Phone/browser back from the mosaic closes it to the grid.
-  w.history.back();
+  // ছবি↔ভিডিও switches are history entries: browser back from
+  // the ভিডিও gallery returns to the ছবি gallery.
+  click(d.querySelector('[data-nav="wishes-invites"]'));
   await sleep(120);
-  check("browser back from frame mosaic returns to the grid",
-    frameMosaic.classList.contains("hidden") &&
-    frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
-    d.querySelectorAll("#frameGalleryGrid .template-card").length === 75);
+  check("ভিডিও button opens the ভিডিও gallery",
+    w.location.hash === "#gallery-wish" &&
+    frameMosaic.dataset.mode === "wish" &&
+    frameMosaic.parentElement.id === "wishMosaicMount" &&
+    !d.querySelector("#wishes-invites").classList.contains("hidden") &&
+    d.querySelector('[data-nav="wishes-invites"]').classList.contains("active"));
+  w.history.back();
+  await sleep(160);
+  check("browser back returns to the ছবি gallery",
+    w.location.hash === "#gallery-frame" &&
+    frameMosaic.dataset.mode === "frame" &&
+    frameMosaic.parentElement.id === "frameMosaicMount" &&
+    !frameMosaic.classList.contains("hidden") &&
+    d.querySelector("#editorView").classList.contains("hidden"));
+  click(d.querySelector('[data-nav="wishes-invites"]'));
+  await sleep(120);
   const savedAfterTap = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("no gallery density persisted", !("galleryDensity" in savedAfterTap));
 
-  // ভিডিও bar (owner, 2026-12-15): tapping opens the dark mosaic
-  // collage with his wish templates; a tile tap opens that template.
-  const wishBtn = () => d.querySelector("#wishOrientationPicker .bare-gallery-btn");
-  const wishCardIds = () =>
-    new Set([...d.querySelectorAll("#wishTemplatesGrid .template-card")].map((c) => c.dataset.templateId));
-  check("wish gallery icon is a bare svg toggle too",
-    wishBtn().querySelector("svg.orientation-svg-icon") &&
-    wishBtn().textContent.trim() === "" &&
-    wishBtn().getAttribute("aria-pressed") === "false");
-  click(wishBtn());
+  // ভিডিও gallery (owner, 2026-12-15 ~15:27): the ভিডিও button
+  // already brought us here — the dark mosaic with his wish
+  // templates is the section view; a tile tap opens that template.
+  const wishCardIds = () => new Set(mosaicIds());
   const mosaic = d.querySelector("#galleryMosaic");
   const mosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
-  check("wish gallery icon opens the mosaic collage",
+  check("ভিডিও gallery is the mosaic collage (wish mode, in its mount)",
     Boolean(mosaic) && !mosaic.classList.contains("hidden") &&
-    wishBtn().getAttribute("aria-pressed") === "true");
+    mosaic.dataset.mode === "wish" &&
+    mosaic.parentElement.id === "wishMosaicMount");
+  check("wish bar: one category button (ছবি) + 2 direction icons, no gallery icon",
+    d.querySelectorAll("#wishMediaTabs .category-select-btn").length === 1 &&
+    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ছবি") &&
+    d.querySelectorAll("#wishOrientationPicker button").length === 2 &&
+    !d.querySelector("#wishOrientationPicker .bare-gallery-btn"));
   check("mosaic holds the current wish templates (virtualised pool)",
     mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
     wishCardIds().size === 14 &&
     mosaicTiles.length > 0 &&
     mosaicTiles.every((t) => wishCardIds().has(t.dataset.templateId) &&
       t.querySelector(".gallery-mosaic-thumb .artwork-sheet.is-wish")));
-  check("mosaic has an icon-only close button, no reference text",
-    Boolean(mosaic.querySelector(".gallery-mosaic-close svg")) &&
-    mosaic.querySelector(".gallery-mosaic-close").textContent.trim() === "");
-  // Template proportions at this 1024px test viewport: ~10px gap
-  // band and tile width ~16.7% of the screen (5 full columns +
-  // partial bleed at desktop); uniform portrait tiles, exactly
-  // two alternating heights.
+  check("mosaic has no ✕ close button (it is the page)",
+    !mosaic.querySelector(".gallery-mosaic-close"));
   const mosaicGap = Number(mosaic.dataset.gap);
   const mosaicTileW = Number(mosaic.dataset.tileW);
   check("mosaic gap ~10px, tile width ~16.7% of screen",
@@ -1036,27 +1092,20 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   });
   check("mosaic gaps all equal between mixed tiles",
     mosaicGapPairs > 0 && mosaicGapsEqual);
-  click(mosaic.querySelector(".gallery-mosaic-close"));
-  await sleep(120);
-  check("mosaic close returns to the normal grid",
-    mosaic.classList.contains("hidden") &&
-    wishBtn().getAttribute("aria-pressed") === "false");
-  // Occasion chips filter the mosaic exactly like the grid.
+  // Occasion chips filter the mosaic tiles in place.
   const wishBdayChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
   click(wishBdayChip);
-  click(wishBtn());
   check("mosaic follows the occasion filter",
     mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
     wishCardIds().size > 0 && wishCardIds().size < 14 &&
     [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")]
       .every((t) => wishCardIds().has(t.dataset.templateId)));
-  click(mosaic.querySelector(".gallery-mosaic-close"));
-  await sleep(120);
   const wishAllChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "সব");
   click(wishAllChip);
-  // Reopen: NO auto-drift (template behaviour) — idle mosaic
-  // stays still; dragging moves BOTH axes and opens nothing.
-  click(wishBtn());
+  check("সব chip restores the full wish mosaic",
+    mosaic.dataset.totalTemplates === "14" && !mosaic.classList.contains("hidden"));
+  // NO auto-drift (template behaviour) — idle mosaic stays
+  // still; dragging moves BOTH axes and opens nothing.
   const idleMosaicTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
   const idleMosaicTransform = idleMosaicTile.style.transform;
   await sleep(400);
@@ -1125,10 +1174,25 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     zoomAfterXY && zoomAfterXY[0] - zoomBeforeXY[0] > 30 &&
     zoomAfterXY[1] - zoomBeforeXY[1] > 20 &&
     !mosaic.classList.contains("hidden"));
-  click(mosaic.querySelector(".gallery-mosaic-close"));
-  await sleep(120);
-  // Reopen and tap a tile: that template's editor opens, mosaic closes.
-  click(wishBtn());
+  // Wish category banner: ছবি -> ভিডিও স্লাইডশো swaps the tile
+  // set (slideshow badge) and the button label.
+  click(d.querySelector("#wishMediaTabs .category-select-btn"));
+  const wishCatOptions = [...d.querySelectorAll("#wishMediaTabs .category-select-option")];
+  check("wish banner opens with ছবি / ভিডিও স্লাইডশো",
+    wishCatOptions.length === 2 &&
+    wishCatOptions[0].textContent === "ছবি" &&
+    wishCatOptions[1].textContent === "ভিডিও স্লাইডশো");
+  click(wishCatOptions[1]);
+  check("ভিডিও স্লাইডশো picked: label + slideshow tiles",
+    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ভিডিও স্লাইডশো") &&
+    Boolean(mosaic.querySelector(".wish-media-badge")) &&
+    mosaic.dataset.totalTemplates === "14");
+  click(d.querySelector("#wishMediaTabs .category-select-btn"));
+  click([...d.querySelectorAll("#wishMediaTabs .category-select-option")][0]);
+  check("back to ছবি: label restored",
+    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ছবি") &&
+    !d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("স্লাইডশো"));
+  // Tap a tile: that template's editor opens, mosaic closes.
   const firstMosaicTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
   const mosaicTileId = firstMosaicTile.dataset.templateId;
   // A short pointer tap (tiny jitter, under the 14px threshold)
@@ -1147,25 +1211,21 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     !mosaic.classList.contains("hidden") &&
     mosaic.dataset.mode === "wish" &&
     d.querySelector("#editorView").classList.contains("hidden"));
-  click(mosaic.querySelector(".gallery-mosaic-close"));
-  await sleep(120);
-  // Back rule on the grid: card -> editor -> back lands on the
-  // same grid section.
-  click(d.querySelector('.header-nav .nav-link[data-nav="wishes-invites"]'));
-  await sleep(60);
-  const gridCard = d.querySelector("#wishTemplatesGrid .template-card");
-  click(gridCard);
-  check("grid card opens the editor",
+  // Browser back from the editor also returns to the same
+  // ভিডিও gallery (tap the tile again, then history.back()).
+  const againTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
+  ptr(w, againTile, "pointerdown", 300, 300);
+  ptr(w, againTile, "pointerup", 300, 300);
+  check("tile tap reopens the editor",
     !d.querySelector("#editorView").classList.contains("hidden"));
-  click(d.querySelector("#backToGalleryBtn"));
-  await sleep(120);
-  check("back from editor returns to the same grid section",
+  w.history.back();
+  await sleep(160);
+  check("browser back from editor returns to the ভিডিও gallery",
     d.querySelector("#editorView").classList.contains("hidden") &&
     !d.querySelector("#wishes-invites").classList.contains("hidden") &&
-    mosaic.classList.contains("hidden"));
-  // Reopen the same template's editor: the checks below work
-  // inside it.
-  click(d.querySelector(`#wishTemplatesGrid .template-card[data-template-id="${mosaicTileId}"]`));
+    !mosaic.classList.contains("hidden") &&
+    mosaic.dataset.mode === "wish" &&
+    w.location.hash === "#gallery-wish");
 
   // Header: brand left (icon + স্মৃতিঘর only), the two section
   // buttons centred as separate buttons, profile at the right.
@@ -1196,13 +1256,90 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     Boolean(d.querySelector("#frameCategoryTabs.filter-tabs .tab-btn")) &&
     Boolean(d.querySelector("#wishOccasionTabs.filter-tabs .tab-btn")));
 
-  // Category chips still combine with the photo-type filter.
+  // Category chips filter the ছবি mosaic tiles in place.
+  click(d.querySelector('[data-nav="photo-frames"]'));
+  await sleep(120);
   const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
   click(bdayChip);
-  const bdayCards = [...d.querySelectorAll("#frameGalleryGrid .template-card")];
-  check("category filter still applies in real mode",
-    bdayCards.length > 0 && bdayCards.length < 75 &&
-    bdayCards.some((c) => c.dataset.templateId === "frame-8r-brday-calendar"));
+  const bdayIds = mosaicIds();
+  check("category filter applies to the mosaic in real mode",
+    bdayIds.length > 0 && bdayIds.length < 75 &&
+    bdayIds.includes("frame-8r-brday-calendar") &&
+    mosaic.dataset.mode === "frame");
+}
+
+console.log("== DOM: old hashes land on the galleries; deep link back (2026-12-15) ==");
+{
+  // Landed on an old grid hash: normalised to the gallery hash.
+  const landed = new JSDOM(html, {
+    url: "https://smritighor.test/#wishes-invites",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+  });
+  landed.window.HTMLElement.prototype.scrollIntoView = function () {};
+  const landedScript = landed.window.document.createElement("script");
+  landedScript.textContent = js;
+  landed.window.document.body.appendChild(landedScript);
+  const ld = landed.window.document;
+  check("landed #wishes-invites opens the ভিডিও gallery, hash normalised",
+    landed.window.location.hash === "#gallery-wish" &&
+    ld.querySelector("#galleryMosaic").dataset.mode === "wish" &&
+    !ld.querySelector("#wishes-invites").classList.contains("hidden"));
+  landed.window.close();
+
+  const dom = makeDom(null);
+  const d = dom.window.document;
+  const w = dom.window;
+  for (const [hash, mode, section] of [
+    ["#photo-frames", "frame", "#photo-frames"],
+    ["#home", "frame", "#photo-frames"],
+    ["#wishes-invites", "wish", "#wishes-invites"],
+    ["#gallery-frame", "frame", "#photo-frames"],
+  ]) {
+    w.location.hash = hash;
+    w.dispatchEvent(new w.HashChangeEvent("hashchange"));
+    await sleep(60);
+    check(`hash ${hash} goes to the ${mode} gallery`,
+      d.querySelector("#galleryMosaic").dataset.mode === mode &&
+      !d.querySelector(section).classList.contains("hidden") &&
+      d.querySelector("#editorView").classList.contains("hidden"));
+  }
+  // Hash into a wish template from the ছবি gallery: back
+  // returns to where we came from (the ছবি gallery).
+  w.location.hash = "#editor/birthday-classic";
+  w.dispatchEvent(new w.HashChangeEvent("hashchange"));
+  await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
+  check("deep link opens the wish editor",
+    !d.querySelector("#editorView").classList.contains("hidden"));
+  click(d.querySelector("#backToGalleryBtn"));
+  await sleep(160);
+  check("hash-editor back returns to the gallery we came from",
+    d.querySelector("#editorView").classList.contains("hidden") &&
+    d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
+    w.location.hash === "#gallery-frame");
+  dom.window.close();
+
+  // Landed straight on #editor/<id>: back returns to the
+  // template's own (ভিডিও) gallery.
+  const deep = new JSDOM(html, {
+    url: "https://smritighor.test/#editor/birthday-classic",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+  });
+  deep.window.HTMLElement.prototype.scrollIntoView = function () {};
+  const deepScript = deep.window.document.createElement("script");
+  deepScript.textContent = js;
+  deep.window.document.body.appendChild(deepScript);
+  const dd = deep.window.document;
+  check("landed deep link opens the editor",
+    !dd.querySelector("#editorView").classList.contains("hidden"));
+  click(dd.querySelector("#backToGalleryBtn"));
+  await sleep(160);
+  check("landed deep-link back returns to the template's own ভিডিও gallery",
+    dd.querySelector("#editorView").classList.contains("hidden") &&
+    dd.querySelector("#galleryMosaic").dataset.mode === "wish" &&
+    deep.window.location.hash === "#gallery-wish");
+  deep.window.close();
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

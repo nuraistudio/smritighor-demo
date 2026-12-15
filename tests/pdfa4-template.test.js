@@ -85,35 +85,41 @@ function makeDom() {
   return dom;
 }
 const click = (el) =>
-  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 
 (async () => {
   const dom = makeDom();
   const d = dom.window.document;
 
-  console.log("== Gallery: safe-zone sizes only (no size bar since 2026-12-15) ==");
+  console.log("== Gallery: safe-zone sizes only in the mosaic set (gallery-first, 2026-12-15) ==");
   check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
+  check("ছবি gallery mosaic is the section view (75 designs)",
+    d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  const mosaicIds = () =>
+    (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
   const OFFERED = ["3R", "4R", "5R", "6R", "A4"];
   const NOT_OFFERED = ["8R", "10R"];
   for (const code of OFFERED) {
     const id = `frame-${code.toLowerCase()}-pdf-fullpage`;
-    const ok = await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
-    check(`card ${id} rendered`, ok);
+    check(`mosaic set includes ${id}`, mosaicIds().includes(id));
   }
   for (const code of NOT_OFFERED) {
     const id = `frame-${code.toLowerCase()}-pdf-fullpage`;
-    check(`card ${id} NOT offered (safe-zone)`, !d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
+    check(`mosaic set excludes ${id} (safe-zone)`, !mosaicIds().includes(id));
   }
 
-  console.log("== A4 card structure (the design's native size) ==");
-  await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-pdf-fullpage"]'));
-  const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-pdf-fullpage"]');
-  check("card exists", Boolean(card));
-  if (card) {
-    check("card title", card.querySelector(".template-card-title").textContent === "বড় ছবি + ৩টি ছোট ফ্রেম");
-    check("card price ৳২০ (owner price table)", card.querySelector(".price-tag").textContent.includes("৳২০"));
-    check("card slot info ৪টি", card.querySelector(".template-card-footer span").textContent.includes("৪টি ছবির স্লট"));
-    const sheet = card.querySelector(".artwork-sheet");
+  console.log("== A4 design structure (editor, native size) ==");
+  dom.window.location.hash = "#editor/frame-a4-pdf-fullpage";
+  dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
+  await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
+  check("editor title", d.querySelector("#editorTemplateTitle").textContent === "বড় ছবি + ৩টি ছোট ফ্রেম");
+  check("editor price ৳২০ (owner price table)", d.querySelector("#checkoutPrice").textContent.includes("৳২০"));
+  const sheet = [...d.querySelectorAll(".artwork-sheet.is-pdf-fullpage")]
+    .find((el) => el.closest("#editorView"));
+  check("sheet exists", Boolean(sheet));
+  if (sheet) {
     check("sheet has-artwork + is-pdf-fullpage", sheet.classList.contains("has-artwork") && sheet.classList.contains("is-pdf-fullpage"));
     check("sheet aspect A4 exact", (sheet.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
     const bg = sheet.querySelector("img.artwork-bg");
@@ -127,9 +133,9 @@ const click = (el) =>
   }
 
   console.log("== Editor: draft seeding ==");
-  if (card) click(card);
+  // A4 editor already open from the structure check above.
   const findEditorSheet = () =>
-    [...d.querySelectorAll(".artwork-sheet.is-pdf-fullpage")].find((s) => !s.closest("#frameGalleryGrid"));
+    [...d.querySelectorAll(".artwork-sheet.is-pdf-fullpage")].find((s) => s.closest("#editorView"));
   const opened = await until(() => Boolean(findEditorSheet()));
   const editorSheet = findEditorSheet();
   check("editor sheet renders pdf-fullpage layout", opened && Boolean(editorSheet));

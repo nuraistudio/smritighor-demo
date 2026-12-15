@@ -72,7 +72,7 @@ function makeDom(seedUser) {
   window.document.body.appendChild(script);
   return dom;
 }
-const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 
 console.log("== DOM: logged out ==");
 {
@@ -93,28 +93,34 @@ console.log("== DOM: logged out ==");
   click(d.body);
   check("B2 menu closes on outside click", menu.classList.contains("hidden"));
 
-  console.log("== DOM: cards (Part A) ==");
-  const frameCards = d.querySelectorAll("#frameGalleryGrid .template-card");
-  check("A frame cards rendered", frameCards.length > 0);
-  const frameFooter = frameCards[0].querySelector(".template-card-footer span");
-  check("A4 frame footer = slots", /ছবির স্লট/.test(frameFooter.textContent));
-  const wishCards0 = d.querySelectorAll("#wishTemplatesGrid .template-card");
-  check("A wish cards rendered (14)", wishCards0.length === 14);
-  // Switch wish gallery to video mode via its tab
-  const tabs = d.querySelectorAll("#wishMediaTabs .tab-btn");
-  const videoTab = [...tabs].find((b) => b.textContent.includes("ভিডিও"));
-  click(videoTab);
-  const wishCards = d.querySelectorAll("#wishTemplatesGrid .template-card");
-  let allDuration = true, anyCountdown = false;
-  wishCards.forEach((c) => {
-    const f = c.querySelector(".template-card-footer span").textContent;
-    if (!/[০-৯]+:[০-৯]+/.test(f)) allDuration = false;
-    if (f.includes("কাউন্টডাউন")) anyCountdown = true;
-  });
-  check("A4 wish video footers show duration", allDuration);
-  check("A4 no কাউন্টডাউন in wish footers", !anyCountdown);
-  const title = wishCards[0].querySelector(".template-card-title");
-  check("A3 card title element present", !!title);
+  console.log("== DOM: gallery mosaics (Part A, gallery-first 2026-12-15) ==");
+  const mosaic = d.querySelector("#galleryMosaic");
+  check("A frame gallery mosaic rendered (75 designs)",
+    mosaic.dataset.mode === "frame" && mosaic.dataset.totalTemplates === "75" &&
+    mosaic.querySelectorAll(".gallery-mosaic-tile").length > 0);
+  check("A frame price note ৳২০",
+    d.querySelector("#framePriceNote").textContent.includes("৳২০"));
+  click(d.querySelector('[data-nav="wishes-invites"]'));
+  check("A wish gallery mosaic rendered (14 designs)",
+    mosaic.dataset.mode === "wish" && mosaic.dataset.totalTemplates === "14");
+  const wishSelectBtn = d.querySelector("#wishMediaTabs .category-select-btn");
+  check("A wish category button starts as ছবি",
+    wishSelectBtn.textContent.includes("ছবি") && !wishSelectBtn.textContent.includes("স্লাইডশো"));
+  click(wishSelectBtn);
+  const wishOptions = d.querySelectorAll("#wishMediaTabs .category-select-option");
+  check("A wish category banner opens with 2 options",
+    wishOptions.length === 2 &&
+    !d.querySelector("#wishMediaTabs .category-select-banner").classList.contains("hidden"));
+  click([...wishOptions].find((b) => b.textContent.includes("স্লাইডশো")));
+  check("A wish category button now ভিডিও স্লাইডশো",
+    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ভিডিও স্লাইডশো"));
+  check("A wish tiles carry the slideshow badge",
+    Boolean(mosaic.querySelector(".wish-media-badge")));
+  check("A no কাউন্টডাউন in the wish gallery",
+    !d.querySelector("#wishes-invites").textContent.includes("কাউন্টডাউন"));
+  check("A3 tile aria-label carries the template title",
+    [...mosaic.querySelectorAll(".gallery-mosaic-tile")].some((t) => (t.getAttribute("aria-label") || "").length > 0));
+  click(d.querySelector('[data-nav="photo-frames"]'));
 
   console.log("== DOM: আমার ডিজাইন with no selection ==");
   click(d.getElementById("profileBtn"));
@@ -160,8 +166,8 @@ console.log("== DOM: owner login -> admin ==");
   check("B4 owner toast", d.getElementById("siteToast").textContent.includes("অ্যাডমিন মোড"));
   check("B3 admin badge visible for owner", !d.getElementById("profileAdminBadge").classList.contains("hidden"));
   // Open a frame template editor -> admin design-upload card visible
-  const firstFrame = d.querySelector("#frameGalleryGrid .template-card");
-  click(firstFrame);
+  const firstTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
+  click(firstTile);
   check("B editor opens", !d.getElementById("editorView").classList.contains("hidden"));
   check("B4 design-upload panel visible in arrange mode",
     !d.getElementById("designUploadGroup").classList.contains("hidden"));

@@ -90,7 +90,7 @@ function makeDom(seedUser) {
 }
 
 const click = (el) =>
-  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 function setFiles(window, input, files) {
   Object.defineProperty(input, "files", { configurable: true, value: files });
 }
@@ -225,7 +225,9 @@ function fireChange(window, input) {
     db2.close();
 
     // Regression spot-checks
-    check("frame gallery still rendered", d.querySelectorAll("#frameGalleryGrid .template-card").length > 0);
+    check("frame gallery mosaic still rendered",
+      d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
+      d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile").length > 0);
     check("editor design-upload panel still present", !!d.getElementById("designUploadGroup"));
     dom.window.close();
   }

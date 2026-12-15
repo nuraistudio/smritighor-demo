@@ -83,28 +83,34 @@ function makeDom() {
   return dom;
 }
 const click = (el) =>
-  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 
 (async () => {
   const dom = makeDom();
   const d = dom.window.document;
 
-  console.log("== Gallery: all 7 sizes (no size bar since 2026-12-15) ==");
+  console.log("== Gallery: all 7 sizes in the mosaic set (gallery-first, 2026-12-15) ==");
   check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
+  check("ছবি gallery mosaic is the section view (75 designs)",
+    d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  const mosaicIds = () =>
+    (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
   const SIZES = ["3R", "4R", "5R", "6R", "8R", "10R", "A4"];
   for (const code of SIZES) {
     const id = `frame-${code.toLowerCase()}-brday-calendar`;
-    const ok = await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
-    check(`card ${id} rendered`, ok);
+    check(`mosaic set includes ${id}`, mosaicIds().includes(id));
   }
 
-  console.log("== A4 card structure (the design's native size) ==");
-  await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-brday-calendar"]'));
-  const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-a4-brday-calendar"]');
-  check("card title", card.querySelector(".template-card-title").textContent === "BR Day জন্মদিন ক্যালেন্ডার ফ্রেম");
-  check("card price ৳২০ (owner price table)", card.querySelector(".price-tag").textContent.includes("৳২০"));
-  check("card slot info ৫টি", card.querySelector(".template-card-footer span").textContent.includes("৫টি ছবির স্লট"));
-  const sheet = card.querySelector(".artwork-sheet");
+  console.log("== A4 design structure (editor, native size) ==");
+  dom.window.location.hash = "#editor/frame-a4-brday-calendar";
+  dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
+  await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
+  check("editor title", d.querySelector("#editorTemplateTitle").textContent === "BR Day জন্মদিন ক্যালেন্ডার ফ্রেম");
+  check("editor price ৳২০ (owner price table)", d.querySelector("#checkoutPrice").textContent.includes("৳২০"));
+  const sheet = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")]
+    .find((el) => el.closest("#editorView"));
   check("sheet has-artwork + is-brday-calendar", sheet.classList.contains("has-artwork") && sheet.classList.contains("is-brday-calendar"));
   check("sheet aspect A4", (sheet.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
   const bg = sheet.querySelector("img.artwork-bg");
@@ -128,15 +134,18 @@ const click = (el) =>
   check("name font Great Vibes stack", sheet.querySelector(".brday-name").style.fontFamily.includes("Great Vibes"));
   check("message element from design", sheet.querySelector(".brday-message") && sheet.querySelector(".brday-message").textContent.includes("Born to shine, made to inspire"));
 
-  console.log("== 4R card aspect ==");
-  await until(() => d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-4r-brday-calendar"]'));
-  const card4r = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-4r-brday-calendar"]');
-  check("4R sheet aspect 4 / 6", (card4r.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("4 / 6"));
+  console.log("== 4R design aspect ==");
+  dom.window.location.hash = "#editor/frame-4r-brday-calendar";
+  dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
+  await until(() => d.querySelector("#editorTemplateTitle").textContent.includes("BR Day"));
+  const sheet4r = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")]
+    .find((el) => el.closest("#editorView"));
+  check("4R sheet aspect 4 / 6", (sheet4r.style.getPropertyValue("--frame-aspect") || "").includes("4 / 6"));
 
   console.log("== Editor: draft seeding ==");
-  click(card4r);
+  // 4R editor already open from the aspect check above.
   const findEditorSheet = () =>
-    [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => !s.closest("#frameGalleryGrid"));
+    [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => s.closest("#editorView"));
   const opened = await until(() => Boolean(findEditorSheet()));
   const editorSheet = findEditorSheet();
   check("editor sheet renders brday layout", opened && Boolean(editorSheet));

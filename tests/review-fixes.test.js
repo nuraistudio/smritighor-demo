@@ -86,7 +86,7 @@ function makeDom(seedUser, extraSeed) {
   window.document.body.appendChild(script);
   return dom;
 }
-const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+const click = (el) => el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
 
 (async () => {
@@ -94,14 +94,20 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
   {
     const dom = makeDom(null);
     const d = dom.window.document;
-    const frameCard = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-8r-brday-calendar"]');
-    check("frame card exists at 8R", Boolean(frameCard));
-    check("frame card price ৳২০", frameCard && frameCard.querySelector(".price-tag").textContent.trim() === "৳২০");
+    const mosaicIds = () =>
+      (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
+    check("frame mosaic set includes BR Day 8R", mosaicIds().includes("frame-8r-brday-calendar"));
+    dom.window.location.hash = "#editor/frame-8r-brday-calendar";
+    dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
+    await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
+    check("frame editor price ৳২০", d.querySelector("#checkoutPrice").textContent.trim() === "৳২০");
     check("frame price note ৳২০", d.querySelector("#framePriceNote").textContent.includes("৳২০"));
     click(d.querySelector('[data-nav="wishes-invites"]'));
-    await until(() => d.querySelector('#wishTemplatesGrid .template-card[data-template-id="birthday-classic"]'));
-    const wishCard = d.querySelector('#wishTemplatesGrid .template-card[data-template-id="birthday-classic"]');
-    check("wish card price ৳৫০", wishCard && wishCard.querySelector(".price-tag").textContent.trim() === "৳৫০");
+    check("wish mosaic set includes birthday-classic", mosaicIds().includes("birthday-classic"));
+    dom.window.location.hash = "#editor/birthday-classic";
+    dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
+    await until(() => d.querySelector("#checkoutPrice").textContent.trim() === "৳৫০");
+    check("wish editor price ৳৫০", d.querySelector("#checkoutPrice").textContent.trim() === "৳৫০");
     check("wish price note ৳৫০", d.querySelector("#wishPriceNote").textContent.includes("৳৫০"));
   }
 
@@ -111,16 +117,18 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     const d = dom.window.document;
     const chips = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].map((b) => b.textContent);
     check("frame chips = সব + 6 categories", chips.length === 7 && chips[0] === "সব" && chips.includes("জন্মদিন") && chips.includes("ভ্রমণ"));
-    const allCount = d.querySelectorAll("#frameGalleryGrid .template-card").length;
+    const mosaicIds = () =>
+      (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",").filter(Boolean);
+    const allCount = Number(d.querySelector("#galleryMosaic").dataset.totalTemplates);
     const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
     click(bdayChip);
-    const filtered = [...d.querySelectorAll("#frameGalleryGrid .template-card")];
+    const filtered = mosaicIds();
     check("filter reduces the gallery", filtered.length > 0 && filtered.length < allCount);
-    check("birthday filter keeps BR Day", filtered.some((c) => c.dataset.templateId === "frame-8r-brday-calendar"));
-    check("birthday filter drops travel", !filtered.some((c) => c.dataset.templateId === "frame-8r-travel-4"));
+    check("birthday filter keeps BR Day", filtered.includes("frame-8r-brday-calendar"));
+    check("birthday filter drops travel", !filtered.includes("frame-8r-travel-4"));
     const allChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "সব");
     click(allChip);
-    check("সব restores the gallery", d.querySelectorAll("#frameGalleryGrid .template-card").length === allCount);
+    check("সব restores the gallery", Number(d.querySelector("#galleryMosaic").dataset.totalTemplates) === allCount);
 
     click(d.querySelector('[data-nav="wishes-invites"]'));
     await until(() => d.querySelectorAll("#wishOccasionTabs .tab-btn").length > 0);
@@ -128,9 +136,9 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("wish chips = সব + 9 occasions", wChips.length === 10 && wChips.includes("আকিকা") && wChips.includes("ধন্যবাদ"));
     const akikaChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "আকিকা");
     click(akikaChip);
-    const wFiltered = [...d.querySelectorAll("#wishTemplatesGrid .template-card")];
+    const wFiltered = mosaicIds();
     check("akika filter shows only akika (2)", wFiltered.length === 2);
-    check("akika filter drops birthday", !wFiltered.some((c) => c.dataset.templateId === "birthday-classic"));
+    check("akika filter drops birthday", !wFiltered.includes("birthday-classic"));
   }
 
   console.log("== DOM guest: BR Day editor preview keeps artwork (item 11 regression) ==");
@@ -145,12 +153,12 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
       d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn").length === 2);
     check("artwork orientation guard still in source",
       js.includes('if (template.artwork && orientation === "landscape") orientation = "vertical"'));
-    const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-8r-brday-calendar"]');
-    click(card);
+    dom.window.location.hash = "#editor/frame-8r-brday-calendar";
+    dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     const sheet = await until(() =>
-      [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => !s.closest("#frameGalleryGrid"))
+      [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => s.closest("#editorView"))
     );
-    const editorSheet = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => !s.closest("#frameGalleryGrid"));
+    const editorSheet = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")].find((s) => s.closest("#editorView"));
     check("editor sheet renders", Boolean(sheet && editorSheet));
     if (editorSheet) {
       check("sheet keeps artwork in landscape state", editorSheet.classList.contains("has-artwork"));
@@ -164,8 +172,8 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
   {
     const dom = makeDom(null);
     const d = dom.window.document;
-    const card = d.querySelector('#frameGalleryGrid .template-card[data-template-id="frame-8r-brday-calendar"]');
-    click(card);
+    dom.window.location.hash = "#editor/frame-8r-brday-calendar";
+    dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
     check("checkout label is ফাইল মূল্য", d.querySelector("#checkoutLabel").textContent === "ফাইল মূল্য");
     check("checkout price ৳২০", d.querySelector("#checkoutPrice").textContent.trim() === "৳২০");
@@ -196,8 +204,8 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     const dom = makeDom(null);
     const d = dom.window.document;
     click(d.querySelector('[data-nav="wishes-invites"]'));
-    await until(() => d.querySelector('#wishTemplatesGrid .template-card[data-template-id="birthday-classic"]'));
-    click(d.querySelector('#wishTemplatesGrid .template-card[data-template-id="birthday-classic"]'));
+    dom.window.location.hash = "#editor/birthday-classic";
+    dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
     check("invite extras stay hidden for wishes", d.querySelector("#inviteExtrasCard").classList.contains("hidden"));
     check("checkout price for wish ৳৫০", d.querySelector("#checkoutPrice").textContent.trim() === "৳৫০");
@@ -255,7 +263,9 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     window.document.body.appendChild(script);
     const d = window.document;
     check("affiliate section stays hidden via #affiliate", d.querySelector("#affiliate").classList.contains("hidden"));
-    check("landing still visible", !d.querySelector("#landingHomeView").classList.contains("hidden"));
+    check("landing stays hidden (gallery-first)", d.querySelector("#landingHomeView").classList.contains("hidden"));
+    check("ছবি gallery visible instead", !d.querySelector("#photo-frames").classList.contains("hidden") &&
+      d.querySelector("#galleryMosaic").dataset.mode === "frame");
   }
 
   console.log("== DOM owner: দেখা / সাজানো toggle in profile menu ==");
@@ -277,10 +287,10 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("switch OFF again in সাজানো", d.querySelector("#profileViewToggle").getAttribute("aria-checked") === "false");
     check("arrange persisted", w.localStorage.getItem("smritighor-view-mode") === "arrange");
     // price label identical in both modes
-    const priceArrange = d.querySelector('#frameGalleryGrid .template-card .price-tag').textContent.trim();
+    const priceArrange = d.querySelector("#framePriceNote").textContent.trim();
     click(d.querySelector("#profileViewToggle"));
-    const priceView = d.querySelector('#frameGalleryGrid .template-card .price-tag').textContent.trim();
-    check("price label identical in both modes", priceArrange === priceView && priceArrange === "৳২০");
+    const priceView = d.querySelector("#framePriceNote").textContent.trim();
+    check("price label identical in both modes", priceArrange === priceView && priceArrange.includes("৳২০"));
   }
 
   console.log("== DOM owner: stored দেখা choice survives reload; logout clears it ==");

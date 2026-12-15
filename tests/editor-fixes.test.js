@@ -113,22 +113,21 @@ function makeDom(seedUser) {
   return dom;
 }
 const click = (el) =>
-  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true }));
+  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
 function tap(window, el) {
   const opts = { bubbles: true, clientX: 40, clientY: 40 };
   el.dispatchEvent(new window.MouseEvent("pointerdown", opts));
   el.dispatchEvent(new window.MouseEvent("pointerup", opts));
 }
 const editorSheetOutside = (d, cls) =>
-  [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => !s.closest("#frameGalleryGrid"));
+  [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => s.closest("#editorView"));
 async function openCard(dom, sizeCode, id) {
-  // sizeCode is historical: the gallery size bar was removed
-  // (2026-12-15) — every design now shows at its native size.
-  const d = dom.window.document;
-  await until(() => d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`));
-  const card = d.querySelector(`#frameGalleryGrid .template-card[data-template-id="${id}"]`);
-  if (card) click(card);
-  return card;
+  // Gallery-first (2026-12-15 afternoon): no grid cards — open
+  // the template through its #editor/<id> deep link instead.
+  const w = dom.window;
+  w.location.hash = `#editor/${id}`;
+  w.dispatchEvent(new w.HashChangeEvent("hashchange"));
+  await until(() => !w.document.querySelector("#editorView").classList.contains("hidden"));
 }
 
 (async () => {
