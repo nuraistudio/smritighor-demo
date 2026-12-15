@@ -3,7 +3,7 @@
    Run: NODE_PATH=/tmp/smriti-test/node_modules node tests/pdfa4-template.test.js
    Covers: registration in the baby section for exactly the safe-zone
    sizes (3R/4R/5R/6R/A4 — 8R/10R would crop the middle frame), the
-   artwork-layer sheet structure (hero photo → overlay → 3 window photos
+   artwork-layer sheet structure (hero + 3 window photos behind overlay
    → Italianno name), the exact-A4 export size (2480×3508), the overlay
    asset's real dimensions, the owner's font record, and the designer-
    crop default photo transforms reaching the editor draft. */
@@ -33,7 +33,7 @@ async function until(fn, timeout = 4000) {
 
 console.log("== Static checks ==");
 check("PDFA4_ARTWORK spec present", js.includes("const PDFA4_ARTWORK = {"));
-check("overlay asset path", js.includes('src: "assets/artwork-pdfa4-overlay.webp"'));
+check("overlay asset path (transparent windows)", js.includes('src: "assets/artwork-pdfa4-windows-overlay.webp"'));
 check("layout id pdf-fullpage", js.includes('layout: "pdf-fullpage"'));
 check("registered inside PRINT_SIZES loop", js.includes("frame-${sizeKey}-pdf-fullpage"));
 check("safe-zone size gate", js.includes('["3R", "4R", "5R", "6R", "A4"].includes(size.id)'));
@@ -47,7 +47,7 @@ check("DOM builder present", js.includes("function buildPdfFullpageArtworkSheet(
 check("CSS .pdfa4-name present", css.includes(".pdfa4-name {"));
 check("A4 exact inches (2480x3508 export)", js.includes("widthIn: 8.2677, heightIn: 11.6929"));
 
-const overlayPath = path.join(root, "assets", "artwork-pdfa4-overlay.webp");
+const overlayPath = path.join(root, "assets", "artwork-pdfa4-windows-overlay.webp");
 check("overlay asset exists", fs.existsSync(overlayPath));
 if (fs.existsSync(overlayPath)) {
   const buf = fs.readFileSync(overlayPath);
@@ -123,7 +123,15 @@ const click = (el) =>
     check("sheet has-artwork + is-pdf-fullpage", sheet.classList.contains("has-artwork") && sheet.classList.contains("is-pdf-fullpage"));
     check("sheet aspect A4 exact", (sheet.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
     const bg = sheet.querySelector("img.artwork-bg");
-    check("overlay img present", Boolean(bg) && bg.getAttribute("src") === "assets/artwork-pdfa4-overlay.webp");
+    check("overlay img present", Boolean(bg) && bg.getAttribute("src") === "assets/artwork-pdfa4-windows-overlay.webp");
+    {
+      const kids = [...sheet.children];
+      const oi = kids.findIndex((el) => el.classList.contains("artwork-overlay"));
+      const boxIdx = kids.map((el, i) => (el.classList.contains("photo-slot-box") ? i : -1)).filter((i) => i > -1);
+      check("all 4 photos behind overlay", oi > -1 && boxIdx.length === 4 && boxIdx.every((i) => i < oi));
+      const ni = kids.findIndex((el) => el.classList.contains("pdfa4-name"));
+      check("name above overlay", ni > oi);
+    }
     check("4 photo boxes (hero + 3 windows)", sheet.querySelectorAll(".photo-slot-box").length === 4);
     check("hero box first", sheet.querySelector(".photo-slot-box").classList.contains("pdfa4-hero"));
     const nameEl = sheet.querySelector(".pdfa4-name");

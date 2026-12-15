@@ -57,6 +57,37 @@ check("grid-12 export radius 0", js.includes("drawRoundedImageCover(ctx, loaded1
 check("hero-calendar export hero radius 0", js.includes("photoAreaH, 0, transformsHero[0])"));
 check("circle window kept (birth-info painted disc)", css.includes(".art-photo-circle {") && css.includes("border-radius: 50%"));
 
+console.log("== Static: all photo templates behind the design (owner, 2026-12-15 evening) ==");
+{
+  const boyBlock = js.slice(js.indexOf("boy: {"), js.indexOf("girl: {"));
+  const girlBlock = js.slice(js.indexOf("girl: {"), js.indexOf("const BDAY_ARTWORK"));
+  check("boy artwork has overlay asset", boyBlock.includes('overlaySrc: "assets/artwork-birth-boy-overlay.webp"'));
+  check("overlay asset file exists", fs.existsSync(path.join(root, "assets/artwork-birth-boy-overlay.webp")));
+  check("boy photo disc enlarged behind wreath (0.29W)", boyBlock.includes("rx: 0.29, ry: 0.232"));
+  check("girl artwork has overlay asset", girlBlock.includes('overlaySrc: "assets/artwork-birth-girl-overlay.webp"'));
+  check("girl overlay asset file exists", fs.existsSync(path.join(root, "assets/artwork-birth-girl-overlay.webp")));
+  check("girl photo disc enlarged behind wreath (0.245W)", girlBlock.includes("rx: 0.245, ry: 0.196"));
+  check("birthday artwork has overlay asset", js.includes('overlaySrc: "assets/artwork-birthday-overlay.webp"'));
+  check("birthday overlay asset file exists", fs.existsSync(path.join(root, "assets/artwork-birthday-overlay.webp")));
+  check("brday windows overlay asset", js.includes('src: "assets/artwork-brday-windows-overlay.webp"') &&
+    fs.existsSync(path.join(root, "assets/artwork-brday-windows-overlay.webp")));
+  check("pdfa4 windows overlay asset", js.includes('src: "assets/artwork-pdfa4-windows-overlay.webp"') &&
+    fs.existsSync(path.join(root, "assets/artwork-pdfa4-windows-overlay.webp")));
+  check("window photos expanded behind frame", js.includes("expandedArtRect(rect, 0.004, 0.003)") &&
+    js.includes("expandedArtRect(spec.hero, 0.008, 0.006)"));
+  check("export: frame borders drawn after window photos",
+    js.includes("Frame borders over the window photos' edges") &&
+    js.includes("Painted outline + leaves over the photos' edges"));
+  check(".artwork-overlay pointer-events none", /\.artwork-overlay \{[^}]*pointer-events: none;/.test(cssBlock(/\.artwork-overlay \{[^}]*\}/)));
+  check("DOM builder: photo first, overlay over it", js.includes('overlay.classList.add("artwork-overlay")') &&
+    js.indexOf("sheet.appendChild(circle);\n      const overlay") > -1);
+  check("export loads overlay asset", js.includes("loadImage(artSpec.overlaySrc || artSpec.src)"));
+  check("export does not pre-draw photo-behind artwork", js.includes("photoBehindArtwork") && js.includes("if (!photoBehindArtwork)"));
+  const ellipseAt = js.indexOf("await drawEllipsePhoto(artPhotos[0]");
+  const overlayDrawAt = js.indexOf("Wreath/petals over the photo's edge");
+  check("export draws photo, then overlay over it", ellipseAt > -1 && overlayDrawAt > ellipseAt);
+}
+
 console.log("== Static: hero tap routing (item 1) ==");
 check(".artwork-bg pointer-events none", /\.artwork-bg \{[^}]*pointer-events: none;/.test(cssBlock(/\.artwork-bg \{[^}]*\}/)));
 check(".brday-cal pointer-events none", /\.brday-cal \{[^}]*pointer-events: none;/.test(cssBlock(/\.brday-cal \{[^}]*\}/)));
@@ -96,7 +127,7 @@ check("gesturestart guard wired", js.includes('"gesturestart"'));
 check("body scroll locked from popup too", (js.match(/lockBodyScroll\(\);/g) || []).length >= 2);
 check("clone boxes wired to openPhotoEditor", js.includes('clone.querySelectorAll(".photo-slot-box")'));
 
-function makeDom(seedUser) {
+function makeDom(seedUser, seedState) {
   const dom = new JSDOM(html, {
     url: "https://smritighor.test/",
     runScripts: "dangerously",
@@ -106,6 +137,9 @@ function makeDom(seedUser) {
   window.HTMLElement.prototype.scrollIntoView = function () {};
   if (seedUser) {
     window.localStorage.setItem("smritighor-user", JSON.stringify(seedUser));
+  }
+  if (seedState) {
+    window.localStorage.setItem("smritighor_state_v2", JSON.stringify(seedState));
   }
   const script = window.document.createElement("script");
   script.textContent = js;
@@ -216,6 +250,118 @@ async function openCard(dom, sizeCode, id) {
     }
     check("font-role group visible (admin)", !d.querySelector("#fontRoleControlGroup").classList.contains("hidden"));
     check("design upload group visible (admin)", !d.querySelector("#designUploadGroup").classList.contains("hidden"));
+  }
+
+  console.log("== DOM: boy birth-info photo behind wreath, taps intact ==");
+  {
+    const dom = makeDom(null);
+    const d = dom.window.document;
+    const w = dom.window;
+    // Mosaic tile (same builder) already carries the layer order.
+    const tileSheet = await until(() =>
+      [...d.querySelectorAll(".artwork-sheet.art-variant-boy")].some((sh) => sh.querySelector(".artwork-overlay")))
+      ? [...d.querySelectorAll(".artwork-sheet.art-variant-boy")].find((sh) => sh.querySelector(".artwork-overlay"))
+      : null;
+    check("mosaic tile boy sheet has overlay", Boolean(tileSheet));
+    if (tileSheet) {
+      const kids = [...tileSheet.children];
+      const ci = kids.findIndex((el) => el.classList.contains("art-photo-circle"));
+      const oi = kids.findIndex((el) => el.classList.contains("artwork-overlay"));
+      check("tile: photo disc behind overlay", ci > -1 && oi > ci);
+    }
+    await openCard(dom, "A4", "frame-a4-birth-info");
+    const sheet = await until(() => editorSheetOutside(d, "art-variant-boy"))
+      ? editorSheetOutside(d, "art-variant-boy") : null;
+    check("editor boy sheet renders", Boolean(sheet));
+    if (sheet) {
+      const kids = [...sheet.children];
+      const ci = kids.findIndex((el) => el.classList.contains("art-photo-circle"));
+      const oi = kids.findIndex((el) => el.classList.contains("artwork-overlay"));
+      const bi = kids.findIndex((el) => el.classList.contains("art-band"));
+      check("editor: photo < overlay < text band", ci > -1 && oi > ci && bi > oi);
+      check("overlay img is the boy overlay asset",
+        (kids[oi].getAttribute("src") || "").includes("artwork-birth-boy-overlay.webp"));
+      check("placeholder/photo disc present behind overlay", Boolean(kids[ci].querySelector("img")));
+      tap(w, kids[ci]);
+      const opened = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
+      check("circle tap opens photo editor through overlay", opened);
+      check("editor targets slot 1", d.querySelector("#photoEditTitle").textContent.includes("ছবি ১"));
+      click(d.querySelector("#photoDoneBtn"));
+      // Text tap inside the edit popup still opens the text editor.
+      click(d.querySelector("#editDesignBtn"));
+      const dvOpen = await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
+      check("edit popup opens for boy sheet", dvOpen);
+      const cloneSheet = d.querySelector("#designViewStage .artwork-sheet.art-variant-boy");
+      check("popup clone keeps overlay layer", Boolean(cloneSheet && cloneSheet.querySelector(".artwork-overlay")));
+      const nameEl = cloneSheet && cloneSheet.querySelector(".art-name");
+      if (nameEl) {
+        click(nameEl);
+        const textOpen = await until(() => !d.querySelector("#textEditModal").classList.contains("hidden"));
+        check("name text tap opens text editor", textOpen);
+      }
+    }
+  }
+
+
+  console.log("== DOM: girl birth-info + birthday calendar photos behind design ==");
+  {
+    const dom = makeDom(null, {
+      drafts: {
+        "frame-a4-birth-info": {
+          name: "Ariyan Rahman", date: "২৩ অক্টোবর ২০২৫", message: "", headline: "OUR LIL PRINCESS",
+          details: {}, theme: "baby-pink", font: "hind", printSize: "A4", orientation: "vertical",
+          photos: ["data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>"],
+          photoNames: ["স্যাম্পল ছবি"],
+          photoTransforms: [{ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 }],
+          touched: false,
+        },
+      },
+    });
+    const d = dom.window.document;
+    const w = dom.window;
+    await openCard(dom, "A4", "frame-a4-birth-info");
+    const girl = await until(() => editorSheetOutside(d, "art-variant-girl"))
+      ? editorSheetOutside(d, "art-variant-girl") : null;
+    check("editor girl sheet renders", Boolean(girl));
+    if (girl) {
+      const kids = [...girl.children];
+      const ci = kids.findIndex((el) => el.classList.contains("art-photo-circle"));
+      const oi = kids.findIndex((el) => el.classList.contains("artwork-overlay"));
+      const bi = kids.findIndex((el) => el.classList.contains("art-band"));
+      check("girl: photo < overlay < text band", ci > -1 && oi > ci && bi > oi);
+      check("girl overlay img is the girl overlay asset",
+        (kids[oi].getAttribute("src") || "").includes("artwork-birth-girl-overlay.webp"));
+      tap(w, kids[ci]);
+      const opened = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
+      check("girl circle tap opens photo editor through overlay", opened);
+      click(d.querySelector("#photoDoneBtn"));
+    }
+
+    await openCard(dom, "A4", "frame-a4-birthday-calendar");
+    const bday = await until(() => editorSheetOutside(d, "is-bday-calendar"))
+      ? editorSheetOutside(d, "is-bday-calendar") : null;
+    check("editor birthday-calendar sheet renders", Boolean(bday));
+    if (bday) {
+      const kids = [...bday.children];
+      const oi = kids.findIndex((el) => el.classList.contains("artwork-overlay"));
+      const boxIdx = kids.map((el, i) => (el.classList.contains("photo-slot-box") ? i : -1)).filter((i) => i > -1);
+      check("birthday: all 5 photos behind overlay", oi > -1 && boxIdx.length === 5 && boxIdx.every((i) => i < oi));
+      check("birthday overlay img is the birthday overlay asset",
+        (kids[oi].getAttribute("src") || "").includes("artwork-birthday-overlay.webp"));
+      const bi = kids.findIndex((el) => el.classList.contains("art-band"));
+      check("birthday: text band above overlay", bi > oi);
+      const boxes = bday.querySelectorAll(".photo-slot-box");
+      tap(w, boxes[0]);
+      const openedHero = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
+      check("birthday hero tap opens photo editor through overlay", openedHero);
+      check("editor targets slot 1", d.querySelector("#photoEditTitle").textContent.includes("ছবি ১"));
+      click(d.querySelector("#photoDoneBtn"));
+      tap(w, boxes[3]);
+      const openedSmall = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
+      check("birthday small tap opens photo editor through overlay", openedSmall);
+      check("editor targets slot 4", d.querySelector("#photoEditTitle").textContent.includes("ছবি ৪"));
+      click(d.querySelector("#photoDoneBtn"));
+    }
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

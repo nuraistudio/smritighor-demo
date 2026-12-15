@@ -726,6 +726,22 @@ console.log("== Static: occasion banner bar replaces the size bar (2026-12-15) =
     /\.gallery-mosaic-thumb \.artwork-sheet\.is-wish\.is-thumb\.orient-vertical,\s*\.gallery-mosaic-thumb \.artwork-sheet\.is-wish\.is-thumb\.orient-landscape \{[^}]*width: 100%;[^}]*height: 100%;[^}]*max-width: none;[^}]*padding: 0;/.test(css) &&
     /\.gallery-mosaic-thumb \.slideshow-stage \{[^}]*width: 100%;[^}]*height: 100%;[^}]*aspect-ratio: auto;/.test(css) &&
     /\.slideshow-item img,[^}]*object-fit: cover;/.test(css));
+  // Owner (2026-12-15 evening): "থাম্বনেইলে ফ্রেমটা ঠিকঠাক মতো
+  // হয় না, অনেক সময় ফ্রেমটা স্কয়ার দেখায়" — code-drawn frame
+  // sheets are flex columns in the editor, but the mosaic
+  // full-bleed rule set display:block, so the collage stopped
+  // flexing and the photo windows fell back to square 1/1 with
+  // a blank band under them (worst on the 4-photo birthday
+  // frames at the end of the list). Inside the mosaic these
+  // sheets keep the editor's flex column; landscape grid-4 is
+  // one row of 4, landscape grid-12 is 6×2 (not squashed
+  // slivers), and no divider/name text sits under the design.
+  check("frame mosaic windows fill the tile, never square-locked",
+    /\.gallery-mosaic-thumb \.artwork-sheet\.is-thumb:not\(\.has-artwork\):not\(\.is-wish\) \{[^}]*display: flex;[^}]*flex-direction: column;/.test(css) &&
+    /\.gallery-mosaic-thumb \.is-frame-landscape \.collage-grid-4 \{[^}]*grid-template-rows: minmax\(0, 1fr\);/.test(css) &&
+    /\.gallery-mosaic-thumb \.is-frame-landscape \.collage-grid-12 \{[^}]*grid-template-columns: repeat\(6, 1fr\);[^}]*grid-template-rows: repeat\(2, minmax\(0, 1fr\)\);/.test(css) &&
+    /\.gallery-mosaic-thumb \.artwork-divider,/.test(css) &&
+    /\.photo-slot-box img \{[^}]*object-fit: cover;/.test(css));
   // Live bug (2026-12-15 afternoon): mosaic drag did nothing —
   // .slideshow-item.active re-enables pointer-events inside the
   // thumb and its img starts a native drag that cancels the

@@ -1,10 +1,11 @@
 /* Smritighor — BR DAY template (owner's own design file) checks.
    Run: NODE_PATH=/tmp/smriti-test/node_modules node tests/brday-template.test.js
    Covers: registration in the birthday section for all 7 print sizes,
-   the artwork-layer sheet structure (hero photo → overlay → 4 window
-   photos → English calendar with heart-marked 17th → name/message),
-   the design's own fonts record, and the designer-crop default
-   photo transforms reaching the editor draft. */
+   the artwork-layer sheet structure (hero + 4 window photos behind
+   the overlay → English calendar with heart-marked 17th → name/message),
+   the design's own fonts record, and the neutral default photo
+   transforms (owner 2026-12-15 evening: the design-file crops cut
+   the four window photos) reaching the editor draft. */
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
@@ -31,7 +32,7 @@ async function until(fn, timeout = 4000) {
 
 console.log("== Static checks ==");
 check("BRDAY_ARTWORK spec present", js.includes("const BRDAY_ARTWORK = {"));
-check("overlay asset path", js.includes('src: "assets/artwork-brday-overlay.webp"'));
+check("overlay asset path (transparent windows)", js.includes('src: "assets/artwork-brday-windows-overlay.webp"'));
 check("layout id brday-calendar", js.includes('layout: "brday-calendar"'));
 check("registered inside PRINT_SIZES loop", js.includes("frame-${sizeKey}-brday-calendar"));
 check("birthday frameCategory", /frameCategory: "birthday",\s*\n\s*sizeId: size\.id,\s*\n\s*title: "BR Day/.test(js));
@@ -46,20 +47,19 @@ check("CSS .brday-cal present", css.includes(".brday-cal {"));
 check("CSS .brday-name present", css.includes(".brday-name,"));
 check("CSS .brday-cal-heart present", css.includes(".brday-cal-heart {"));
 
-const overlayPath = path.join(root, "assets", "artwork-brday-overlay.webp");
+const overlayPath = path.join(root, "assets", "artwork-brday-windows-overlay.webp");
 check("overlay asset exists", fs.existsSync(overlayPath));
 if (fs.existsSync(overlayPath)) {
   const buf = fs.readFileSync(overlayPath);
   check("overlay is WebP", buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP");
-  // VP8L lossless header: width/height are 14-bit fields after the 0x2f signature.
-  const v = buf.indexOf("VP8L");
+  // VP8X header: canvas width/height are 24-bit LE fields at +12/+15.
+  const v = buf.indexOf("VP8X");
   if (v >= 0) {
-    const b = buf.readUInt32LE(v + 9);
-    const w = (b & 0x3fff) + 1;
-    const h = ((b >> 14) & 0x3fff) + 1;
+    const w = buf.readUIntLE(v + 12, 3) + 1;
+    const h = buf.readUIntLE(v + 15, 3) + 1;
     check(`overlay is 2480x3508 (got ${w}x${h})`, w === 2480 && h === 3508);
   } else {
-    check("overlay VP8L chunk found", false);
+    check("overlay VP8X chunk found", false);
   }
 }
 ["GreatVibes-Regular.ttf", "Poppins-Medium.ttf", "Poppins-SemiBold.ttf", "FONTS.md"].forEach((f) => {
@@ -114,7 +114,15 @@ const click = (el) =>
   check("sheet has-artwork + is-brday-calendar", sheet.classList.contains("has-artwork") && sheet.classList.contains("is-brday-calendar"));
   check("sheet aspect A4", (sheet.style.getPropertyValue("--frame-aspect") || "").includes("8.2677 / 11.6929"));
   const bg = sheet.querySelector("img.artwork-bg");
-  check("overlay img present", Boolean(bg) && bg.getAttribute("src") === "assets/artwork-brday-overlay.webp");
+  check("overlay img present", Boolean(bg) && bg.getAttribute("src") === "assets/artwork-brday-windows-overlay.webp");
+  {
+    const kids = [...sheet.children];
+    const oi = kids.findIndex((el) => el.classList.contains("artwork-overlay"));
+    const boxIdx = kids.map((el, i) => (el.classList.contains("photo-slot-box") ? i : -1)).filter((i) => i > -1);
+    check("all 5 photos behind overlay", oi > -1 && boxIdx.length === 5 && boxIdx.every((i) => i < oi));
+    const ci = kids.findIndex((el) => el.classList.contains("brday-cal"));
+    check("calendar above overlay", ci > oi);
+  }
   check("5 photo boxes (hero + 4 windows)", sheet.querySelectorAll(".photo-slot-box").length === 5);
   check("hero box first + full-bleed class", sheet.querySelector(".photo-slot-box").classList.contains("brday-hero"));
   const cal = sheet.querySelector(".brday-cal");
@@ -152,11 +160,48 @@ const click = (el) =>
   if (editorSheet) {
     const imgs = editorSheet.querySelectorAll(".photo-slot-box img");
     check("editor has 5 slot images", imgs.length === 5);
-    check("hero transform = designer crop", (imgs[0].style.transform || "").includes("scale(1.0045"));
-    check("hero offsetX sign accounts for design's mirrored placement", (imgs[0].style.transform || "").includes("translate(-15.19%"));
-    check("window 1 transform = designer crop", (imgs[1].style.transform || "").includes("scale(2.7471"));
-    check("window 4 transform = designer crop", (imgs[4].style.transform || "").includes("scale(1.4979"));
+    check("hero transform neutral (no cut / white strip)", (imgs[0].style.transform || "").includes("translate(0%, 0%) scale(1)"));
+    check("window 1 transform neutral", (imgs[1].style.transform || "").includes("translate(0%, 0%) scale(1)"));
+    check("window 4 transform neutral", (imgs[4].style.transform || "").includes("translate(0%, 0%) scale(1)"));
     check("editor calendar October", editorSheet.querySelector(".brday-cal-title") && editorSheet.querySelector(".brday-cal-title").textContent === "October");
+  }
+
+  console.log("== Window fix: placeholders, safe map, name/message (2026-12-15 evening) ==");
+  check("safe rect in spec", js.includes("safe: { x0: 0.03, y0: 0.025, x1: 0.99, y1: 0.985 }"));
+  check("artworkSafeMap used by builder", js.includes("artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe)"));
+  check("export safe-rect cap", js.includes("width / ((artSpec.safe.x1 - artSpec.safe.x0) * iw)"));
+  check("CSS name nowrap", /\.brday-name \{[^}]*white-space: nowrap/.test(css));
+  check("CSS local Great Vibes @font-face", css.includes('url("assets/fonts/GreatVibes-Regular.ttf")'));
+  {
+    // Every size: all 5 photo boxes fully inside the sheet (no cut
+    // window at wider sizes), name/message boxes separated.
+    for (const code of SIZES) {
+      dom.window.location.hash = `#editor/frame-${code.toLowerCase()}-brday-calendar`;
+      dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
+      await sleep(120);
+      const sh = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")]
+        .find((el) => el.closest("#editorView"));
+      const boxes = [...sh.querySelectorAll(".photo-slot-box")];
+      // Hero is the full-bleed background (clipped by the sheet);
+      // the four windows must be fully inside at every size.
+      const inside = boxes.length === 5 && boxes.slice(1).every((b) => {
+        const l = parseFloat(b.style.left), t = parseFloat(b.style.top);
+        const w = parseFloat(b.style.width), h = parseFloat(b.style.height);
+        return l >= -0.01 && t >= -0.01 && l + w <= 100.01 && t + h <= 100.01;
+      });
+      check(`${code}: 4 windows fully inside sheet`, inside);
+      const nm = sh.querySelector(".brday-name");
+      const ms = sh.querySelector(".brday-message");
+      check(`${code}: name box above message box (no overlap)`,
+        parseFloat(nm.style.top) < parseFloat(ms.style.top) &&
+        parseFloat(ms.style.width) > parseFloat(nm.style.width) * 0.9);
+    }
+    const sh = [...d.querySelectorAll(".artwork-sheet.is-brday-calendar")]
+      .find((el) => el.closest("#editorView"));
+    const srcs = [...sh.querySelectorAll(".photo-slot-box img")].map((i) => decodeURIComponent(i.getAttribute("src")));
+    check("hero placeholder has no label text", !srcs[0].includes("<text"));
+    check("window placeholders short labels ছবি ১-৪",
+      ["ছবি ১", "ছবি ২", "ছবি ৩", "ছবি ৪"].every((t, i) => srcs[i + 1].includes(t)));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
