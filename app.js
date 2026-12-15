@@ -459,7 +459,7 @@
     overlaySrc: "assets/artwork-anniversary-gold-vertical-overlay.webp",
     iw: 1120, ih: 1584,
     safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
-    windows: [{ x0: 0.2607, y0: 0.1717, x1: 0.6589, y1: 0.5227 }],
+    windows: [{ x0: 0.3241, y0: 0.164, x1: 0.6723, y1: 0.524 }],
     ground: "#6d0f1c",
     colors: { ink: "#f7e3b0", headline: "#f3d189", shadow: "rgba(40,0,6,0.75)" },
   };
@@ -468,9 +468,33 @@
     overlaySrc: "assets/artwork-anniversary-gold-landscape-overlay.webp",
     iw: 1810, ih: 1280,
     safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
-    windows: [{ x0: 0.1807, y0: 0.2273, x1: 0.4436, y1: 0.7227 }],
+    windows: [{ x0: 0.1785, y0: 0.2188, x1: 0.4265, y1: 0.725 }],
     ground: "#6d0f1c",
     colors: { ink: "#f7e3b0", headline: "#f3d189", shadow: "rgba(40,0,6,0.75)" },
+  };
+  // Third NEW anniversary design (owner, 2026-12-15 night: photo
+  // highlighted big, fewer elements, no empty space around the
+  // text). Text-free generated image cropped to exact A4, window
+  // interior fully transparent (no colour background inside the
+  // frame — only frame/leaves paint over the photo), text sits in
+  // the ornament-ringed cream space below in dark red.
+  const ANNIVERSARY_HERO_ARTWORK = {
+    src: "assets/artwork-anniversary-hero-vertical-overlay.webp",
+    overlaySrc: "assets/artwork-anniversary-hero-vertical-overlay.webp",
+    iw: 1280, ih: 1810,
+    safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [{ x0: 0.2102, y0: 0.1105, x1: 0.7992, y1: 0.6619 }],
+    ground: "#6d0f1c",
+    colors: { ink: "#7a1020", headline: "#8a1224", shadow: "rgba(255,250,238,0.85)" },
+  };
+  const ANNIVERSARY_HERO_LANDSCAPE_ARTWORK = {
+    src: "assets/artwork-anniversary-hero-landscape-overlay.webp",
+    overlaySrc: "assets/artwork-anniversary-hero-landscape-overlay.webp",
+    iw: 1810, ih: 1280,
+    safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [{ x0: 0.0967, y0: 0.1961, x1: 0.4055, y1: 0.8062 }],
+    ground: "#6d0f1c",
+    colors: { ink: "#7a1020", headline: "#8a1224", shadow: "rgba(255,250,238,0.85)" },
   };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
@@ -479,6 +503,8 @@
     "nikah-mehndi": NIKAH_ARTWORK,
     "anniversary-gold-vertical": ANNIVERSARY_GOLD_VERTICAL_ARTWORK,
     "anniversary-gold-landscape": ANNIVERSARY_GOLD_LANDSCAPE_ARTWORK,
+    "anniversary-hero-vertical": ANNIVERSARY_HERO_ARTWORK,
+    "anniversary-hero-landscape": ANNIVERSARY_HERO_LANDSCAPE_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -2637,6 +2663,48 @@
           photos: [ANNIVERSARY_SAMPLE],
         })
       );
+      TEMPLATES.push(
+        defineFrameTemplate({
+          id: "frame-a4-anniversary-hero-vertical",
+          frameCategory: "anniversary",
+          sizeId: size.id,
+          title: "বিবাহবার্ষিকী ফ্রেম — বড় ছবি সোনালি (ভার্টিক্যাল)",
+          description: "বড় সোনালি ফ্রেমে ছবি hero, নিচে গোলাপ-মোমবাতি ঘেরা জায়গায় নাম ও তারিখ।",
+          layout: "anniversary-hero-vertical",
+          labels: { name: "দম্পতির নাম", date: "বিবাহবার্ষিকীর তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "Happy Anniversary",
+          name: "Shakib & Farhana",
+          date: "20 December 2025",
+          message: "",
+          theme: "classic",
+          font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: ANNIVERSARY_HERO_ARTWORK.src },
+          artworkOrientation: "vertical",
+          photos: [ANNIVERSARY_SAMPLE],
+        })
+      );
+      TEMPLATES.push(
+        defineFrameTemplate({
+          id: "frame-a4-anniversary-hero-landscape",
+          frameCategory: "anniversary",
+          sizeId: size.id,
+          title: "বিবাহবার্ষিকী ফ্রেম — বড় ছবি সোনালি (ল্যান্ডস্কেপ)",
+          description: "বড় সোনালি ফ্রেমে ছবি hero, পাশে গোলাপ-মোমবাতি ঘেরা জায়গায় নাম ও তারিখ।",
+          layout: "anniversary-hero-landscape",
+          labels: { name: "দম্পতির নাম", date: "বিবাহবার্ষিকীর তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "Happy Anniversary",
+          name: "Shakib & Farhana",
+          date: "20 December 2025",
+          message: "",
+          theme: "classic",
+          font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: ANNIVERSARY_HERO_LANDSCAPE_ARTWORK.src },
+          artworkOrientation: "landscape",
+          photos: [ANNIVERSARY_SAMPLE],
+        })
+      );
     }
   });
 
@@ -4106,6 +4174,20 @@
         { cls: "four-headline", value: stacked, cx: 0.74, top: 0.17, size: 0.072, role: "script", weight: 400, color: C.headline, width: 0.46, lineHeight: 1.05 },
         { cls: "four-name", value: data.name, cx: 0.74, top: 0.475, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.46 },
         { cls: "four-date", value: dateText, cx: 0.74, top: 0.565, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.42 },
+      ];
+    }
+    if (template.layout === "anniversary-hero-vertical") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.795, size: 0.072, role: "script", weight: 400, color: C.headline, width: 0.62, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.872, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.56 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.918, size: 0.024, role: "info", weight: 500, color: C.ink, width: 0.44 },
+      ];
+    }
+    if (template.layout === "anniversary-hero-landscape") {
+      return [
+        { cls: "four-headline", value: stacked, cx: 0.655, top: 0.3, size: 0.068, role: "script", weight: 400, color: C.headline, width: 0.42, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.655, top: 0.545, size: 0.036, role: "info", weight: 600, color: C.ink, width: 0.4 },
+        { cls: "four-date", value: dateText, cx: 0.655, top: 0.605, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.36 },
       ];
     }
     if (template.layout === "family-tree") {
