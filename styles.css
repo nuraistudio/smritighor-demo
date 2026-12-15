@@ -5688,3 +5688,59 @@ body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
 .admin-text-handle.handle-e { right: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
 .admin-text-handle.handle-w { left: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
 .att-arrows { display: inline-flex; gap: 2px; }
+
+/* Custom font dropdown (owner, 2026-12-15 23:27): each font
+   name in the list is written in its OWN font style, with a ✓
+   on the chosen one — a native select cannot show that on
+   iPhone. Menu is fixed on <body> so panels never clip it. */
+.font-dd-menu {
+  position: fixed;
+  z-index: 4000;
+  max-height: 62vh;
+  overflow-y: auto;
+  background: rgba(55, 58, 64, 0.97);
+  border-radius: 14px;
+  padding: 6px 0;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+  -webkit-overflow-scrolling: touch;
+}
+.font-dd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  text-align: left;
+  padding: 9px 16px 9px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.font-dd-item:active, .font-dd-item.is-current { background: rgba(255, 255, 255, 0.1); }
+.font-dd-check { width: 18px; flex: 0 0 18px; font-size: 0.95rem; font-weight: 700; }
+.font-dd-name { font-size: 1.3rem; line-height: 1.25; }
+.admin-text-toolbar .att-aa {
+  border: none;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 5px 11px;
+}
+.font-role-select { padding: 0; border: none; background: none; }
+.font-role-select .font-dd-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  text-align: left;
+}
+.font-role-select .font-dd-name { font-size: 1.15rem; }
+.font-dd-caret { font-size: 0.8rem; color: var(--text-muted); }

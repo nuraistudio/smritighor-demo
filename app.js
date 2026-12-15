@@ -227,6 +227,97 @@
     return FONT_ROLE_STACKS[resolveFontRoleName(template, role)] || FONT_ROLE_STACKS["Hind Siliguri"];
   }
 
+  // Custom font dropdown (owner, 2026-12-15 23:27): every font
+  // name in the list is written IN ITS OWN font style, so he can
+  // see the style before picking. A native <select> cannot do
+  // this on his iPhone (option styling is ignored there), so the
+  // list is our own menu: each row's name uses that font's stack,
+  // the chosen one carries a ✓. The menu is position:fixed on
+  // <body> so the one-line admin panel's sideways scroll never
+  // clips it. Used by the admin Aa panel and the font-role rows.
+  let openFontMenu = null;
+  function closeFontMenu() {
+    if (openFontMenu) { openFontMenu.remove(); openFontMenu = null; }
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (openFontMenu && !openFontMenu.contains(e.target) &&
+        !(e.target.closest && e.target.closest(".font-dd-btn"))) closeFontMenu();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeFontMenu();
+  });
+  function preloadFontNames(names) {
+    if (!document.fonts || !document.fonts.load) return;
+    names.forEach((name) => {
+      try { document.fonts.load(`20px "${name}"`, name); } catch (err) { /* fallback stack shows */ }
+    });
+  }
+  // opts: { buttonClass, ariaLabel, buttonHtml(value), options(),
+  //         value(), onPick(name) } → { el, refresh() }
+  function createFontDropdown(opts) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `font-dd-btn ${opts.buttonClass || ""}`.trim();
+    btn.setAttribute("aria-label", opts.ariaLabel || "ফন্ট");
+    btn.setAttribute("aria-haspopup", "listbox");
+    if (opts.dataAtt) btn.dataset.att = opts.dataAtt;
+    function refresh() {
+      const v = opts.value();
+      btn.innerHTML = opts.buttonHtml(v);
+      btn.title = v || "";
+      btn.dataset.fontValue = v || "";
+    }
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const wasOpen = Boolean(openFontMenu && openFontMenu.dataset.forBtn === (opts.id || ""));
+      closeFontMenu();
+      if (wasOpen) return;
+      const names = opts.options();
+      preloadFontNames(names);
+      const menu = document.createElement("div");
+      menu.className = "font-dd-menu";
+      menu.setAttribute("role", "listbox");
+      menu.dataset.forBtn = opts.id || "";
+      const current = opts.value();
+      names.forEach((name) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "font-dd-item" + (name === current ? " is-current" : "");
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", name === current ? "true" : "false");
+        item.dataset.fontName = name;
+        const check = document.createElement("span");
+        check.className = "font-dd-check";
+        check.textContent = name === current ? "✓" : "";
+        const label = document.createElement("span");
+        label.className = "font-dd-name";
+        label.textContent = name;
+        // The name itself in its own font style — the whole point.
+        label.style.fontFamily = FONT_ROLE_STACKS[name] || name;
+        item.append(check, label);
+        item.addEventListener("click", () => {
+          closeFontMenu();
+          opts.onPick(name);
+          refresh();
+        });
+        menu.appendChild(item);
+      });
+      document.body.appendChild(menu);
+      openFontMenu = menu;
+      const r = btn.getBoundingClientRect();
+      const mw = Math.max(220, r.width);
+      menu.style.minWidth = `${mw}px`;
+      menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - mw - 8))}px`;
+      const mh = menu.offsetHeight;
+      // Open upward when there is not room below (admin panel sits low).
+      menu.style.top = (r.bottom + mh + 8 <= window.innerHeight)
+        ? `${r.bottom + 6}px`
+        : `${Math.max(8, r.top - mh - 6)}px`;
+    });
+    refresh();
+    return { el: btn, refresh };
+  }
+
   // Sheet text elements a tap can edit (preview direct edit, admin
   // selection, design popup), mapped to the draft field they feed, mapped to the
   // draft field they feed. The details icon row carries its key on the
@@ -3713,7 +3804,7 @@
   const textEditDateTime = document.getElementById("textEditDateTime");
 
   const fontRoleControlGroup = document.getElementById("fontRoleControlGroup");
-  const fontRoleSelects = Array.from(document.querySelectorAll(".font-role-select"));
+  const fontRoleSelects = Array.from(document.querySelectorAll(".font-role-select")); // custom dropdown hosts
 
   const previewStage = document.getElementById("previewStage");
   const printOnlyArea = document.getElementById("printOnlyArea");
@@ -7492,24 +7583,39 @@
     const show = state.viewMode === "arrange" && Boolean(tpl && tpl.fontRoles);
     fontRoleControlGroup.classList.toggle("hidden", !show);
     if (!show) return;
-    fontRoleSelects.forEach((select) => {
-      const role = select.dataset.role;
-      const row = select.closest(".font-role-row");
+    fontRoleSelects.forEach((host) => {
+      const role = host.dataset.role;
+      const row = host.closest(".font-role-row");
       const used = Boolean(tpl.fontRoles[role]);
       if (row) row.classList.toggle("hidden", !used);
       if (!used) return;
-      if (select.dataset.forTemplate !== tpl.id) {
-        select.innerHTML = "";
-        (FONT_ROLE_CHOICES[role] || []).forEach((name) => {
-          const opt = document.createElement("option");
-          opt.value = name;
-          opt.textContent = name;
-          opt.style.fontFamily = FONT_ROLE_STACKS[name];
-          select.appendChild(opt);
+      if (!host._fontDropdown) {
+        host._fontDropdown = createFontDropdown({
+          id: `font-role-${role}`,
+          buttonClass: "font-role-select",
+          ariaLabel: "ফন্ট",
+          options: () => FONT_ROLE_CHOICES[role] || [],
+          value: () => {
+            const t = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+            return t ? resolveFontRoleName(t, role) : "";
+          },
+          buttonHtml: (v) =>
+            `<span class="font-dd-name" style="font-family:${(FONT_ROLE_STACKS[v] || "inherit").replace(/"/g, "'")}">${v || ""}</span><span class="font-dd-caret">▾</span>`,
+          onPick: (name) => {
+            const t = getTemplateById(state.activeTemplateId);
+            if (!t || state.viewMode !== "arrange") return;
+            if (!fontOverrides[t.id]) fontOverrides[t.id] = {};
+            fontOverrides[t.id][role] = name;
+            saveFontOverrides();
+            const draft = getOrCreateDraft(t.id);
+            if (draft) markAdminDirty(draft);
+            renderLivePreview();
+            renderGallery();
+          },
         });
-        select.dataset.forTemplate = tpl.id;
+        host.appendChild(host._fontDropdown.el);
       }
-      select.value = resolveFontRoleName(tpl, role);
+      host._fontDropdown.refresh();
     });
   }
 
@@ -9047,7 +9153,7 @@
       </span>
       <button type="button" class="att-btn" data-att="smaller" aria-label="ছোট">A−</button>
       <button type="button" class="att-btn" data-att="bigger" aria-label="বড়">A+</button>
-      <label class="att-aa" aria-label="ফন্ট">Aa<select class="att-font" data-att="font" aria-label="ফন্ট"></select></label>
+      <span class="att-aa-host"></span>
       <input type="color" class="att-color" data-att="color" aria-label="রঙ" value="#7f1d2d">
       <button type="button" class="att-btn att-align" data-att="align" aria-label="লাইন সাজানো">☰</button>
       <button type="button" class="att-btn att-bg" data-att="bg" aria-label="টেক্সট বক্স">Aa</button>
@@ -9058,14 +9164,30 @@
         <button type="button" class="att-btn" data-att="reset-yes">হ্যাঁ</button>
         <button type="button" class="att-btn" data-att="reset-no">না</button>
       </span>`;
-    const select = bar.querySelector('[data-att="font"]');
-    Object.keys(FONT_ROLE_STACKS).forEach((name) => {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name;
-      opt.style.fontFamily = FONT_ROLE_STACKS[name];
-      select.appendChild(opt);
+    // Aa font button opens the custom list where every font name
+    // is written in its own style (owner, 2026-12-15 23:27).
+    const fontDropdown = createFontDropdown({
+      id: "admin-att-font",
+      buttonClass: "att-aa",
+      dataAtt: "font",
+      ariaLabel: "ফন্ট",
+      options: () => Object.keys(FONT_ROLE_STACKS),
+      value: () => {
+        const draft = state.activeTemplateId ? getOrCreateDraft(state.activeTemplateId) : null;
+        const st = draft && adminTextSelection ? adminTextStyleOf(draft, adminTextSelection.key) : null;
+        return (st && st.font) || "Great Vibes";
+      },
+      buttonHtml: () => "Aa",
+      onPick: (name) => {
+        if (!adminTextSelection) return;
+        const draft = getOrCreateDraft(state.activeTemplateId);
+        if (!draft) return;
+        ensureTextStyle(draft, adminTextSelection.key).font = name;
+        commitAdminTextStyle();
+      },
     });
+    bar.querySelector(".att-aa-host").appendChild(fontDropdown.el);
+    bar._fontDropdown = fontDropdown;
     if (previewStage && previewStage.parentNode) {
       previewStage.parentNode.insertBefore(bar, previewStage.nextSibling);
     }
@@ -9125,13 +9247,6 @@
         renderLivePreview();
       }
     });
-    select.addEventListener("change", () => {
-      if (!adminTextSelection) return;
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft) return;
-      ensureTextStyle(draft, adminTextSelection.key).font = select.value;
-      commitAdminTextStyle();
-    });
     bar.querySelector('[data-att="color"]').addEventListener("input", (e) => {
       if (!adminTextSelection) return;
       const draft = getOrCreateDraft(state.activeTemplateId);
@@ -9190,7 +9305,7 @@
     bar.classList.remove("hidden");
     const draft = getOrCreateDraft(state.activeTemplateId);
     const st = draft ? adminTextStyleOf(draft, adminTextSelection.key) : null;
-    if (st && st.font) bar.querySelector('[data-att="font"]').value = st.font;
+    if (bar._fontDropdown) bar._fontDropdown.refresh();
     if (st && st.color) bar.querySelector('[data-att="color"]').value = st.color;
     const styleName = (st && st.style) || "classic";
     bar.querySelectorAll('[data-att="style"]').forEach((chip) => {
@@ -12549,21 +12664,6 @@
       if (idx >= 0 && idx < state.editorQueueIds.length - 1) {
         loadTemplateIntoEditor(state.editorQueueIds[idx + 1]);
       }
-    });
-
-    fontRoleSelects.forEach((select) => {
-      select.addEventListener("change", () => {
-        const tpl = getTemplateById(state.activeTemplateId);
-        if (!tpl || state.viewMode !== "arrange") return;
-        const role = select.dataset.role;
-        if (!fontOverrides[tpl.id]) fontOverrides[tpl.id] = {};
-        fontOverrides[tpl.id][role] = select.value;
-        saveFontOverrides();
-        const draft = getOrCreateDraft(tpl.id);
-        if (draft) markAdminDirty(draft);
-        renderLivePreview();
-        renderGallery();
-      });
     });
 
     // The reset-to-sample button lived in the removed step-1 photo card;
