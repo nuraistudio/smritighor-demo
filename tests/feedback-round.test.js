@@ -179,8 +179,12 @@ function tap(window, el) {
   el.dispatchEvent(new window.MouseEvent("pointerdown", opts));
   el.dispatchEvent(new window.MouseEvent("pointerup", opts));
 }
-function ptr(window, el, type, x, y) {
-  el.dispatchEvent(new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+function ptr(window, el, type, x, y, pointerId) {
+  const ev = new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+  if (pointerId !== undefined) {
+    Object.defineProperty(ev, "pointerId", { value: pointerId });
+  }
+  el.dispatchEvent(ev);
 }
 const editorSheetOutside = (d, cls) =>
   [...d.querySelectorAll(`.artwork-sheet.${cls}`)].find((s) => !s.closest("#frameGalleryGrid"));
@@ -717,8 +721,13 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     /\.wish-mosaic-thumb \* \{[^}]*-webkit-user-drag: none/.test(css) &&
     js.includes('stage.addEventListener("dragstart"') &&
     js.includes("img.draggable = false"));
-  check("mosaic uniform two-height aspects (portrait + landscape)",
-    js.includes("vertical: [0.8, 0.75]") && js.includes("landscape: [1.6, 1.5]"));
+  // Owner (2026-12-15 afternoon): mixed card shapes — some
+  // landscape, some vertical — plus pinch/Ctrl+wheel zoom.
+  check("mosaic mixed landscape+vertical pattern, zoom wired",
+    js.includes("WISH_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6]") &&
+    js.includes("WISH_MOSAIC_MIN_SCALE = 0.5") &&
+    js.includes("WISH_MOSAIC_MAX_SCALE = 2.5") &&
+    js.includes("zoomWishMosaicAt") && js.includes("e.ctrlKey"));
   check("no auto-drift machinery left in either effect",
     !js.includes("col.speed") && !js.includes("col.dir") &&
     !js.includes("pendingDrag") && !/offset[XY] [-+]= dt/.test(js));
@@ -942,10 +951,36 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   check("mosaic gap ~10px, tile width ~16.7% of screen",
     mosaicGap >= 8 && mosaicGap <= 10 &&
     mosaicTileW / 1024 >= 0.16 && mosaicTileW / 1024 <= 0.175);
+  // Mixed shapes (owner, 2026-12-15 afternoon): landscape AND
+  // vertical tiles in one mosaic, sizes varying, each tile's
+  // recorded orientation matching its shape, gaps all equal.
   const mosaicHeights = new Set(mosaicTiles.map((t) => t.style.height));
-  check("mosaic tiles uniform portrait, two alternating heights only",
-    mosaicHeights.size === 2 &&
-    mosaicTiles.every((t) => parseInt(t.style.height, 10) > parseInt(t.style.width, 10)));
+  check("mosaic mixes landscape and vertical tiles, varying sizes",
+    mosaicHeights.size > 2 &&
+    mosaicTiles.some((t) => parseFloat(t.style.width) > parseFloat(t.style.height)) &&
+    mosaicTiles.some((t) => parseFloat(t.style.height) > parseFloat(t.style.width)) &&
+    mosaicTiles.every((t) =>
+      (parseFloat(t.style.width) > parseFloat(t.style.height)) ===
+        (t.dataset.orientation === "landscape")));
+  const mosaicCols = new Map();
+  mosaicTiles.forEach((t) => {
+    const p = parseXY(t.style.transform);
+    const key = Math.round(p[0]);
+    if (!mosaicCols.has(key)) mosaicCols.set(key, []);
+    mosaicCols.get(key).push({ y: p[1], h: parseFloat(t.style.height) });
+  });
+  let mosaicGapPairs = 0;
+  let mosaicGapsEqual = true;
+  mosaicCols.forEach((colTiles) => {
+    colTiles.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < colTiles.length; i++) {
+      const gapPx = colTiles[i].y - (colTiles[i - 1].y + colTiles[i - 1].h);
+      mosaicGapPairs++;
+      if (Math.abs(gapPx - mosaicGap) > 1.5) mosaicGapsEqual = false;
+    }
+  });
+  check("mosaic gaps all equal between mixed tiles",
+    mosaicGapPairs > 0 && mosaicGapsEqual);
   click(mosaic.querySelector(".wish-mosaic-close"));
   check("mosaic close returns to the normal grid",
     mosaic.classList.contains("hidden") &&
@@ -994,6 +1029,45 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   check("dragging the mosaic moves both axes, opens nothing",
     mosaicAfterXY && mosaicAfterXY[0] - mosaicBeforeXY[0] > 40 &&
     mosaicAfterXY[1] - mosaicBeforeXY[1] > 30 &&
+    !mosaic.classList.contains("hidden"));
+  // Zoom (owner, 2026-12-15 afternoon): two-finger pinch scales
+  // the whole mosaic around the fingers, clamped 0.5×–2.5×, and
+  // a pinch never ends as a tap.
+  const mosaicStage = mosaic.querySelector(".wish-mosaic-stage");
+  check("mosaic starts unzoomed", Number(mosaic.dataset.scale) === 1);
+  ptr(w, mosaicStage, "pointerdown", 400, 300, 1);
+  ptr(w, mosaicStage, "pointerdown", 500, 300, 2);
+  ptr(w, mosaicStage, "pointermove", 600, 300, 2);
+  check("pinch out zooms the mosaic in",
+    Number(mosaic.dataset.scale) > 1.8 && Number(mosaic.dataset.scale) <= 2.5);
+  ptr(w, mosaicStage, "pointermove", 300, 300, 1);
+  check("pinch zoom clamps at 2.5x", Number(mosaic.dataset.scale) === 2.5);
+  ptr(w, mosaicStage, "pointermove", 590, 300, 1);
+  check("pinch in zooms back out, clamps at 0.5x",
+    Number(mosaic.dataset.scale) === 0.5);
+  ptr(w, mosaicStage, "pointerup", 590, 300, 1);
+  ptr(w, mosaicStage, "pointerup", 600, 300, 2);
+  check("pinch opens nothing, mosaic stays open",
+    !mosaic.classList.contains("hidden"));
+  // Ctrl+wheel (trackpad pinch) zooms around the cursor too.
+  mosaicStage.dispatchEvent(new w.WheelEvent("wheel", {
+    bubbles: true, cancelable: true, ctrlKey: true,
+    deltaY: -100, clientX: 512, clientY: 384,
+  }));
+  check("ctrl+wheel zooms in", Number(mosaic.dataset.scale) > 0.5);
+  // Drag pan still works while zoomed, and opens nothing.
+  await sleep(60);
+  const zoomDragTile = [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")]
+    .find((t) => { const p = parseXY(t.style.transform); return p && p[0] > 100 && p[0] < 800 && p[1] > 50 && p[1] < 600; });
+  const zoomBeforeXY = parseXY(zoomDragTile.style.transform);
+  ptr(w, zoomDragTile, "pointerdown", 400, 300, 3);
+  ptr(w, zoomDragTile, "pointermove", 460, 345, 3);
+  ptr(w, zoomDragTile, "pointerup", 460, 345, 3);
+  await sleep(120);
+  const zoomAfterXY = parseXY(zoomDragTile.style.transform);
+  check("drag pan still moves the zoomed mosaic, opens nothing",
+    zoomAfterXY && zoomAfterXY[0] - zoomBeforeXY[0] > 30 &&
+    zoomAfterXY[1] - zoomBeforeXY[1] > 20 &&
     !mosaic.classList.contains("hidden"));
   click(mosaic.querySelector(".wish-mosaic-close"));
   // Reopen and tap a tile: that template's editor opens, mosaic closes.
