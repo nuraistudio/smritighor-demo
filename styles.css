@@ -23,6 +23,27 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: "Dancing Script";
+  src: url("assets/fonts/DancingScript-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("assets/fonts/Quicksand-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Quicksand";
+  src: url("assets/fonts/Quicksand-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --bg: #f8fafc;
@@ -756,7 +777,9 @@ textarea {
      are never rounded (owner, 2026-12-03). */
   border-radius: 0;
   overflow: hidden;
-  background: #e2e8f0;
+  /* Transparent: a fit-placed (contain) photo's empty bands show the
+     design's own background, not a grey box (owner, 2026-12-15). */
+  background: transparent;
   border: 1px solid rgba(15, 23, 42, 0.06);
 }
 
@@ -1445,7 +1468,8 @@ textarea {
    receive the tap themselves so the text can be edited. */
 .design-view-stage .pdfa4-name,
 .design-view-stage .brday-name,
-.design-view-stage .brday-message {
+.design-view-stage .brday-message,
+.design-view-stage .leaf-text {
   pointer-events: auto;
 }
 
@@ -1795,7 +1819,7 @@ textarea {
   aspect-ratio: 1 / 1;
   border-radius: 14px;
   overflow: hidden;
-  background: #e2e8f0;
+  background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.08);
   touch-action: none;
   cursor: grab;
@@ -3012,6 +3036,32 @@ body.mode-view .preview-stage .artwork-sheet::after {
   line-height: 1.1;
   white-space: nowrap;
   /* Display-only text over the hero photo — taps pass through to it. */
+  pointer-events: none;
+}
+
+/* Birth-details leaf design: white sheet (the artwork's own ground —
+   wider sizes letterbox on it), live text lines over the artwork,
+   positioned/sized inline from the measured design fractions. */
+.artwork-sheet.is-birth-leaf {
+  background: #ffffff;
+}
+
+.leaf-text,
+.leaf-heart {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  line-height: 1.15;
+  white-space: nowrap;
+  /* Display-only in the live preview; taps land in the edit popup. */
+  pointer-events: none;
+}
+
+.leaf-divider,
+.leaf-vline {
+  position: absolute;
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -5263,3 +5313,63 @@ button.wheel-cap-btn {
 
 /* No ✕ on the gallery (owner, 2026-12-15 afternoon) — the
    mosaic is the page, not an overlay to close. */
+
+/* Pink birthday scrapbook + OUR LIL PRINCESS (owner's frame photos,
+   2026-12-15 evening): sheet grounds match the artwork's own ground
+   so wider sizes letterbox seamlessly; live text lines over the
+   overlay artwork, positioned/sized inline from measured fractions. */
+.artwork-sheet.is-birthday-scrapbook {
+  background: #f28bab;
+}
+.artwork-sheet.is-birth-princess {
+  background: #ffffff;
+}
+.scrap-text,
+.princess-text {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  line-height: 1.15;
+  white-space: nowrap;
+  /* Display-only in the live preview; taps land in the edit popup. */
+  pointer-events: none;
+}
+.scrap-quote,
+.scrap-letter {
+  white-space: pre-wrap;
+}
+.scrap-cal {
+  position: absolute;
+  z-index: 1;
+  text-align: center;
+  pointer-events: none;
+}
+.scrap-cal-title {
+  font-weight: 700;
+  line-height: 1.4;
+}
+.scrap-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.scrap-cal-wd,
+.scrap-cal-day {
+  position: relative;
+  font-weight: 600;
+}
+.scrap-cal-heart {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  line-height: 1;
+}
+.scrap-cal-num {
+  position: relative;
+}
+.design-view-stage .scrap-text,
+.design-view-stage .princess-text,
+.design-view-stage .scrap-cal {
+  pointer-events: auto;
+}

@@ -315,6 +315,72 @@
     { zoom: 1.0638, offsetX: 0.61, offsetY: 2.6, rotation: 0 },
     { zoom: 0.7813, offsetX: -0.61, offsetY: -0.52, rotation: 0 },
   ];
+  // ---------------------------------------------------------------------
+  // Birth-details leaf design (owner's photo of a printed frame,
+  // 2026-12-15 evening; flat design extracted from the photo, then the
+  // sample texts cleaned out — assets/artwork-birth-leaf.webp,
+  // 1023×1499): leaf borders top/bottom, a hanger with dress/basket/
+  // shoes, and NO photo shape — every line of text is live editable
+  // text over the artwork (Say Alhamdulillah headline, script name,
+  // parents line, day/time, date, weight/height, hospital), with the
+  // divider line + heart and column rules drawn in code at the
+  // measured positions. Fractions measured by pixel analysis of the
+  // extracted design. Vertical only (artwork rule); the safe-rect map
+  // letterboxes wider sizes slightly on white instead of cropping
+  // the leaf borders, so all 7 sizes are offered.
+  // ---------------------------------------------------------------------
+  const LEAF_ARTWORK = {
+    src: "assets/artwork-birth-leaf.webp",
+    iw: 1023,
+    ih: 1499,
+    safe: { x0: 0.02, y0: 0.01, x1: 0.98, y1: 0.99 },
+    colors: { name: "#77442c", ink: "#4a3226", line: "#6e4230", heart: "#7a3b2e" },
+  };
+  // ---------------------------------------------------------------------
+  // Pink birthday scrapbook design (owner's photo of a printed frame,
+  // 2026-12-15 evening; flat design extracted, sample photos/texts
+  // cleaned out — assets/artwork-birthday-scrapbook-overlay.webp,
+  // 1296×1616, polaroid window interiors transparent): pink ground,
+  // quote card, three polaroid photo shapes with script names, a
+  // letter, a ribbon and a birthday calendar. Photos sit BEHIND the
+  // overlay (white polaroid borders over their edges); every text is
+  // live editable over the artwork. Window rects are the inscribed
+  // rectangles of the tilted polaroid windows, so a contain-fit photo
+  // shows whole inside the window. All 7 sizes via the safe-rect map
+  // (wider sizes letterbox on the design's pink).
+  // ---------------------------------------------------------------------
+  const SCRAPBOOK_ARTWORK = {
+    src: "assets/artwork-birthday-scrapbook-overlay.webp",
+    overlaySrc: "assets/artwork-birthday-scrapbook-overlay.webp",
+    iw: 1296,
+    ih: 1616,
+    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    windows: [
+      { x0: 0.585, y0: 0.045, x1: 0.83, y1: 0.265 },
+      { x0: 0.095, y0: 0.295, x1: 0.39, y1: 0.535 },
+      { x0: 0.62, y0: 0.69, x1: 0.885, y1: 0.905 },
+    ],
+    colors: { ink: "#2b2b2b", title: "#a4133c", cal: "#b3123f", heart: "#e75480" },
+  };
+  // ---------------------------------------------------------------------
+  // OUR LIL PRINCESS birth-details design (owner's photo of a printed
+  // frame, 2026-12-15 evening; flat design extracted, sample photo/
+  // texts cleaned out — assets/artwork-birth-princess-overlay.webp,
+  // 1296×1616, brush-stroke photo shape transparent): stars on white,
+  // brush-shape photo, script name, parents line and the icon row
+  // (date / time / hospital / weight) whose icons stay in the artwork
+  // while every value is live editable text. Photo behind the overlay,
+  // contain-fit inside the brush shape. All 7 sizes via safe-rect map.
+  // ---------------------------------------------------------------------
+  const PRINCESS_ARTWORK = {
+    src: "assets/artwork-birth-princess-overlay.webp",
+    overlaySrc: "assets/artwork-birth-princess-overlay.webp",
+    iw: 1296,
+    ih: 1616,
+    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    windows: [{ x0: 0.325, y0: 0.26, x1: 0.675, y1: 0.475 }],
+    colors: { ink: "#6b4a3f", name: "#6b4a3f" },
+  };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -401,12 +467,16 @@
   // ---------------------------------------------------------------------
   const DETAIL_FIELD_DEFS = {
     birthTime: { label: "জন্ম সময়", icon: "clock", placeholder: "যেমন: রাত ৯:৩০" },
+    birthDay: { label: "জন্মের দিন", icon: null, placeholder: "যেমন: Sunday" },
     weight: { label: "ওজন", icon: "scale", placeholder: "যেমন: ৩.২ কেজি" },
     height: { label: "উচ্চতা", icon: "ruler", placeholder: "যেমন: ৫০ সেমি" },
     bloodGroup: { label: "রক্তের গ্রুপ", icon: "blood", placeholder: "যেমন: B+" },
     hospital: { label: "হাসপাতাল", icon: "hospital", placeholder: "যেমন: ঢাকা মেডিকেল কলেজ হাসপাতাল" },
     doctor: { label: "ডাক্তার", icon: "doctor", placeholder: "যেমন: ডা. ফারহানা আহমেদ" },
     parents: { label: "বাবা-মায়ের নাম", icon: null, placeholder: "যেমন: বাবা মোঃ রফিকুল ইসলাম ও মা শারমিন আক্তার" },
+    photoName1: { label: "প্রথম ছবির নাম", icon: null, placeholder: "যেমন: Tania ♡" },
+    photoName2: { label: "দ্বিতীয় ছবির নাম", icon: null, placeholder: "যেমন: Afrin ♡" },
+    photoName3: { label: "তৃতীয় ছবির নাম", icon: null, placeholder: "যেমন: Zoty ♡" },
   };
 
   const DETAIL_ICON_PATHS = {
@@ -442,7 +512,7 @@
     }
     const det = data.details || {};
     Object.keys(DETAIL_FIELD_DEFS).forEach((key) => {
-      if (key === "parents" || !declared.includes(key)) return;
+      if (key === "parents" || key === "birthDay" || key.startsWith("photoName") || !declared.includes(key)) return;
       const v = (det[key] || "").trim();
       if (v) items.push({ key, icon: DETAIL_FIELD_DEFS[key].icon, value: v });
     });
@@ -706,6 +776,16 @@
     makeSampleSvg("#e0f2fe", "#bae6fd", "#0284c7", "ছবি ২", "heart"),
     makeSampleSvg("#e0f2fe", "#dbeafe", "#0284c7", "ছবি ৩", "baby"),
     makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ছবি ৪", "heart"),
+  ];
+  // Short-label placeholders for the scrapbook polaroids / princess
+  // brush shape (long shared labels would overflow the windows).
+  const SCRAPBOOK_SAMPLES = [
+    makeSampleSvg("#fce7f3", "#fbcfe8", "#db2777", "ছবি ১", "heart"),
+    makeSampleSvg("#fae8ff", "#f5d0fe", "#a21caf", "ছবি ২", "cake"),
+    makeSampleSvg("#fff1f2", "#ffe4e6", "#e11d48", "ছবি ৩", "star"),
+  ];
+  const PRINCESS_SAMPLES = [
+    makeSampleSvg("#fdf2f8", "#fce7f3", "#db2777", "মিষ্টি হাসি", "baby"),
   ];
   const BRDAY_OLD_SAMPLES = [
     SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1,
@@ -2204,6 +2284,113 @@
         })
       );
     }
+
+    // Owner's birth-details leaf design (photo of a printed frame,
+    // 2026-12-15 evening): artwork-layer layout "birth-leaf" — leaf
+    // borders + hanger artwork, no photo shape, every text line live
+    // and editable. Defaults reproduce the design's sample content.
+    // All 7 sizes: the safe-rect map letterboxes wider sizes on white
+    // instead of cropping the borders.
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-birth-leaf`,
+        frameCategory: "baby",
+        sizeId: size.id,
+        title: "জন্ম-তথ্য ফ্রেম — পাতা ও হ্যাঙ্গার",
+        description:
+          "পাতার বর্ডার আর হ্যাঙ্গারে জামা, নামের নিচে জন্মের দিন, তারিখ, ওজন ও হাসপাতাল।",
+        layout: "birth-leaf",
+        labels: { name: "শিশুর নাম", date: "জন্ম তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "Say Alhamdulillah",
+        detailsFields: ["birthDay", "birthTime", "weight", "height", "hospital", "parents"],
+        detailDefaults: {
+          parents: "Daughters of Munna & Rakiba",
+          birthDay: "Sunday",
+          birthTime: "3:30 pm",
+          weight: "2.1 kg",
+          height: "43 cm",
+          hospital: "Hashem Mordern Hospital",
+        },
+        name: "Maisha Islam Maya",
+        date: "13 January 2025",
+        message: "",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Dancing Script", info: "Quicksand" },
+        artwork: { main: LEAF_ARTWORK.src },
+        photos: [],
+      })
+    );
+
+    // Owner's pink birthday scrapbook design (photo of a printed
+    // frame, 2026-12-15 evening): artwork-layer layout
+    // "birthday-scrapbook" — three polaroid photos behind the overlay,
+    // quote / polaroid names / letter / birthday title live editable,
+    // calendar drawn in code from the date. All 7 sizes (safe-rect
+    // letterbox on pink at wider sizes).
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-birthday-scrapbook`,
+        frameCategory: "birthday",
+        sizeId: size.id,
+        title: "জন্মদিন স্ক্র্যাপবুক ফ্রেম — গোলাপি",
+        description:
+          "গোলাপি স্ক্র্যাপবুকে তিনটি পোলারয়েড ছবি, চিঠি, ফিতা আর জন্মদিনের ক্যালেন্ডার।",
+        layout: "birthday-scrapbook",
+        labels: { name: "জন্মদিনের শিরোনাম", date: "জন্মদিনের তারিখ", message: "চিঠির লেখা" },
+        headline: "\u201CI would never fall in love again until I found her\u201D",
+        detailsFields: ["photoName1", "photoName2", "photoName3"],
+        detailDefaults: {
+          photoName1: "Tania ♡",
+          photoName2: "Afrin ♡",
+          photoName3: "Zoty ♡",
+        },
+        name: "Happy 16th Birthday Zoty Buri ♡",
+        date: "23 December 2026",
+        message:
+          "Krishnachura is no more just a tree name to me. It's the story of my journey, the reason of my smile, the home I found in people I never expected. From the day she walked into my life, everything changed. She brought light where there was darkness, hope where there was despair, and love where there was only fear.\n\nTo my Zoty, happy 16th birthday. May this year bring you everything your heart desires, all the laughter, all the dreams you chase. You deserve the world, and more. I will always be here, cheering for you, supporting you, loving you. Happy birthday to the girl who made me believe in love again. ♡",
+        theme: "rose",
+        font: "hind",
+        fontRoles: { script: "Dancing Script", info: "Quicksand" },
+        artwork: { main: SCRAPBOOK_ARTWORK.src },
+        photos: [...SCRAPBOOK_SAMPLES],
+        calendarDefault: { year: 2026, month: 11, day: 23 },
+      })
+    );
+
+    // Owner's OUR LIL PRINCESS birth-details design (photo of a
+    // printed frame, 2026-12-15 evening): artwork-layer layout
+    // "birth-princess" — brush-shape photo behind the overlay, stars
+    // and icon row in the artwork, every text live editable. All 7
+    // sizes (safe-rect letterbox on white at wider sizes).
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-birth-princess`,
+        frameCategory: "baby",
+        sizeId: size.id,
+        title: "জন্ম-তথ্য ফ্রেম — Our Lil Princess",
+        description:
+          "তারা ছড়ানো সাদা ডিজাইনে ব্রাশ শেপে ছবি, নামের নিচে জন্মের তারিখ, সময়, হাসপাতাল ও ওজন।",
+        layout: "birth-princess",
+        labels: { name: "শিশুর নাম", date: "জন্ম তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "OUR LIL PRINCESS",
+        detailsFields: ["birthTime", "weight", "hospital", "parents"],
+        detailDefaults: {
+          parents: "D/o Kona Akter & Mir Ashraful",
+          birthTime: "10:00 AM",
+          weight: "2kg 700",
+          hospital: "Al jumira Hospital",
+        },
+        name: "Ariba Islam",
+        date: "24 December 2025",
+        message: "",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Dancing Script", info: "Quicksand" },
+        artwork: { main: PRINCESS_ARTWORK.src },
+        photos: [...PRINCESS_SAMPLES],
+      })
+    );
   });
 
   // =========================================================================
@@ -2830,9 +3017,9 @@
 
     const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
     const tr = transforms[idx] || { zoom: 1, offsetX: 0, offsetY: 0 };
-    if (!isThumb) {
-      img.style.transform = photoTransformCss(tr);
-    }
+    // Thumbs too (owner, 2026-12-15 evening): a photo placed whole
+    // (fit) must show whole in the mosaic tile, not cover-cropped.
+    img.style.transform = photoTransformCss(tr);
     box.appendChild(img);
 
     if (options.interactiveDrag && !isThumb) {
@@ -3315,6 +3502,303 @@
     return wrap;
   }
 
+  // --- Birth-details leaf design: artwork → divider → live text -----
+  // No photo shape in this design: the cleaned artwork (leaf borders,
+  // hanger) is the background, the divider/heart/column rules are
+  // drawn at the measured positions, and every text line is a live
+  // editable element (tap wiring via DESIGN_VIEW_TEXT_FIELDS).
+  function buildBirthLeafArtworkSheet(sheet, template, data, options = {}) {
+    const spec = LEAF_ARTWORK;
+    sheet.classList.add("has-artwork", "is-birth-leaf");
+    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+
+    const bg = buildArtworkBg(spec.src);
+    const brc = map.rect();
+    bg.style.left = `${brc.left}%`;
+    bg.style.top = `${brc.top}%`;
+    bg.style.width = `${brc.width}%`;
+    bg.style.height = `${brc.height}%`;
+    bg.style.objectFit = "fill";
+    sheet.appendChild(bg);
+
+    const det = data.details || {};
+    const addText = (cls, value, cx, top, size, opts = {}) => {
+      const v = (value || "").trim();
+      if (!v) return;
+      const el = document.createElement("div");
+      el.className = `leaf-text ${cls}`;
+      el.textContent = v;
+      el.style.fontFamily = fontRoleStack(template, opts.role || "info");
+      if (opts.weight) el.style.fontWeight = String(opts.weight);
+      el.style.color = opts.color || spec.colors.ink;
+      const w = opts.width || 0.8;
+      el.style.left = `${map.x(cx - w / 2)}%`;
+      el.style.width = `${map.w(w)}%`;
+      el.style.top = `${map.y(top)}%`;
+      el.style.fontSize = `${map.w(size)}cqw`;
+      sheet.appendChild(el);
+    };
+
+    addText("leaf-headline", data.headline, 0.501, 0.2, 0.038, { weight: 600, width: 0.56 });
+    addText("leaf-name", data.name, 0.506, 0.588, 0.098, {
+      role: "script", weight: 700, color: spec.colors.name, width: 0.94,
+    });
+    addText("leaf-parents", det.parents, 0.506, 0.66, 0.032, { weight: 500, width: 0.84 });
+
+    // Divider line with the heart at its centre, column rules below.
+    const divider = document.createElement("div");
+    divider.className = "leaf-divider";
+    divider.style.left = `${map.x(0.179)}%`;
+    divider.style.width = `${map.w(0.654)}%`;
+    divider.style.top = `${map.y(0.712)}%`;
+    divider.style.borderTop = `${Math.max(0.15, map.w(0.0022))}cqw solid ${spec.colors.line}`;
+    sheet.appendChild(divider);
+    const heart = document.createElement("div");
+    heart.className = "leaf-heart";
+    heart.textContent = "♥";
+    heart.style.left = `${map.x(0.506 - 0.03)}%`;
+    heart.style.width = `${map.w(0.06)}%`;
+    heart.style.top = `${map.y(0.696)}%`;
+    heart.style.fontSize = `${map.w(0.028)}cqw`;
+    heart.style.color = spec.colors.heart;
+    sheet.appendChild(heart);
+    [0.383, 0.645].forEach((fx) => {
+      const vline = document.createElement("div");
+      vline.className = "leaf-vline";
+      vline.style.left = `${map.x(fx)}%`;
+      vline.style.top = `${map.y(0.72)}%`;
+      vline.style.height = `${map.h(0.073)}%`;
+      vline.style.borderLeft = `${Math.max(0.15, map.w(0.0022))}cqw solid ${spec.colors.line}`;
+      sheet.appendChild(vline);
+    });
+
+    const parts = parseDateParts(data.date);
+    const dateLine1 = parts ? `${parts.day} ${ENGLISH_MONTH_NAMES[parts.month]}` : (data.date || "").trim();
+    const dateLine2 = parts ? String(parts.year) : "";
+    addText("leaf-day", det.birthDay, 0.282, 0.726, 0.04, { weight: 500, width: 0.2 });
+    addText("leaf-time", det.birthTime, 0.282, 0.758, 0.04, { weight: 500, width: 0.2 });
+    addText("leaf-date", dateLine1, 0.514, 0.726, 0.04, { weight: 500, width: 0.26 });
+    addText("leaf-date", dateLine2, 0.514, 0.758, 0.04, { weight: 500, width: 0.26 });
+    addText("leaf-weight", det.weight, 0.739, 0.726, 0.04, { weight: 500, width: 0.19 });
+    addText("leaf-height", det.height, 0.739, 0.758, 0.04, { weight: 500, width: 0.19 });
+    addText("leaf-hospital", det.hospital, 0.514, 0.828, 0.036, { weight: 500, width: 0.84 });
+
+    return sheet;
+  }
+
+
+  // --- Pink birthday scrapbook: photos → overlay → live text --------
+  // Layer order: the three polaroid photos (inscribed rects of the
+  // tilted windows, contain-fit shows whole) → overlay artwork (pink
+  // ground, quote card, white polaroid borders, letter paper, ribbon,
+  // calendar card; window interiors transparent) → live texts and the
+  // code-drawn calendar on top.
+  function buildScrapbookArtworkSheet(sheet, template, data, options = {}) {
+    const spec = SCRAPBOOK_ARTWORK;
+    sheet.classList.add("has-artwork", "is-birthday-scrapbook");
+    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+
+    spec.windows.forEach((rect, i) => {
+      const box = buildPhotoBox(template, data, i, options);
+      box.classList.add("art-slot");
+      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      box.style.borderRadius = "0";
+      sheet.appendChild(box);
+    });
+
+    const overlay = buildArtworkBg(spec.overlaySrc);
+    overlay.classList.add("artwork-overlay");
+    const orc = map.rect();
+    overlay.style.left = `${orc.left}%`;
+    overlay.style.top = `${orc.top}%`;
+    overlay.style.width = `${orc.width}%`;
+    overlay.style.height = `${orc.height}%`;
+    overlay.style.objectFit = "fill";
+    sheet.appendChild(overlay);
+
+    const det = data.details || {};
+    const addText = (cls, value, cx, top, size, opts = {}) => {
+      const v = (value || "").trim();
+      if (!v) return;
+      const el = document.createElement("div");
+      el.className = `scrap-text ${cls}`;
+      el.textContent = v;
+      el.style.fontFamily = fontRoleStack(template, opts.role || "info");
+      if (opts.weight) el.style.fontWeight = String(opts.weight);
+      el.style.color = opts.color || spec.colors.ink;
+      const w = opts.width || 0.8;
+      el.style.left = `${map.x(cx - w / 2)}%`;
+      el.style.width = `${map.w(w)}%`;
+      el.style.top = `${map.y(top)}%`;
+      el.style.fontSize = `${map.w(size)}cqw`;
+      if (opts.rotate) el.style.transform = `rotate(${opts.rotate}deg)`;
+      if (opts.align) el.style.textAlign = opts.align;
+      if (opts.lineHeight) el.style.lineHeight = String(opts.lineHeight);
+      sheet.appendChild(el);
+    };
+
+    addText("scrap-quote", data.headline, 0.265, 0.048, 0.037, {
+      weight: 600, width: 0.31, rotate: -2, lineHeight: 1.3,
+    });
+    addText("scrap-name1", det.photoName1, 0.715, 0.283, 0.036, {
+      role: "script", weight: 700, width: 0.3, rotate: 3,
+    });
+    addText("scrap-name2", det.photoName2, 0.24, 0.555, 0.036, {
+      role: "script", weight: 700, width: 0.3, rotate: -2,
+    });
+    addText("scrap-name3", det.photoName3, 0.75, 0.923, 0.036, {
+      role: "script", weight: 700, width: 0.3, rotate: 3,
+    });
+    addText("scrap-letter", data.message, 0.722, 0.332, 0.0165, {
+      weight: 500, width: 0.445, align: "left", lineHeight: 1.38,
+    });
+    addText("scrap-title", data.name, 0.285, 0.726, 0.037, {
+      role: "script", weight: 700, color: spec.colors.title, width: 0.52, rotate: -2,
+    });
+
+    const parts = resolveCalendarParts(template, data);
+    if (parts) sheet.appendChild(buildScrapbookCalendarElement(template, parts, map));
+    return sheet;
+  }
+
+  // English month calendar on the scrapbook's calendar card: month +
+  // year title, SUN–SAT row, dates, the marked day over a pink heart.
+  function buildScrapbookCalendarElement(template, parts, map) {
+    const spec = SCRAPBOOK_ARTWORK;
+    const wrap = document.createElement("div");
+    wrap.className = "scrap-cal";
+    wrap.style.fontFamily = fontRoleStack(template, "info");
+    wrap.style.color = spec.colors.cal;
+    wrap.style.left = `${map.x(0.07)}%`;
+    wrap.style.width = `${map.w(0.364)}%`;
+    wrap.style.top = `${map.y(0.772)}%`;
+    wrap.style.transform = "rotate(-2deg)";
+
+    const title = document.createElement("div");
+    title.className = "scrap-cal-title";
+    title.textContent = `${ENGLISH_MONTH_NAMES[parts.month].toUpperCase()}  ${parts.year}`;
+    title.style.fontSize = `${map.w(0.027)}cqw`;
+    wrap.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "scrap-cal-grid";
+    ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((wd) => {
+      const c = document.createElement("span");
+      c.className = "scrap-cal-wd";
+      c.textContent = wd;
+      c.style.fontSize = `${map.w(0.017)}cqw`;
+      c.style.lineHeight = `${map.w(0.03)}cqw`;
+      grid.appendChild(c);
+    });
+    const startDay = new Date(parts.year, parts.month, 1).getDay();
+    const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+    for (let i = 0; i < startDay; i += 1) {
+      const blank = document.createElement("span");
+      blank.className = "scrap-cal-day is-blank";
+      grid.appendChild(blank);
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const c = document.createElement("span");
+      c.className = "scrap-cal-day" + (parts.day === d ? " is-marked" : "");
+      c.style.fontSize = `${map.w(0.019)}cqw`;
+      c.style.lineHeight = `${map.w(0.032)}cqw`;
+      if (parts.day === d) {
+        const heart = document.createElement("span");
+        heart.className = "scrap-cal-heart";
+        heart.textContent = "♥";
+        heart.style.color = spec.colors.heart;
+        heart.style.fontSize = `${map.w(0.034)}cqw`;
+        c.appendChild(heart);
+      }
+      const num = document.createElement("span");
+      num.className = "scrap-cal-num";
+      num.textContent = String(d);
+      c.appendChild(num);
+      grid.appendChild(c);
+    }
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
+  // --- OUR LIL PRINCESS: photo → overlay → live text -----------------
+  // Layer order: brush-shape photo (inscribed rect, contain-fit) →
+  // overlay artwork (stars, divider, icon row; brush shape
+  // transparent) → live texts on top.
+  function buildPrincessArtworkSheet(sheet, template, data, options = {}) {
+    const spec = PRINCESS_ARTWORK;
+    sheet.classList.add("has-artwork", "is-birth-princess");
+    const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+
+    spec.windows.forEach((rect, i) => {
+      const box = buildPhotoBox(template, data, i, options);
+      box.classList.add("art-slot");
+      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      box.style.borderRadius = "0";
+      sheet.appendChild(box);
+    });
+
+    const overlay = buildArtworkBg(spec.overlaySrc);
+    overlay.classList.add("artwork-overlay");
+    const orc = map.rect();
+    overlay.style.left = `${orc.left}%`;
+    overlay.style.top = `${orc.top}%`;
+    overlay.style.width = `${orc.width}%`;
+    overlay.style.height = `${orc.height}%`;
+    overlay.style.objectFit = "fill";
+    sheet.appendChild(overlay);
+
+    const det = data.details || {};
+    const addText = (cls, value, cx, top, size, opts = {}) => {
+      const v = (value || "").trim();
+      if (!v) return;
+      const el = document.createElement("div");
+      el.className = `princess-text ${cls}`;
+      el.textContent = v;
+      el.style.fontFamily = fontRoleStack(template, opts.role || "info");
+      if (opts.weight) el.style.fontWeight = String(opts.weight);
+      el.style.color = opts.color || spec.colors.ink;
+      const w = opts.width || 0.8;
+      el.style.left = `${map.x(cx - w / 2)}%`;
+      el.style.width = `${map.w(w)}%`;
+      el.style.top = `${map.y(top)}%`;
+      el.style.fontSize = `${map.w(size)}cqw`;
+      if (opts.rotate) el.style.transform = `rotate(${opts.rotate}deg)`;
+      sheet.appendChild(el);
+    };
+
+    addText("princess-headline", data.headline, 0.5, 0.112, 0.042, {
+      weight: 600, width: 0.6, rotate: -3,
+    });
+    addText("princess-name", data.name, 0.5, 0.553, 0.098, {
+      role: "script", weight: 700, color: spec.colors.name, width: 0.94,
+    });
+    addText("princess-parents", det.parents, 0.5, 0.645, 0.031, {
+      weight: 500, width: 0.84,
+    });
+    const parts = parseDateParts(data.date);
+    addText("princess-month", parts ? ENGLISH_MONTH_NAMES[parts.month] : "", 0.313, 0.794, 0.024, {
+      weight: 600, width: 0.13,
+    });
+    addText(
+      "princess-date",
+      parts ? `${parts.day}.${parts.year}` : (data.date || "").trim(),
+      0.313, 0.838, 0.029, { weight: 600, width: 0.16 }
+    );
+    addText("princess-time", det.birthTime, 0.465, 0.838, 0.029, {
+      weight: 600, width: 0.16,
+    });
+    addText("princess-hospital", det.hospital, 0.61, 0.842, 0.019, {
+      weight: 600, width: 0.21,
+    });
+    addText("princess-weight", det.weight, 0.745, 0.838, 0.029, {
+      weight: 600, width: 0.14,
+    });
+    return sheet;
+  }
+
   // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) -------------------
   // Reference composition: headline top → one large circular photo centre
   // → big script name → parents line → message → details icon row bottom.
@@ -3548,6 +4032,15 @@
       if (template.layout === "pdf-fullpage") {
         return buildPdfFullpageArtworkSheet(sheet, template, data, options);
       }
+      if (template.layout === "birth-leaf") {
+        return buildBirthLeafArtworkSheet(sheet, template, data, options);
+      }
+      if (template.layout === "birthday-scrapbook") {
+        return buildScrapbookArtworkSheet(sheet, template, data, options);
+      }
+      if (template.layout === "birth-princess") {
+        return buildPrincessArtworkSheet(sheet, template, data, options);
+      }
     }
 
     // New design families have their own compositions.
@@ -3584,9 +4077,7 @@
       img.draggable = false;
 
       const tr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
-      if (!isThumb) {
-        img.style.transform = photoTransformCss(tr);
-      }
+      img.style.transform = photoTransformCss(tr);
 
       box.appendChild(img);
 
@@ -3712,7 +4203,7 @@
         img.alt = `${template.title} - স্লাইড ${idx + 1}`;
         // A slide photo edited in the photo popup keeps its move/zoom/
         // rotate placement, exactly like a frame photo in its slot.
-        if (!isThumb && !isPrint) {
+        {
           const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
           if (transforms[idx]) img.style.transform = photoTransformCss(transforms[idx]);
         }
@@ -5867,6 +6358,30 @@
     { cls: "artwork-message", field: "message" },
     { cls: "art-message", field: "message" },
     { cls: "brday-message", field: "message" },
+    { cls: "leaf-headline", field: "headline" },
+    { cls: "leaf-name", field: "name" },
+    { cls: "leaf-parents", field: "detail:parents" },
+    { cls: "leaf-day", field: "detail:birthDay" },
+    { cls: "leaf-time", field: "detail:birthTime" },
+    { cls: "leaf-date", field: "date" },
+    { cls: "leaf-weight", field: "detail:weight" },
+    { cls: "leaf-height", field: "detail:height" },
+    { cls: "leaf-hospital", field: "detail:hospital" },
+    { cls: "scrap-quote", field: "headline" },
+    { cls: "scrap-name1", field: "detail:photoName1" },
+    { cls: "scrap-name2", field: "detail:photoName2" },
+    { cls: "scrap-name3", field: "detail:photoName3" },
+    { cls: "scrap-letter", field: "message" },
+    { cls: "scrap-title", field: "name" },
+    { cls: "scrap-cal", field: "date" },
+    { cls: "princess-headline", field: "headline" },
+    { cls: "princess-name", field: "name" },
+    { cls: "princess-parents", field: "detail:parents" },
+    { cls: "princess-month", field: "date" },
+    { cls: "princess-date", field: "date" },
+    { cls: "princess-time", field: "detail:birthTime" },
+    { cls: "princess-hospital", field: "detail:hospital" },
+    { cls: "princess-weight", field: "detail:weight" },
   ];
 
   function renderDesignViewClone() {
@@ -7676,7 +8191,7 @@
     if (
       tpl.artwork &&
       orientation !== "landscape" &&
-      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar" || tpl.layout === "pdf-fullpage")
+      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar" || tpl.layout === "pdf-fullpage" || tpl.layout === "birth-leaf" || tpl.layout === "birthday-scrapbook" || tpl.layout === "birth-princess")
     ) {
       const artSpec =
         tpl.layout === "birth-info"
@@ -7685,15 +8200,22 @@
             ? BRDAY_ARTWORK
             : tpl.layout === "pdf-fullpage"
               ? PDFA4_ARTWORK
-              : BDAY_ARTWORK;
+              : tpl.layout === "birth-leaf"
+                ? LEAF_ARTWORK
+                : tpl.layout === "birthday-scrapbook"
+                  ? SCRAPBOOK_ARTWORK
+                  : tpl.layout === "birth-princess"
+                    ? PRINCESS_ARTWORK
+                    : BDAY_ARTWORK;
       const artImg = await loadImage(artSpec.overlaySrc || artSpec.src).catch(() => null);
       if (artImg) {
         const iw = artImg.width;
         const ih = artImg.height;
         let cs = Math.max(width / iw, height / ih);
-        if (tpl.layout === "brday-calendar") {
+        if (artSpec.safe) {
           // Same safe-rect cap as the DOM sheet: wider sizes letterbox
-          // slightly instead of cropping the top window / message.
+          // slightly instead of cropping the top window / message
+          // (BR Day) or the leaf borders (birth-leaf).
           cs = Math.min(
             cs,
             width / ((artSpec.safe.x1 - artSpec.safe.x0) * iw),
@@ -7984,6 +8506,169 @@
             ctx.fillStyle = artSpec.colors.name;
             ctx.font = `400 ${SW(artSpec.name.size)}px ${fontRoleStack(tpl, "script")}`;
             ctx.fillText(nm, X(artSpec.name.cx), Y(artSpec.name.base));
+          }
+        } else if (tpl.layout === "birth-leaf") {
+          // Birth-details leaf design: artwork (already drawn above —
+          // no photo shape) → divider/heart/column rules → every text
+          // line at the measured positions, same fractions as the DOM
+          // sheet so the HD JPG matches the preview.
+          const C = artSpec.colors;
+          const det = data.details || {};
+          ctx.textBaseline = "top";
+          const drawLeafText = (value, cx, top, size, opts = {}) => {
+            const v = (value || "").trim();
+            if (!v) return;
+            ctx.font = `${opts.weight || 500} ${SW(size)}px ${fontRoleStack(tpl, opts.role || "info")}`;
+            ctx.fillStyle = opts.color || C.ink;
+            ctx.fillText(v, X(cx), Y(top));
+          };
+          drawLeafText(data.headline, 0.501, 0.2, 0.038, { weight: 600 });
+          drawLeafText(data.name, 0.506, 0.588, 0.098, {
+            role: "script", weight: 700, color: C.name,
+          });
+          drawLeafText(det.parents, 0.506, 0.66, 0.032);
+          ctx.strokeStyle = C.line;
+          ctx.lineWidth = Math.max(1, SW(0.0022));
+          ctx.beginPath();
+          ctx.moveTo(X(0.179), Y(0.712));
+          ctx.lineTo(X(0.833), Y(0.712));
+          [0.383, 0.645].forEach((fx) => {
+            ctx.moveTo(X(fx), Y(0.72));
+            ctx.lineTo(X(fx), Y(0.793));
+          });
+          ctx.stroke();
+          ctx.fillStyle = C.heart;
+          drawHeartPath(X(0.506), Y(0.712), SW(0.02));
+          ctx.fill();
+          const parts = parseDateParts(data.date);
+          const dateLine1 = parts
+            ? `${parts.day} ${ENGLISH_MONTH_NAMES[parts.month]}`
+            : (data.date || "").trim();
+          drawLeafText(det.birthDay, 0.282, 0.726, 0.04);
+          drawLeafText(det.birthTime, 0.282, 0.758, 0.04);
+          drawLeafText(dateLine1, 0.514, 0.726, 0.04);
+          if (parts) drawLeafText(String(parts.year), 0.514, 0.758, 0.04);
+          drawLeafText(det.weight, 0.739, 0.726, 0.04);
+          drawLeafText(det.height, 0.739, 0.758, 0.04);
+          drawLeafText(det.hospital, 0.514, 0.828, 0.036);
+        } else if (tpl.layout === "birthday-scrapbook" || tpl.layout === "birth-princess") {
+          // Pink scrapbook / OUR LIL PRINCESS (owner's frame photos):
+          // window photos behind the design → overlay artwork
+          // (polaroid borders / brush shape over the photos' edges) →
+          // live texts (+ scrapbook calendar) at the same fractions
+          // as the DOM sheet, so the HD JPG matches the preview.
+          const C = artSpec.colors;
+          const det = data.details || {};
+          const loaded = await Promise.all(
+            artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
+          );
+          artSpec.windows.forEach((rect, i) => {
+            if (!loaded[i]) return;
+            drawRoundedImageCover(
+              ctx, loaded[i], X(rect.x0), Y(rect.y0),
+              SW(rect.x1 - rect.x0), SH(rect.y1 - rect.y0), 0, artTransforms[i]
+            );
+          });
+          ctx.drawImage(artImg, ox, oy, rw, rh);
+          ctx.textBaseline = "top";
+          const drawArtText = (value, cx, top, size, opts = {}) => {
+            const v = (value || "").trim();
+            if (!v) return;
+            ctx.font = `${opts.weight || 500} ${SW(size)}px ${fontRoleStack(tpl, opts.role || "info")}`;
+            ctx.fillStyle = opts.color || C.ink;
+            ctx.textAlign = opts.align || "center";
+            const lines = opts.wrapW ? wrapCanvasText(ctx, v, SW(opts.wrapW)) : [v];
+            const pitch = SW(size) * (opts.lineHeight || 1.3);
+            const x0 = opts.align === "left" ? X(cx - (opts.wrapW || 0) / 2) : X(cx);
+            if (opts.rotate) {
+              ctx.save();
+              ctx.translate(X(cx), Y(top));
+              ctx.rotate((opts.rotate * Math.PI) / 180);
+              lines.forEach((line, i) => {
+                ctx.fillText(line, opts.align === "left" ? -SW(opts.wrapW || 0) / 2 : 0, i * pitch);
+              });
+              ctx.restore();
+            } else {
+              lines.forEach((line, i) => ctx.fillText(line, x0, Y(top) + i * pitch));
+            }
+            ctx.textAlign = "center";
+          };
+          if (tpl.layout === "birthday-scrapbook") {
+            drawArtText(data.headline, 0.265, 0.048, 0.037, {
+              weight: 600, wrapW: 0.31, rotate: -2, lineHeight: 1.3,
+            });
+            drawArtText(det.photoName1, 0.715, 0.283, 0.036, { role: "script", weight: 700, rotate: 3 });
+            drawArtText(det.photoName2, 0.24, 0.555, 0.036, { role: "script", weight: 700, rotate: -2 });
+            drawArtText(det.photoName3, 0.75, 0.923, 0.036, { role: "script", weight: 700, rotate: 3 });
+            // Letter: paragraphs wrapped to the paper width.
+            const letter = (data.message || "").trim();
+            if (letter) {
+              const ls = SW(0.0165);
+              ctx.font = `500 ${ls}px ${fontRoleStack(tpl, "info")}`;
+              ctx.fillStyle = C.ink;
+              ctx.textAlign = "left";
+              let ly = Y(0.332);
+              letter.split(/\n\s*\n/).forEach((para, pi) => {
+                if (pi > 0) ly += ls * 1.38;
+                wrapCanvasText(ctx, para.replace(/\s+/g, " "), SW(0.445)).forEach((line) => {
+                  ctx.fillText(line, X(0.722 - 0.445 / 2), ly);
+                  ly += ls * 1.38;
+                });
+              });
+              ctx.textAlign = "center";
+            }
+            drawArtText(data.name, 0.285, 0.726, 0.037, {
+              role: "script", weight: 700, color: C.title, rotate: -2,
+            });
+            const parts = resolveCalendarParts(tpl, data);
+            if (parts) {
+              ctx.save();
+              ctx.translate(X(0.252), Y(0.772));
+              ctx.rotate((-2 * Math.PI) / 180);
+              ctx.fillStyle = C.cal;
+              ctx.font = `700 ${SW(0.027)}px ${fontRoleStack(tpl, "info")}`;
+              ctx.fillText(
+                `${ENGLISH_MONTH_NAMES[parts.month].toUpperCase()}  ${parts.year}`, 0, 0
+              );
+              const colW = SW(0.364) / 7;
+              const gridX = -SW(0.364) / 2;
+              ctx.font = `600 ${SW(0.017)}px ${fontRoleStack(tpl, "info")}`;
+              ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((wd, i) => {
+                ctx.fillText(wd, gridX + colW * (i + 0.5), SW(0.04));
+              });
+              const startDay = new Date(parts.year, parts.month, 1).getDay();
+              const daysInMonth = new Date(parts.year, parts.month + 1, 0).getDate();
+              ctx.font = `600 ${SW(0.019)}px ${fontRoleStack(tpl, "info")}`;
+              for (let d = 1; d <= daysInMonth; d += 1) {
+                const pos = startDay + d - 1;
+                const cx = gridX + colW * ((pos % 7) + 0.5);
+                const cy = SW(0.072) + SW(0.032) * Math.floor(pos / 7);
+                if (parts.day === d) {
+                  ctx.fillStyle = C.heart;
+                  drawHeartPath(cx, cy + SW(0.012), SW(0.02));
+                  ctx.fill();
+                  ctx.fillStyle = C.cal;
+                }
+                ctx.fillText(String(d), cx, cy);
+              }
+              ctx.restore();
+            }
+          } else {
+            drawArtText(data.headline, 0.5, 0.112, 0.042, { weight: 600, rotate: -3 });
+            drawArtText(data.name, 0.5, 0.553, 0.098, {
+              role: "script", weight: 700, color: C.name,
+            });
+            drawArtText(det.parents, 0.5, 0.645, 0.031, { weight: 500 });
+            const parts = parseDateParts(data.date);
+            if (parts) {
+              drawArtText(ENGLISH_MONTH_NAMES[parts.month], 0.313, 0.794, 0.024, { weight: 600 });
+              drawArtText(`${parts.day}.${parts.year}`, 0.313, 0.838, 0.029, { weight: 600 });
+            } else {
+              drawArtText(data.date, 0.313, 0.838, 0.029, { weight: 600 });
+            }
+            drawArtText(det.birthTime, 0.465, 0.838, 0.029, { weight: 600 });
+            drawArtText(det.hospital, 0.61, 0.842, 0.019, { weight: 600 });
+            drawArtText(det.weight, 0.745, 0.838, 0.029, { weight: 600 });
           }
         } else {
           const C = artSpec.colors;
@@ -8620,10 +9305,21 @@
     return null;
   }
 
-  // Default transform for a newly placed photo: whole photo visible.
+  // Default transform for a newly placed photo: whole photo visible
+  // (contain — owner, 2026-12-15 evening: ছবি বসালে কাটা পড়বে না,
+  // পুরো ছবিটাই দেখা যাবে; zooming in to crop stays the customer's
+  // choice in the photo editor). The empty bands are transparent, so
+  // the design's own background shows through and blends in.
   function defaultPhotoTransform(imgW, imgH, idx) {
     const box = measureSlotBox(idx);
-    const zoom = box ? photoFitZoom(imgW, imgH, box.w, box.h) : 1;
+    let zoom = box ? photoFitZoom(imgW, imgH, box.w, box.h) : 1;
+    // Round slot (birth-info disc): fitting the bounding box still
+    // clips the photo's corners on the circle, so fit the inscribed
+    // rectangle instead — the whole photo sits inside the shape.
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
+    if (tpl && tpl.layout === "birth-info" && idx === 0) {
+      zoom *= Math.SQRT1_2;
+    }
     return { zoom: Math.round(zoom * 1000) / 1000, offsetX: 0, offsetY: 0, rotation: 0 };
   }
 
