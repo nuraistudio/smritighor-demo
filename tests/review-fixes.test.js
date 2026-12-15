@@ -65,7 +65,9 @@ check("header view switch beside profile button (in header-right, not by the bra
 check("toggle NOT inside profile menu anymore", !html.includes("profileViewToggleRow") && !html.includes("vm-label"));
 check("toggle CSS present", css.includes(".ios-switch") && css.includes(".header-view-switch"));
 check("preview button font stepped down", /\.live-indicator \{[^}]*font-size:\s*0\.8rem/.test(css));
-check("filter tab containers present", html.includes('id="frameCategoryTabs"') && html.includes('id="wishOccasionTabs"'));
+check("no heading/summary/chips containers (owner 2026-12-15 afternoon)",
+  !html.includes('id="frameCategoryTabs"') && !html.includes('id="wishOccasionTabs"') &&
+  !html.includes("gallery-section-top") && !html.includes('id="framePriceNote"'));
 
 function makeDom(seedUser, extraSeed) {
   const dom = new JSDOM(html, {
@@ -101,44 +103,38 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
     check("frame editor price ৳২০", d.querySelector("#checkoutPrice").textContent.trim() === "৳২০");
-    check("frame price note ৳২০", d.querySelector("#framePriceNote").textContent.includes("৳২০"));
+    check("no section heading/price note above ছবি mosaic",
+      !d.querySelector("#photo-frames .section-head") && !d.querySelector("#framePriceNote"));
     click(d.querySelector('[data-nav="wishes-invites"]'));
     check("wish mosaic set includes birthday-classic", mosaicIds().includes("birthday-classic"));
     dom.window.location.hash = "#editor/birthday-classic";
     dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     await until(() => d.querySelector("#checkoutPrice").textContent.trim() === "৳৫০");
     check("wish editor price ৳৫০", d.querySelector("#checkoutPrice").textContent.trim() === "৳৫০");
-    check("wish price note ৳৫০", d.querySelector("#wishPriceNote").textContent.includes("৳৫০"));
+    check("no section heading/price note above ভিডিও mosaic",
+      !d.querySelector("#wishes-invites .section-head") && !d.querySelector("#wishPriceNote"));
   }
 
-  console.log("== DOM guest: category / occasion filters ==");
+  console.log("== DOM guest: no category/occasion chips — full sets show ==");
   {
     const dom = makeDom(null);
     const d = dom.window.document;
-    const chips = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].map((b) => b.textContent);
-    check("frame chips = সব + 6 categories", chips.length === 7 && chips[0] === "সব" && chips.includes("জন্মদিন") && chips.includes("ভ্রমণ"));
     const mosaicIds = () =>
       (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",").filter(Boolean);
-    const allCount = Number(d.querySelector("#galleryMosaic").dataset.totalTemplates);
-    const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
-    click(bdayChip);
-    const filtered = mosaicIds();
-    check("filter reduces the gallery", filtered.length > 0 && filtered.length < allCount);
-    check("birthday filter keeps BR Day", filtered.includes("frame-8r-brday-calendar"));
-    check("birthday filter drops travel", !filtered.includes("frame-8r-travel-4"));
-    const allChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "সব");
-    click(allChip);
-    check("সব restores the gallery", Number(d.querySelector("#galleryMosaic").dataset.totalTemplates) === allCount);
-
+    check("no chips row in ছবি section",
+      !d.querySelector("#frameCategoryTabs") &&
+      !d.querySelector("#photo-frames .filter-tabs"));
+    check("full ছবি set shows (75, BR Day + travel alike)",
+      mosaicIds().length === 75 &&
+      mosaicIds().includes("frame-8r-brday-calendar") &&
+      mosaicIds().includes("frame-8r-travel-4"));
     click(d.querySelector('[data-nav="wishes-invites"]'));
-    await until(() => d.querySelectorAll("#wishOccasionTabs .tab-btn").length > 0);
-    const wChips = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].map((b) => b.textContent);
-    check("wish chips = সব + 9 occasions", wChips.length === 10 && wChips.includes("আকিকা") && wChips.includes("ধন্যবাদ"));
-    const akikaChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "আকিকা");
-    click(akikaChip);
-    const wFiltered = mosaicIds();
-    check("akika filter shows only akika (2)", wFiltered.length === 2);
-    check("akika filter drops birthday", !wFiltered.includes("birthday-classic"));
+    await until(() => d.querySelector("#galleryMosaic").dataset.mode === "wish");
+    check("no chips row in ভিডিও section",
+      !d.querySelector("#wishOccasionTabs") &&
+      !d.querySelector("#wishes-invites .filter-tabs"));
+    check("full শুভেচ্ছা set shows (14, birthday + akika alike)",
+      mosaicIds().length === 14 && mosaicIds().includes("birthday-classic"));
   }
 
   console.log("== DOM guest: BR Day editor preview keeps artwork (item 11 regression) ==");
@@ -286,11 +282,11 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("toggle back to arrange restores tools", d.body.classList.contains("mode-arrange") && !d.querySelector("#menuAddFrame").classList.contains("hidden"));
     check("switch OFF again in সাজানো", d.querySelector("#profileViewToggle").getAttribute("aria-checked") === "false");
     check("arrange persisted", w.localStorage.getItem("smritighor-view-mode") === "arrange");
-    // price label identical in both modes
-    const priceArrange = d.querySelector("#framePriceNote").textContent.trim();
+    // no heading/price note above the mosaic in either mode
+    const noteArrange = d.querySelector("#framePriceNote");
     click(d.querySelector("#profileViewToggle"));
-    const priceView = d.querySelector("#framePriceNote").textContent.trim();
-    check("price label identical in both modes", priceArrange === priceView && priceArrange.includes("৳২০"));
+    check("no price note in either mode", noteArrange === null &&
+      d.querySelector("#framePriceNote") === null);
   }
 
   console.log("== DOM owner: stored দেখা choice survives reload; logout clears it ==");

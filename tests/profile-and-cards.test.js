@@ -98,8 +98,10 @@ console.log("== DOM: logged out ==");
   check("A frame gallery mosaic rendered (75 designs)",
     mosaic.dataset.mode === "frame" && mosaic.dataset.totalTemplates === "75" &&
     mosaic.querySelectorAll(".gallery-mosaic-tile").length > 0);
-  check("A frame price note ৳২০",
-    d.querySelector("#framePriceNote").textContent.includes("৳২০"));
+  check("A no heading/summary/chips above the ছবি mosaic",
+    !d.querySelector("#photo-frames .section-head") &&
+    !d.querySelector("#frameCategoryTabs") &&
+    !d.querySelector("#framePriceNote"));
   click(d.querySelector('[data-nav="wishes-invites"]'));
   check("A wish gallery mosaic rendered (14 designs)",
     mosaic.dataset.mode === "wish" && mosaic.dataset.totalTemplates === "14");

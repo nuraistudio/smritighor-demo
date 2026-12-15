@@ -751,13 +751,18 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
   check("brand tagline removed, only স্মৃতিঘর remains",
     !html.includes("brand-sub") && !css.includes(".brand-sub") &&
     html.includes('<span class="brand-name">স্মৃতিঘর</span>'));
-  check("category chips centred, one row, sideways scroll, no scrollbar",
-    /\.filter-tabs \{[^}]*flex-wrap: nowrap/.test(css) &&
-    /\.filter-tabs \{[^}]*overflow-x: auto/.test(css) &&
-    /\.filter-tabs \{[^}]*margin: 2px auto 18px/.test(css) &&
-    /\.filter-tabs \{[^}]*scrollbar-width: none/.test(css) &&
-    css.includes(".filter-tabs::-webkit-scrollbar") &&
-    /\.filter-tabs \.tab-btn \{[^}]*flex: 0 0 auto/.test(css));
+  // Owner (2026-12-15 ~15:48): section heading, summary line and
+  // category chips row are all gone in both sections — the
+  // mosaic sits directly under the header.
+  check("no section heading/summary/chips markup or CSS left",
+    !html.includes("gallery-section-top") &&
+    !html.includes('id="frameCategoryTabs"') &&
+    !html.includes('id="wishOccasionTabs"') &&
+    !css.includes(".section-head") && !css.includes(".filter-tabs") &&
+    !css.includes(".category-tabs") &&
+    !js.includes("buildFilterChips") &&
+    !js.includes("frameCategoryFilter") &&
+    !js.includes("wishOccasionFilter"));
   check("photoType field + labels in app.js",
     js.includes("photoType") && js.includes("রিয়েল ছবি") && js.includes("AI ছবি") &&
     js.includes("AI ছবির ডিজাইন শীঘ্রই আসছে।"));
@@ -925,6 +930,35 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(tile || "");
     return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
   };
+  // Owner (2026-12-15 afternoon): zoom must not grow the black
+  // gap — cards scale, the ফাঁকা stays the same size at every
+  // zoom level, in both galleries. Measure vertical gaps inside
+  // columns and horizontal gaps between columns.
+  const mosaicGapsAll = (expectedGap) => {
+    const tiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
+    const cols = new Map();
+    tiles.forEach((tile) => {
+      const p = parseXY(tile.style.transform);
+      if (!p) return;
+      const key = Math.round(p[0]);
+      if (!cols.has(key)) cols.set(key, []);
+      cols.get(key).push({ x: p[0], y: p[1], w: parseFloat(tile.style.width), h: parseFloat(tile.style.height) });
+    });
+    let pairs = 0, ok = true;
+    const colXs = [...cols.values()].map((c) => c[0]).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < colXs.length; i++) {
+      pairs++;
+      if (Math.abs(colXs[i].x - (colXs[i - 1].x + colXs[i - 1].w) - expectedGap) > 1.5) ok = false;
+    }
+    cols.forEach((colTiles) => {
+      colTiles.sort((a, b) => a.y - b.y);
+      for (let i = 1; i < colTiles.length; i++) {
+        pairs++;
+        if (Math.abs(colTiles[i].y - (colTiles[i - 1].y + colTiles[i - 1].h) - expectedGap) > 1.5) ok = false;
+      }
+    });
+    return pairs > 0 && ok;
+  };
   const frameCols = new Map();
   frameMosaicTiles.forEach((tile) => {
     const p = parseXY(tile.style.transform);
@@ -977,9 +1011,14 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     Number(frameMosaic.dataset.scale) > 1.8 && Number(frameMosaic.dataset.scale) <= 2.5);
   ptr(w, frameStage, "pointermove", 300, 300, 1);
   check("frame pinch zoom clamps at 2.5x", Number(frameMosaic.dataset.scale) === 2.5);
+  await sleep(80);
+  check("frame gap same size at 2.5x zoom (ফাঁকা বাড়ে না)",
+    mosaicGapsAll(frameGap));
   ptr(w, frameStage, "pointermove", 590, 300, 1);
   check("frame pinch in zooms back out, clamps at 0.5x",
     Number(frameMosaic.dataset.scale) === 0.5);
+  await sleep(80);
+  check("frame gap same size at 0.5x zoom", mosaicGapsAll(frameGap));
   ptr(w, frameStage, "pointerup", 590, 300, 1);
   ptr(w, frameStage, "pointerup", 600, 300, 2);
   check("frame pinch opens nothing, mosaic stays open",
@@ -1092,18 +1131,14 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   });
   check("mosaic gaps all equal between mixed tiles",
     mosaicGapPairs > 0 && mosaicGapsEqual);
-  // Occasion chips filter the mosaic tiles in place.
-  const wishBdayChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
-  click(wishBdayChip);
-  check("mosaic follows the occasion filter",
-    mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
-    wishCardIds().size > 0 && wishCardIds().size < 14 &&
-    [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")]
-      .every((t) => wishCardIds().has(t.dataset.templateId)));
-  const wishAllChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "সব");
-  click(wishAllChip);
-  check("সব chip restores the full wish mosaic",
-    mosaic.dataset.totalTemplates === "14" && !mosaic.classList.contains("hidden"));
+  // No heading/summary/chips above the ভিডিও mosaic (owner,
+  // 2026-12-15 ~15:48) — every শুভেচ্ছা design shows.
+  check("wish section has no heading, summary or chips row",
+    !d.querySelector("#wishes-invites .section-head") &&
+    !d.querySelector("#wishOccasionTabs") &&
+    !d.querySelector("#wishes-invites .filter-tabs") &&
+    mosaic.dataset.totalTemplates === "14" &&
+    !mosaic.classList.contains("hidden"));
   // NO auto-drift (template behaviour) — idle mosaic stays
   // still; dragging moves BOTH axes and opens nothing.
   const idleMosaicTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
@@ -1147,9 +1182,14 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     Number(mosaic.dataset.scale) > 1.8 && Number(mosaic.dataset.scale) <= 2.5);
   ptr(w, mosaicStage, "pointermove", 300, 300, 1);
   check("pinch zoom clamps at 2.5x", Number(mosaic.dataset.scale) === 2.5);
+  await sleep(80);
+  check("wish gap same size at 2.5x zoom (ফাঁকা বাড়ে না, ছবির মতোই)",
+    mosaicGapsAll(mosaicGap));
   ptr(w, mosaicStage, "pointermove", 590, 300, 1);
   check("pinch in zooms back out, clamps at 0.5x",
     Number(mosaic.dataset.scale) === 0.5);
+  await sleep(80);
+  check("wish gap same size at 0.5x zoom", mosaicGapsAll(mosaicGap));
   ptr(w, mosaicStage, "pointerup", 590, 300, 1);
   ptr(w, mosaicStage, "pointerup", 600, 300, 2);
   check("pinch opens nothing, mosaic stays open",
@@ -1252,19 +1292,18 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     viewToggle.nextElementSibling.classList.contains("profile-wrap") &&
     d.querySelector(".header-left").children.length === 1 &&
     d.querySelector(".header-left").firstElementChild.classList.contains("brand"));
-  check("category chip rows present in both sections",
-    Boolean(d.querySelector("#frameCategoryTabs.filter-tabs .tab-btn")) &&
-    Boolean(d.querySelector("#wishOccasionTabs.filter-tabs .tab-btn")));
+  check("no heading/summary/chips in either section",
+    !d.querySelector("#photo-frames .section-head") &&
+    !d.querySelector("#wishes-invites .section-head") &&
+    !d.querySelector("#frameCategoryTabs") &&
+    !d.querySelector("#wishOccasionTabs"));
 
-  // Category chips filter the ছবি mosaic tiles in place.
+  // With the chips gone every ছবি design shows in the mosaic.
   click(d.querySelector('[data-nav="photo-frames"]'));
   await sleep(120);
-  const bdayChip = [...d.querySelectorAll("#frameCategoryTabs .tab-btn")].find((b) => b.textContent === "জন্মদিন");
-  click(bdayChip);
-  const bdayIds = mosaicIds();
-  check("category filter applies to the mosaic in real mode",
-    bdayIds.length > 0 && bdayIds.length < 75 &&
-    bdayIds.includes("frame-8r-brday-calendar") &&
+  check("full ছবি set shows without category filter",
+    mosaicIds().length === 75 &&
+    mosaicIds().includes("frame-8r-brday-calendar") &&
     mosaic.dataset.mode === "frame");
 }
 
