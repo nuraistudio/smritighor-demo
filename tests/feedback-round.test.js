@@ -22,11 +22,14 @@
    the equal white preview surround is REMOVED after all (his latest
    word) — designs fill the preview edge to edge; the button font
    stays the previous round's (বাছাই করুন font switch cancelled);
-   (10) রিয়েল ছবি / AI ছবি round (owner, 2026-12-15): the ছবির ফ্রেম
-   bottom size bar (3R–A4 + দিক icons) is REMOVED — the bar now holds
-   only রিয়েল ছবি / AI ছবি, mirroring শুভেচ্ছা's ছবি / ভিডিও স্লাইডশো;
-   frame templates carry photoType ('real' default, none 'ai' yet, so
-   AI shows the "শীঘ্রই আসছে" empty line); cards show each design's
+   (10) occasion-banner round (owner, 2026-12-15 ~16:13): the
+   bottom-bar banner names are occasions he picked — ছবি: সব,
+   জন্মদিন, বিয়ে, বিবাহবার্ষিকী, পরিবার (no বেবি); ভিডিও: জন্মদিন,
+   বিয়ে, চিঠি, দাওয়াত — replacing রিয়েল ছবি/AI ছবি and ছবি/ভিডিও
+   স্লাইডশো; the banner filters the mosaic by occasion, an
+   occasion with no design yet (বিবাহবার্ষিকী) shows its শীঘ্রই
+   আসছে line, old persisted selects fall back to the defaults;
+   cards show each design's
    native size ratio and open at that size; (11) header round
    (owner, 2026-12-15 ~02:13): ছবির ফ্রেম / শুভেচ্ছা are two
    separate buttons centred in the header (no joined pill), brand
@@ -663,9 +666,9 @@ console.log("== DOM public mode: edit popup pinch zoom still works (controls gon
   click(d.querySelector("#closeDesignViewBtn"));
 }
 
-console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces the size bar (2026-12-15) ==");
+console.log("== Static: occasion banner bar replaces the size bar (2026-12-15) ==");
 {
-  check("frame bar holds photo-type tabs + direction icons, no size picker",
+  check("frame bar holds occasion tabs + direction icons, no size picker",
     html.includes('id="framePhotoTabs"') &&
     html.includes('id="frameOrientationPicker"') &&
     !html.includes('id="frameSizePicker"'));
@@ -773,9 +776,15 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     !js.includes("buildFilterChips") &&
     !js.includes("frameCategoryFilter") &&
     !js.includes("wishOccasionFilter"));
-  check("photoType field + labels in app.js",
-    js.includes("photoType") && js.includes("রিয়েল ছবি") && js.includes("AI ছবি") &&
-    js.includes("AI ছবির ডিজাইন শীঘ্রই আসছে।"));
+  check("occasion lists in app.js, old selects gone",
+    js.includes("FRAME_OCCASIONS") && js.includes("WISH_OCCASIONS") &&
+    js.includes('"সব"') && js.includes('"জন্মদিন"') && js.includes('"বিয়ে"') &&
+    js.includes('"বিবাহবার্ষিকী"') && js.includes('"পরিবার"') &&
+    js.includes('"চিঠি"') && js.includes('"দাওয়াত"') &&
+    js.includes("বিবাহবার্ষিকীর ডিজাইন শীঘ্রই আসছে।") &&
+    !js.includes("activeFramePhotoType:") && !js.includes("activeWishMediaType:") &&
+    !js.includes('label: "রিয়েল ছবি"') && !js.includes('label: "AI ছবি"') &&
+    !js.includes('label: "ভিডিও স্লাইডশো"'));
   check("size state gone, direction state restored in app.js",
     !js.includes("activeFrameSize") && js.includes("activeFrameOrientation"));
   check("section summary no longer promises size choice",
@@ -808,18 +817,17 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   const catBtn = () => d.querySelector("#framePhotoTabs .category-select-btn");
   const catBanner = () => d.querySelector("#framePhotoTabs .category-select-banner");
   const catOptions = () => [...d.querySelectorAll("#framePhotoTabs .category-select-option")];
-  check("one category button labelled রিয়েল ছবি, banner closed",
+  check("one category button labelled সব (default), banner closed",
     d.querySelectorAll("#framePhotoTabs .category-select-btn").length === 1 &&
-    catBtn().textContent.includes("রিয়েল ছবি") &&
+    catBtn().querySelector(".category-select-label").textContent === "সব" &&
     catBtn().getAttribute("aria-expanded") === "false" &&
     catBanner().classList.contains("hidden"));
   click(catBtn());
-  check("banner opens above the button with রিয়েল ছবি / AI ছবি",
+  check("banner opens with সব/জন্মদিন/বিয়ে/বিবাহবার্ষিকী/পরিবার in order",
     !catBanner().classList.contains("hidden") &&
     catBtn().getAttribute("aria-expanded") === "true" &&
-    catOptions().length === 2 &&
-    catOptions()[0].textContent === "রিয়েল ছবি" &&
-    catOptions()[1].textContent === "AI ছবি" &&
+    catOptions().map((o) => o.textContent).join(",") ===
+      "সব,জন্মদিন,বিয়ে,বিবাহবার্ষিকী,পরিবার" &&
     catOptions()[0].classList.contains("active"));
   click(d.body);
   check("outside click closes the banner", catBanner().classList.contains("hidden"));
@@ -839,10 +847,10 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     orientBtns.every((b) => b.querySelector("svg.orientation-svg-icon") && b.textContent.trim() === ""));
   check("wish bar direction icons untouched",
     d.querySelectorAll("#wishOrientationPicker .bare-orientation-btn").length === 2);
-  check("real gallery mosaic holds every frame design (75)",
+  check("সব gallery mosaic holds every frame design (75)",
     d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
     mosaicIds().length === 75);
-  check("no empty state in real mode",
+  check("no empty state under সব",
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
   // Native size ratios in the editor (no size selection).
   await openCard(dom, "3R", "frame-3r-mini-polaroid");
@@ -862,27 +870,52 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   click(d.querySelector("#backToGalleryBtn"));
   await sleep(120);
 
-  // Pick AI ছবি from the banner: label updates, banner closes,
-  // the শীঘ্রই আসছে state shows in the mosaic area.
+  // Pick বিবাহবার্ষিকী from the banner: label updates, banner
+  // closes, no design yet — the শীঘ্রই আসছে state shows in the
+  // mosaic area.
   click(catBtn());
-  click(catOptions()[1]);
-  check("AI ছবি picked: button label updates, banner closes",
-    catBtn().textContent.includes("AI ছবি") &&
+  click(catOptions()[3]);
+  check("বিবাহবার্ষিকী picked: button label updates, banner closes",
+    catBtn().querySelector(".category-select-label").textContent === "বিবাহবার্ষিকী" &&
     catBanner().classList.contains("hidden"));
-  check("AI gallery has no designs yet (mosaic hidden, total 0)",
+  check("বিবাহবার্ষিকী has no designs yet (mosaic hidden, total 0)",
     d.querySelector("#galleryMosaic").dataset.totalTemplates === "0" &&
     d.querySelector("#galleryMosaic").classList.contains("hidden"));
   const empty = d.querySelector("#frameMosaicMount .gallery-mosaic-empty");
-  check("AI empty state line shown in the mosaic area",
+  check("বিবাহবার্ষিকী empty state line shown in the mosaic area",
     Boolean(empty) && !empty.classList.contains("hidden") &&
-    empty.textContent === "AI ছবির ডিজাইন শীঘ্রই আসছে।");
+    empty.textContent === "বিবাহবার্ষিকীর ডিজাইন শীঘ্রই আসছে।");
   const saved = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
-  check("photo-type choice persisted", saved.activeFramePhotoType === "ai");
+  check("occasion choice persisted", saved.activeFrameOccasion === "anniversary");
 
+  // Occasion picks filter the tile set (counts from the
+  // catalog: জন্মদিন 21, বিয়ে 7, পরিবার 7; baby/couple/travel
+  // designs sit under সব only).
+  click(catBtn());
+  click(catOptions()[1]);
+  check("জন্মদিন picked: 21 birthday designs only",
+    catBtn().querySelector(".category-select-label").textContent === "জন্মদিন" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "21" &&
+    mosaicIds().length === 21 &&
+    mosaicIds().includes("frame-8r-brday-calendar") &&
+    !mosaicIds().some((id) => id.includes("birth-info")) &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
+    d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
+  click(catBtn());
+  click(catOptions()[2]);
+  check("বিয়ে picked: 7 wedding designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "7" &&
+    mosaicIds().length === 7);
+  click(catBtn());
+  click(catOptions()[4]);
+  check("পরিবার picked: 7 family designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "7" &&
+    mosaicIds().length === 7 &&
+    mosaicIds().includes("frame-3r-mini-polaroid"));
   click(catBtn());
   click(catOptions()[0]);
-  check("back to real restores the gallery mosaic",
-    catBtn().textContent.includes("রিয়েল ছবি") &&
+  check("back to সব restores the full gallery mosaic",
+    catBtn().querySelector(".category-select-label").textContent === "সব" &&
     d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
@@ -1093,14 +1126,15 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     Boolean(mosaic) && !mosaic.classList.contains("hidden") &&
     mosaic.dataset.mode === "wish" &&
     mosaic.parentElement.id === "wishMosaicMount");
-  check("wish bar: one category button (ছবি) + 2 direction icons, no gallery icon",
+  check("wish bar: one category button (জন্মদিন default) + 2 direction icons, no gallery icon",
     d.querySelectorAll("#wishMediaTabs .category-select-btn").length === 1 &&
-    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ছবি") &&
+    d.querySelector("#wishMediaTabs .category-select-label").textContent === "জন্মদিন" &&
     d.querySelectorAll("#wishOrientationPicker button").length === 2 &&
     !d.querySelector("#wishOrientationPicker .bare-gallery-btn"));
-  check("mosaic holds the current wish templates (virtualised pool)",
+  check("mosaic holds the জন্মদিন wish templates (virtualised pool)",
     mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
-    wishCardIds().size === 14 &&
+    wishCardIds().size === 2 &&
+    wishCardIds().has("birthday-classic") && wishCardIds().has("birthday-modern") &&
     mosaicTiles.length > 0 &&
     mosaicTiles.every((t) => wishCardIds().has(t.dataset.templateId) &&
       t.querySelector(".gallery-mosaic-thumb .artwork-sheet.is-wish")));
@@ -1121,8 +1155,8 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
           Boolean(sheet.querySelector(".slideshow-stage .slideshow-item.active img"));
       });
   };
-  check("wish tiles fill whole tile, both orientations (ছবি selection)",
-    wishTilesFill());
+  check("wish tiles fill whole tile, both orientations, badge kept",
+    wishTilesFill() && Boolean(mosaic.querySelector(".wish-media-badge")));
   check("mosaic has no ✕ close button (it is the page)",
     !mosaic.querySelector(".gallery-mosaic-close"));
   const mosaicGap = Number(mosaic.dataset.gap);
@@ -1161,12 +1195,12 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   check("mosaic gaps all equal between mixed tiles",
     mosaicGapPairs > 0 && mosaicGapsEqual);
   // No heading/summary/chips above the ভিডিও mosaic (owner,
-  // 2026-12-15 ~15:48) — every শুভেচ্ছা design shows.
+  // 2026-12-15 ~15:48).
   check("wish section has no heading, summary or chips row",
     !d.querySelector("#wishes-invites .section-head") &&
     !d.querySelector("#wishOccasionTabs") &&
     !d.querySelector("#wishes-invites .filter-tabs") &&
-    mosaic.dataset.totalTemplates === "14" &&
+    mosaic.dataset.totalTemplates === "2" &&
     !mosaic.classList.contains("hidden"));
   // NO auto-drift (template behaviour) — idle mosaic stays
   // still; dragging moves BOTH axes and opens nothing.
@@ -1243,26 +1277,51 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     zoomAfterXY && zoomAfterXY[0] - zoomBeforeXY[0] > 30 &&
     zoomAfterXY[1] - zoomBeforeXY[1] > 20 &&
     !mosaic.classList.contains("hidden"));
-  // Wish category banner: ছবি -> ভিডিও স্লাইডশো swaps the tile
-  // set (slideshow badge) and the button label.
-  click(d.querySelector("#wishMediaTabs .category-select-btn"));
+  // Wish occasion banner (owner, 2026-12-15 ~16:13):
+  // জন্মদিন/বিয়ে/চিঠি/দাওয়াত in order; picks swap the tile set
+  // (slideshow badge always) and the button label. Counts:
+  // জন্মদিন 2, বিয়ে 2, চিঠি 4 (ঈদ/ধন্যবাদ/অভিনন্দন), দাওয়াত 6
+  // (আকিকা/মুখে ভাত/দোকান উদ্বোধন/বিবাহবার্ষিকী) — all 14
+  // designs sit under one occasion, none lost.
+  const wishCatBtn = () => d.querySelector("#wishMediaTabs .category-select-btn");
+  const wishCatLabel = () =>
+    d.querySelector("#wishMediaTabs .category-select-label").textContent;
+  click(wishCatBtn());
   const wishCatOptions = [...d.querySelectorAll("#wishMediaTabs .category-select-option")];
-  check("wish banner opens with ছবি / ভিডিও স্লাইডশো",
-    wishCatOptions.length === 2 &&
-    wishCatOptions[0].textContent === "ছবি" &&
-    wishCatOptions[1].textContent === "ভিডিও স্লাইডশো");
-  click(wishCatOptions[1]);
-  check("ভিডিও স্লাইডশো picked: label + slideshow tiles",
-    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ভিডিও স্লাইডশো") &&
+  check("wish banner opens with জন্মদিন/বিয়ে/চিঠি/দাওয়াত in order",
+    wishCatOptions.map((o) => o.textContent).join(",") === "জন্মদিন,বিয়ে,চিঠি,দাওয়াত" &&
+    wishCatOptions[0].classList.contains("active"));
+  click(wishCatOptions[3]);
+  check("দাওয়াত picked: label + 6 invitation designs, badge kept",
+    wishCatLabel() === "দাওয়াত" &&
     Boolean(mosaic.querySelector(".wish-media-badge")) &&
-    mosaic.dataset.totalTemplates === "14");
-  check("wish tiles fill whole tile, both orientations (স্লাইডশো selection, badge kept)",
+    mosaic.dataset.totalTemplates === "6" &&
+    ["akika-classic", "akika-modern", "mukhe-bhaat-classic",
+     "shop-opening-classic", "anniversary-classic", "anniversary-modern"]
+      .every((id) => mosaicIds().includes(id)));
+  check("wish tiles fill whole tile, both orientations (দাওয়াত, badge kept)",
     wishTilesFill() && Boolean(mosaic.querySelector(".wish-media-badge")));
-  click(d.querySelector("#wishMediaTabs .category-select-btn"));
+  const savedWish = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
+  check("wish occasion choice persisted", savedWish.activeWishOccasion === "invite");
+  click(wishCatBtn());
+  click([...d.querySelectorAll("#wishMediaTabs .category-select-option")][2]);
+  check("চিঠি picked: 4 greeting-letter designs",
+    wishCatLabel() === "চিঠি" &&
+    mosaic.dataset.totalTemplates === "4" &&
+    ["eid-classic", "eid-royal", "thank-you-classic", "congratulations-classic"]
+      .every((id) => mosaicIds().includes(id)));
+  click(wishCatBtn());
+  click([...d.querySelectorAll("#wishMediaTabs .category-select-option")][1]);
+  check("বিয়ে picked: 2 wedding designs",
+    wishCatLabel() === "বিয়ে" &&
+    mosaic.dataset.totalTemplates === "2" &&
+    mosaicIds().includes("wedding-classic") &&
+    mosaicIds().includes("wedding-modern"));
+  click(wishCatBtn());
   click([...d.querySelectorAll("#wishMediaTabs .category-select-option")][0]);
-  check("back to ছবি: label restored",
-    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ছবি") &&
-    !d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("স্লাইডশো"));
+  check("back to জন্মদিন: label + set restored",
+    wishCatLabel() === "জন্মদিন" &&
+    mosaic.dataset.totalTemplates === "2");
   // Tap a tile: that template's editor opens, mosaic closes.
   const firstMosaicTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
   const mosaicTileId = firstMosaicTile.dataset.templateId;
@@ -1329,7 +1388,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     !d.querySelector("#frameCategoryTabs") &&
     !d.querySelector("#wishOccasionTabs"));
 
-  // With the chips gone every ছবি design shows in the mosaic.
+  // Under সব every ছবি design shows in the mosaic.
   click(d.querySelector('[data-nav="photo-frames"]'));
   await sleep(120);
   check("full ছবি set shows without category filter",
@@ -1410,6 +1469,40 @@ console.log("== DOM: old hashes land on the galleries; deep link back (2026-12-1
     dd.querySelector("#galleryMosaic").dataset.mode === "wish" &&
     deep.window.location.hash === "#gallery-wish");
   deep.window.close();
+}
+
+console.log("== DOM: old persisted banner selects fall back safely (2026-12-15) ==");
+{
+  // A browser that saved the old selects (রিয়েল/AI, ছবি/ভিডিও
+  // স্লাইডশো) — and even a bogus occasion — opens on the new
+  // defaults (ছবি সব, ভিডিও জন্মদিন) without breaking.
+  const dom = new JSDOM(html, {
+    url: "https://smritighor.test/",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+  });
+  dom.window.HTMLElement.prototype.scrollIntoView = function () {};
+  dom.window.localStorage.setItem("smritighor_state_v2", JSON.stringify({
+    activeFramePhotoType: "ai",
+    activeWishMediaType: "video",
+    activeFrameOccasion: "bogus",
+    activeWishOccasion: "bogus",
+  }));
+  const script = dom.window.document.createElement("script");
+  script.textContent = js;
+  dom.window.document.body.appendChild(script);
+  const d = dom.window.document;
+  check("old persisted selects ignored: ছবি opens on সব, 75 designs",
+    d.querySelector("#framePhotoTabs .category-select-label").textContent === "সব" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "75" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  click(d.querySelector('[data-nav="wishes-invites"]'));
+  await sleep(120);
+  check("old persisted selects ignored: ভিডিও opens on জন্মদিন, 2 designs",
+    d.querySelector("#wishMediaTabs .category-select-label").textContent === "জন্মদিন" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "2" &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  dom.window.close();
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
