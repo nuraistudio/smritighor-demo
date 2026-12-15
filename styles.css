@@ -44,6 +44,20 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: "Playfair Display";
+  src: url("assets/fonts/PlayfairDisplay-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("assets/fonts/PlayfairDisplay-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --bg: #f8fafc;
@@ -5371,5 +5385,19 @@ button.wheel-cap-btn {
 .design-view-stage .scrap-text,
 .design-view-stage .princess-text,
 .design-view-stage .scrap-cal {
+  pointer-events: auto;
+}
+/* Four new designs (2026-12-15 evening): live headline/name/date
+   over the overlay, dark + light shadow inline from the builder. */
+.four-text {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  line-height: 1.15;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.design-view-stage .four-text {
   pointer-events: auto;
 }

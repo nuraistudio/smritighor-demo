@@ -110,12 +110,13 @@
     "Baloo 2": '"Baloo 2", "Quicksand", "Hind Siliguri", sans-serif',
     Poppins: '"Poppins", "Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif',
     Quicksand: '"Quicksand", "Noto Sans Bengali", "Hind Siliguri", sans-serif',
+    "Playfair Display": '"Playfair Display", "Noto Serif Bengali", "Hind Siliguri", serif',
     "Hind Siliguri": '"Hind Siliguri", "Noto Sans Bengali", sans-serif',
   };
   const FONT_ROLE_CHOICES = {
     script: ["Great Vibes", "Italianno", "Allura", "Dancing Script", "Pacifico"],
     display: ["Fredoka", "Baloo 2", "Quicksand", "Poppins"],
-    info: ["Poppins", "Quicksand", "Hind Siliguri"],
+    info: ["Poppins", "Quicksand", "Playfair Display", "Hind Siliguri"],
   };
   const DEFAULT_FONT_ROLES = { script: "Great Vibes", display: "Fredoka", info: "Poppins" };
   const FONT_OVERRIDES_STORAGE_KEY = "smritighor_font_overrides";
@@ -380,6 +381,65 @@
     safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
     windows: [{ x0: 0.325, y0: 0.26, x1: 0.675, y1: 0.475 }],
     colors: { ink: "#6b4a3f", name: "#6b4a3f" },
+  };
+  // ---------------------------------------------------------------------
+  // Four owner-approved designs (2026-12-15 evening, Mini's own
+  // designs in A4 ratio, HD): birthday balloon-cake (vertical),
+  // anniversary red-gold (landscape — the first বিবাহবার্ষিকী design),
+  // family tree (vertical, three hanging frames) and nikah mehndi
+  // (landscape, arch window). Sample texts cleaned out of the overlay
+  // assets (window interiors transparent); fictional names/dates sit
+  // as live editable text, dark with a light shadow so they stay
+  // clearly visible (owner). Photos behind the overlay, contain-fit.
+  // All 7 sizes via the safe-rect map; landscape designs keep their
+  // landscape sheet at every size (artworkOrientation).
+  // ---------------------------------------------------------------------
+  const BALLOON_ARTWORK = {
+    src: "assets/artwork-birthday-balloon-overlay.webp",
+    overlaySrc: "assets/artwork-birthday-balloon-overlay.webp",
+    iw: 1312, ih: 1856,
+    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    windows: [{ x0: 0.228, y0: 0.298, x1: 0.772, y1: 0.676 }],
+    circle: true,
+    ground: "#f7ead9",
+    colors: { ink: "#7a4a12", headline: "#9a6b1f", shadow: "rgba(255,250,238,0.85)" },
+  };
+  const ANNIVERSARY_ARTWORK = {
+    src: "assets/artwork-anniversary-red-overlay.webp",
+    overlaySrc: "assets/artwork-anniversary-red-overlay.webp",
+    iw: 1920, ih: 1280,
+    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    windows: [{ x0: 0.11, y0: 0.182, x1: 0.414, y1: 0.818 }],
+    ground: "#5e0a14",
+    colors: { ink: "#f7e3b0", headline: "#f3d189", shadow: "rgba(40,0,6,0.75)" },
+  };
+  const FAMILY_TREE_ARTWORK = {
+    src: "assets/artwork-family-tree-overlay.webp",
+    overlaySrc: "assets/artwork-family-tree-overlay.webp",
+    iw: 1312, ih: 1856,
+    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    windows: [
+      { x0: 0.103, y0: 0.41, x1: 0.292, y1: 0.638 },
+      { x0: 0.407, y0: 0.41, x1: 0.609, y1: 0.638 },
+      { x0: 0.712, y0: 0.41, x1: 0.901, y1: 0.638 },
+    ],
+    ground: "#f3ead9",
+    colors: { ink: "#3d2a1a", headline: "#3d2a1a", shadow: "rgba(255,252,244,0.85)" },
+  };
+  const NIKAH_ARTWORK = {
+    src: "assets/artwork-nikah-mehndi-overlay.webp",
+    overlaySrc: "assets/artwork-nikah-mehndi-overlay.webp",
+    iw: 1792, ih: 1280,
+    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    windows: [{ x0: 0.322, y0: 0.225, x1: 0.678, y1: 0.795 }],
+    ground: "#efe4d2",
+    colors: { ink: "#6e4d0d", headline: "#6e4d0d", shadow: "rgba(255,250,238,0.85)" },
+  };
+  const FOUR_NEW_ARTWORK = {
+    "birthday-balloon": BALLOON_ARTWORK,
+    "anniversary-red": ANNIVERSARY_ARTWORK,
+    "family-tree": FAMILY_TREE_ARTWORK,
+    "nikah-mehndi": NIKAH_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -787,6 +847,11 @@
   const PRINCESS_SAMPLES = [
     makeSampleSvg("#fdf2f8", "#fce7f3", "#db2777", "মিষ্টি হাসি", "baby"),
   ];
+  const FOUR_NEW_SAMPLES = [
+    makeSampleSvg("#fef3c7", "#fde68a", "#d97706", "ছবি ১", "cake"),
+    makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ছবি ২", "heart"),
+    makeSampleSvg("#ecfccb", "#d9f99d", "#4d7c0f", "ছবি ৩", "star"),
+  ];
   const BRDAY_OLD_SAMPLES = [
     SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1,
   ];
@@ -812,6 +877,7 @@
     fontRoles,
     artwork,
     photoTransforms,
+    artworkOrientation,
   }) {
     const sizeObj = getPrintSizeById(sizeId);
     return {
@@ -832,6 +898,7 @@
       ...(calendarDefault ? { calendarDefault } : {}),
       ...(fontRoles ? { fontRoles } : {}),
       ...(artwork ? { artwork } : {}),
+      ...(artworkOrientation ? { artworkOrientation } : {}),
       defaults: {
         name,
         date,
@@ -842,6 +909,7 @@
         ...(photoTransforms ? { photoTransforms } : {}),
         ...(headline !== undefined ? { headline } : {}),
         ...(detailDefaults ? { details: detailDefaults } : {}),
+        ...(artworkOrientation ? { orientation: artworkOrientation } : {}),
       },
     };
   }
@@ -2391,6 +2459,93 @@
         photos: [...PRINCESS_SAMPLES],
       })
     );
+
+    // Four owner-approved designs (2026-12-15 evening): birthday
+    // balloon-cake, anniversary red-gold (first বিবাহবার্ষিকী design),
+    // family tree, nikah mehndi. Fictional names/dates as defaults,
+    // dark + light shadow, all 7 sizes, ৳20 like every frame.
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-birthday-balloon`,
+        frameCategory: "birthday",
+        sizeId: size.id,
+        title: "জন্মদিন ফ্রেম — বেলুন ও কেক",
+        description: "বেলুন আর কেকের সাজে গোল ফ্রেমে ছবি, উপরে Happy Birthday, নিচে নাম ও তারিখ।",
+        layout: "birthday-balloon",
+        labels: { name: "নাম", date: "জন্মদিনের তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "Happy Birthday",
+        name: "Tanvir Ahmed",
+        date: "5 March 2026",
+        message: "",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+        artwork: { main: BALLOON_ARTWORK.src },
+        photos: [FOUR_NEW_SAMPLES[0]],
+      })
+    );
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-anniversary-red`,
+        frameCategory: "anniversary",
+        sizeId: size.id,
+        title: "বিবাহবার্ষিকী ফ্রেম — লাল ও সোনালি",
+        description: "গভীর লাল-সোনালি ল্যান্ডস্কেপ ডিজাইনে সোনালি ফ্রেমে ছবি, পাশে নাম ও তারিখ।",
+        layout: "anniversary-red",
+        labels: { name: "দম্পতির নাম", date: "বিবাহবার্ষিকীর তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "Happy Anniversary",
+        name: "Shakib & Farhana",
+        date: "20 December 2025",
+        message: "",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+        artwork: { main: ANNIVERSARY_ARTWORK.src },
+        artworkOrientation: "landscape",
+        photos: [FOUR_NEW_SAMPLES[1]],
+      })
+    );
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-family-tree`,
+        frameCategory: "family",
+        sizeId: size.id,
+        title: "পরিবারের ফ্রেম — গাছের ডালে",
+        description: "গাছের ডালে ঝুলন্ত তিনটি কাঠের ফ্রেমে ছবি, নিচে পরিবারের নাম।",
+        layout: "family-tree",
+        labels: { name: "পরিবারের নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "Our Family Tree",
+        name: "The Rahman Family",
+        date: "",
+        message: "",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Dancing Script", info: "Playfair Display" },
+        artwork: { main: FAMILY_TREE_ARTWORK.src },
+        photos: [...FOUR_NEW_SAMPLES],
+      })
+    );
+    TEMPLATES.push(
+      defineFrameTemplate({
+        id: `frame-${sizeKey}-nikah-mehndi`,
+        frameCategory: "wedding",
+        sizeId: size.id,
+        title: "নিকাহ ফ্রেম — মেহেদি ও সোনালি",
+        description: "মেহেদি-নকশা আর সোনালি জরির ল্যান্ডস্কেপ ডিজাইনে খিলান শেপে ছবি, নিচে নাম ও তারিখ।",
+        layout: "nikah-mehndi",
+        labels: { name: "বর-কনের নাম", date: "নিকাহের তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+        headline: "Nikah Mubarak",
+        name: "Imran & Ayesha",
+        date: "10 January 2026",
+        message: "",
+        theme: "classic",
+        font: "hind",
+        fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+        artwork: { main: NIKAH_ARTWORK.src },
+        artworkOrientation: "landscape",
+        photos: [FOUR_NEW_SAMPLES[1]],
+      })
+    );
   });
 
   // =========================================================================
@@ -3799,6 +3954,96 @@
     return sheet;
   }
 
+  // --- Four new designs: photos → overlay → live text ----------------
+  // Shared builder/export text table. Headline/name/date are live
+  // editable, dark with a light shadow (owner: names must stay
+  // clearly visible; a light shadow is allowed). Two-word headlines
+  // stack on two lines like the designs.
+  function fourNewTexts(template, data) {
+    const spec = FOUR_NEW_ARTWORK[template.layout];
+    const parts = parseDateParts(data.date);
+    const dateText = parts
+      ? `${parts.day} ${ENGLISH_MONTH_NAMES[parts.month]} ${parts.year}`
+      : (data.date || "").trim();
+    const headline = (data.headline || "").trim();
+    const stacked = headline.includes(" ") ? headline.replace(" ", "\n") : headline;
+    const C = spec.colors;
+    if (template.layout === "birthday-balloon") {
+      return [
+        { cls: "four-headline", value: stacked, cx: 0.5, top: 0.078, size: 0.104, role: "script", weight: 400, color: C.headline, width: 0.62, lineHeight: 1.02 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.85, size: 0.052, role: "info", weight: 600, color: C.ink, width: 0.8 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.906, size: 0.027, role: "info", weight: 500, color: C.ink, width: 0.5 },
+      ];
+    }
+    if (template.layout === "anniversary-red") {
+      return [
+        { cls: "four-headline", value: stacked, cx: 0.675, top: 0.125, size: 0.076, role: "script", weight: 400, color: C.headline, width: 0.44, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.675, top: 0.498, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.44 },
+        { cls: "four-date", value: dateText, cx: 0.675, top: 0.59, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.4 },
+      ];
+    }
+    if (template.layout === "family-tree") {
+      return [
+        { cls: "four-headline", value: headline, cx: 0.5, top: 0.708, size: 0.068, role: "script", weight: 700, color: C.headline, width: 0.7 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.79, size: 0.042, role: "script", weight: 700, color: C.ink, width: 0.6 },
+      ];
+    }
+    return [
+      { cls: "four-headline", value: headline, cx: 0.5, top: 0.1, size: 0.044, role: "script", weight: 400, color: C.headline, width: 0.4 },
+      { cls: "four-name", value: data.name, cx: 0.5, top: 0.798, size: 0.031, role: "info", weight: 600, color: C.ink, width: 0.4 },
+      { cls: "four-date", value: dateText, cx: 0.5, top: 0.85, size: 0.018, role: "info", weight: 500, color: C.ink, width: 0.34 },
+    ];
+  }
+
+  function buildFourNewArtworkSheet(sheet, template, data, options = {}) {
+    const spec = FOUR_NEW_ARTWORK[template.layout];
+    sheet.classList.add("has-artwork", `is-${template.layout}`);
+    sheet.style.background = spec.ground;
+    const sizeObj = getOrientedFrameSize(
+      template.sizeId,
+      template.artworkOrientation || "vertical"
+    );
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+
+    spec.windows.forEach((rect, i) => {
+      const box = buildPhotoBox(template, data, i, options);
+      box.classList.add("art-slot");
+      if (spec.circle) box.classList.add("art-photo-circle");
+      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      if (!spec.circle) box.style.borderRadius = "0";
+      sheet.appendChild(box);
+    });
+
+    const overlay = buildArtworkBg(spec.overlaySrc);
+    overlay.classList.add("artwork-overlay");
+    const orc = map.rect();
+    overlay.style.left = `${orc.left}%`;
+    overlay.style.top = `${orc.top}%`;
+    overlay.style.width = `${orc.width}%`;
+    overlay.style.height = `${orc.height}%`;
+    overlay.style.objectFit = "fill";
+    sheet.appendChild(overlay);
+
+    fourNewTexts(template, data).forEach((t) => {
+      const v = (t.value || "").trim();
+      if (!v) return;
+      const el = document.createElement("div");
+      el.className = `four-text ${t.cls}`;
+      el.textContent = v;
+      el.style.fontFamily = fontRoleStack(template, t.role);
+      el.style.fontWeight = String(t.weight);
+      el.style.color = t.color;
+      el.style.textShadow = `0 0.18cqw 0.35cqw ${spec.colors.shadow}, 0 0 0.6cqw ${spec.colors.shadow}`;
+      el.style.left = `${map.x(t.cx - t.width / 2)}%`;
+      el.style.width = `${map.w(t.width)}%`;
+      el.style.top = `${map.y(t.top)}%`;
+      el.style.fontSize = `${map.w(t.size)}cqw`;
+      if (t.lineHeight) el.style.lineHeight = String(t.lineHeight);
+      sheet.appendChild(el);
+    });
+    return sheet;
+  }
+
   // --- Design family 1: জন্ম-তথ্য ফ্রেম (birth-info) -------------------
   // Reference composition: headline top → one large circular photo centre
   // → big script name → parents line → message → details icon row bottom.
@@ -4005,7 +4250,7 @@
     // overlay, incl. its dark bottom band, never rendered). Force the
     // artwork orientation here so gallery, editor, popup and print all
     // agree.
-    if (template.artwork && orientation === "landscape") orientation = "vertical";
+    if (template.artwork) orientation = template.artworkOrientation || "vertical";
     const sheet = document.createElement("div");
     sheet.className = "artwork-sheet" + (orientation === "landscape" ? " is-frame-landscape" : "");
     applySheetThemeAndFont(sheet, template, data, isThumb);
@@ -4019,7 +4264,7 @@
 
     // Artwork-layer families (portrait only; landscape keeps the
     // code-drawn composition below so no field is cropped away).
-    if (orientation !== "landscape" && template.artwork) {
+    if (template.artwork && orientation === (template.artworkOrientation || "vertical")) {
       if (template.layout === "birth-info") {
         return buildBirthInfoArtworkSheet(sheet, template, data, options);
       }
@@ -4040,6 +4285,9 @@
       }
       if (template.layout === "birth-princess") {
         return buildPrincessArtworkSheet(sheet, template, data, options);
+      }
+      if (FOUR_NEW_ARTWORK[template.layout]) {
+        return buildFourNewArtworkSheet(sheet, template, data, options);
       }
     }
 
@@ -6101,8 +6349,8 @@
     state.activeTemplateId = tpl.id;
     // Artwork templates are portrait-only (review fix) — never let a
     // leftover landscape gallery state swap the design in the editor.
-    if (tpl.artwork && draft.orientation === "landscape") {
-      draft.orientation = "vertical";
+    if (tpl.artwork) {
+      draft.orientation = tpl.artworkOrientation || "vertical";
     }
     editorCategoryBadge.textContent = tpl.categoryLabel;
     editorTemplateTitle.textContent = tpl.title;
@@ -6382,6 +6630,9 @@
     { cls: "princess-time", field: "detail:birthTime" },
     { cls: "princess-hospital", field: "detail:hospital" },
     { cls: "princess-weight", field: "detail:weight" },
+    { cls: "four-headline", field: "headline" },
+    { cls: "four-name", field: "name" },
+    { cls: "four-date", field: "date" },
   ];
 
   function renderDesignViewClone() {
@@ -7864,7 +8115,7 @@
   async function renderArtworkToCanvas(tpl, data) {
     const isFrame = tpl.category === "frame";
     let orientation = data.orientation || tpl.orientation || "vertical";
-    if (tpl.artwork && orientation === "landscape") orientation = "vertical"; // portrait-only artwork (review fix)
+    if (tpl.artwork) orientation = tpl.artworkOrientation || "vertical"; // artwork keeps its own direction
     const sizeObj = isFrame ? getOrientedFrameSize(tpl.sizeId, orientation) : null;
 
     const width = isFrame
@@ -8190,8 +8441,8 @@
     // demo watermark line is painted — the artwork fills the whole sheet.
     if (
       tpl.artwork &&
-      orientation !== "landscape" &&
-      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar" || tpl.layout === "pdf-fullpage" || tpl.layout === "birth-leaf" || tpl.layout === "birthday-scrapbook" || tpl.layout === "birth-princess")
+      orientation === (tpl.artworkOrientation || "vertical") &&
+      (tpl.layout === "birth-info" || tpl.layout === "hero-calendar" || tpl.layout === "brday-calendar" || tpl.layout === "pdf-fullpage" || tpl.layout === "birth-leaf" || tpl.layout === "birthday-scrapbook" || tpl.layout === "birth-princess" || FOUR_NEW_ARTWORK[tpl.layout])
     ) {
       const artSpec =
         tpl.layout === "birth-info"
@@ -8206,7 +8457,7 @@
                   ? SCRAPBOOK_ARTWORK
                   : tpl.layout === "birth-princess"
                     ? PRINCESS_ARTWORK
-                    : BDAY_ARTWORK;
+                    : FOUR_NEW_ARTWORK[tpl.layout] || BDAY_ARTWORK;
       const artImg = await loadImage(artSpec.overlaySrc || artSpec.src).catch(() => null);
       if (artImg) {
         const iw = artImg.width;
@@ -8236,6 +8487,10 @@
           Boolean(artSpec.overlaySrc);
         if (!photoBehindArtwork) {
           ctx.drawImage(artImg, ox, oy, rw, rh);
+        } else if (artSpec.ground) {
+          // Letterbox ground matching the design (four new designs).
+          ctx.fillStyle = artSpec.ground;
+          ctx.fillRect(0, 0, width, height);
         }
         const X = (fx) => ox + fx * rw;
         const Y = (fy) => oy + fy * rh;
@@ -8551,6 +8806,48 @@
           drawLeafText(det.weight, 0.739, 0.726, 0.04);
           drawLeafText(det.height, 0.739, 0.758, 0.04);
           drawLeafText(det.hospital, 0.514, 0.828, 0.036);
+        } else if (FOUR_NEW_ARTWORK[tpl.layout]) {
+          // Four new designs: window photos behind the design →
+          // overlay → headline/name/date with the same fractions and
+          // light shadow as the DOM sheet.
+          const loaded = await Promise.all(
+            artPhotos.slice(0, tpl.slots).map((src) => loadImage(src).catch(() => null))
+          );
+          await Promise.all(artSpec.windows.map(async (rect, i) => {
+            if (!loaded[i]) return;
+            if (artSpec.circle) {
+              await drawEllipsePhoto(
+                artPhotos[i],
+                X((rect.x0 + rect.x1) / 2),
+                Y((rect.y0 + rect.y1) / 2),
+                SW((rect.x1 - rect.x0) / 2),
+                SH((rect.y1 - rect.y0) / 2),
+                artTransforms[i]
+              );
+            } else {
+              drawRoundedImageCover(
+                ctx, loaded[i], X(rect.x0), Y(rect.y0),
+                SW(rect.x1 - rect.x0), SH(rect.y1 - rect.y0), 0, artTransforms[i]
+              );
+            }
+          }));
+          ctx.drawImage(artImg, ox, oy, rw, rh);
+          ctx.textBaseline = "top";
+          ctx.shadowColor = artSpec.colors.shadow;
+          ctx.shadowBlur = Math.max(2, SW(0.004));
+          ctx.shadowOffsetY = Math.max(1, SW(0.0015));
+          fourNewTexts(tpl, data).forEach((t) => {
+            const v = (t.value || "").trim();
+            if (!v) return;
+            ctx.font = `${t.weight} ${SW(t.size)}px ${fontRoleStack(tpl, t.role)}`;
+            ctx.fillStyle = t.color;
+            v.split("\n").forEach((line, i) => {
+              ctx.fillText(line, X(t.cx), Y(t.top) + i * SW(t.size) * (t.lineHeight || 1.15));
+            });
+          });
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
         } else if (tpl.layout === "birthday-scrapbook" || tpl.layout === "birth-princess") {
           // Pink scrapbook / OUR LIL PRINCESS (owner's frame photos):
           // window photos behind the design → overlay artwork
