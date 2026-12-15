@@ -445,11 +445,40 @@
     ground: "#efe4d2",
     colors: { ink: "#6e4d0d", headline: "#6e4d0d", shadow: "rgba(255,250,238,0.85)" },
   };
+  // Two NEW anniversary designs (owner, 2026-12-15 night: do not
+  // edit the old ones, add two fresh ones — one vertical, one
+  // landscape — with every earlier rule kept). Generated text-free
+  // (his new method: blank text space in the image, editable text
+  // placed on the website, no blur patch), cropped only (never
+  // squished) to exact A4 ratio, window interior transparent so
+  // the photo/placeholder always sits BEHIND the design/background
+  // and the gold frame paints over its edge. A4 ONLY (vertical A4
+  // / landscape A4) so the ratio can never flip or distort.
+  const ANNIVERSARY_GOLD_VERTICAL_ARTWORK = {
+    src: "assets/artwork-anniversary-gold-vertical-overlay.webp",
+    overlaySrc: "assets/artwork-anniversary-gold-vertical-overlay.webp",
+    iw: 1120, ih: 1584,
+    safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [{ x0: 0.2607, y0: 0.1717, x1: 0.6589, y1: 0.5227 }],
+    ground: "#6d0f1c",
+    colors: { ink: "#f7e3b0", headline: "#f3d189", shadow: "rgba(40,0,6,0.75)" },
+  };
+  const ANNIVERSARY_GOLD_LANDSCAPE_ARTWORK = {
+    src: "assets/artwork-anniversary-gold-landscape-overlay.webp",
+    overlaySrc: "assets/artwork-anniversary-gold-landscape-overlay.webp",
+    iw: 1810, ih: 1280,
+    safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [{ x0: 0.1807, y0: 0.2273, x1: 0.4436, y1: 0.7227 }],
+    ground: "#6d0f1c",
+    colors: { ink: "#f7e3b0", headline: "#f3d189", shadow: "rgba(40,0,6,0.75)" },
+  };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
     "family-tree": FAMILY_TREE_ARTWORK,
     "nikah-mehndi": NIKAH_ARTWORK,
+    "anniversary-gold-vertical": ANNIVERSARY_GOLD_VERTICAL_ARTWORK,
+    "anniversary-gold-landscape": ANNIVERSARY_GOLD_LANDSCAPE_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -2561,6 +2590,54 @@
         photos: [NIKAH_SAMPLE],
       })
     );
+    // Two NEW anniversary designs (owner, 2026-12-15 night) —
+    // A4 ONLY: the vertical design exists only as vertical A4,
+    // the landscape only as landscape A4, so size choice can
+    // never flip the direction or break the original ratio.
+    if (size.id === "A4") {
+      TEMPLATES.push(
+        defineFrameTemplate({
+          id: "frame-a4-anniversary-gold-vertical",
+          frameCategory: "anniversary",
+          sizeId: size.id,
+          title: "বিবাহবার্ষিকী ফ্রেম — লাল-সোনালি (ভার্টিক্যাল)",
+          description: "গভীর লাল-সোনালি ভার্টিক্যাল A4 ডিজাইনে সোনালি ফ্রেমে ছবি, নিচে নাম ও তারিখ।",
+          layout: "anniversary-gold-vertical",
+          labels: { name: "দম্পতির নাম", date: "বিবাহবার্ষিকীর তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "Happy Anniversary",
+          name: "Shakib & Farhana",
+          date: "20 December 2025",
+          message: "",
+          theme: "classic",
+          font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: ANNIVERSARY_GOLD_VERTICAL_ARTWORK.src },
+          artworkOrientation: "vertical",
+          photos: [ANNIVERSARY_SAMPLE],
+        })
+      );
+      TEMPLATES.push(
+        defineFrameTemplate({
+          id: "frame-a4-anniversary-gold-landscape",
+          frameCategory: "anniversary",
+          sizeId: size.id,
+          title: "বিবাহবার্ষিকী ফ্রেম — লাল-সোনালি (ল্যান্ডস্কেপ)",
+          description: "গভীর লাল-সোনালি ল্যান্ডস্কেপ A4 ডিজাইনে সোনালি ফ্রেমে ছবি, পাশে নাম ও তারিখ।",
+          layout: "anniversary-gold-landscape",
+          labels: { name: "দম্পতির নাম", date: "বিবাহবার্ষিকীর তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "Happy Anniversary",
+          name: "Shakib & Farhana",
+          date: "20 December 2025",
+          message: "",
+          theme: "classic",
+          font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Playfair Display" },
+          artwork: { main: ANNIVERSARY_GOLD_LANDSCAPE_ARTWORK.src },
+          artworkOrientation: "landscape",
+          photos: [ANNIVERSARY_SAMPLE],
+        })
+      );
+    }
   });
 
   // =========================================================================
@@ -4017,6 +4094,20 @@
         { cls: "four-date", value: dateText, cx: 0.6859, top: 0.59, size: 0.0223, role: "info", weight: 500, color: C.ink, width: 0.4245 },
       ];
     }
+    if (template.layout === "anniversary-gold-vertical") {
+      return [
+        { cls: "four-headline", value: stacked, cx: 0.5, top: 0.615, size: 0.11, role: "script", weight: 400, color: C.headline, width: 0.82, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.8, size: 0.052, role: "info", weight: 600, color: C.ink, width: 0.84 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.872, size: 0.03, role: "info", weight: 500, color: C.ink, width: 0.6 },
+      ];
+    }
+    if (template.layout === "anniversary-gold-landscape") {
+      return [
+        { cls: "four-headline", value: stacked, cx: 0.74, top: 0.17, size: 0.072, role: "script", weight: 400, color: C.headline, width: 0.46, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.74, top: 0.475, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.46 },
+        { cls: "four-date", value: dateText, cx: 0.74, top: 0.565, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.42 },
+      ];
+    }
     if (template.layout === "family-tree") {
       return [
         { cls: "four-headline", value: headline, cx: 0.5, top: 0.708, size: 0.068, role: "script", weight: 700, color: C.headline, width: 0.7 },
@@ -4044,7 +4135,12 @@
       const box = buildPhotoBox(template, data, i, options);
       box.classList.add("art-slot");
       if (spec.circle) box.classList.add("art-photo-circle");
-      positionArtBox(box, map, rect.x0, rect.y0, rect.x1, rect.y1);
+      // Photo/placeholder ALWAYS behind the design/background
+      // (owner, 2026-12-15 night): the box extends slightly past
+      // the window so the overlay frame paints over its edge —
+      // never over the frame, never over the background.
+      const behind = spec.circle ? 0 : 0.006;
+      positionArtBox(box, map, rect.x0 - behind, rect.y0 - behind, rect.x1 + behind, rect.y1 + behind);
       if (!spec.circle) box.style.borderRadius = "0";
       sheet.appendChild(box);
     });
@@ -5396,7 +5492,11 @@
   // gap stays the same. The bar's direction toggle no longer
   // shapes the mosaic; a tile's own shape decides its artwork
   // orientation and the direction its editor opens in.
-  const GALLERY_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6];
+  // Tile aspects are exact A4 ratios (owner, 2026-12-15 night:
+  // vertical design in a vertical frame, landscape in landscape,
+  // original ratio in the thumbnail — no squish, no crop, no
+  // side band; the old mixed aspects distorted A4 artwork).
+  const GALLERY_MOSAIC_PATTERN = [0.7071, 1.4142, 0.7071, 1.4142, 0.7071, 1.4142];
 
   // Zoom limits (owner asked for zoom in/out; bounds keep the
   // mosaic usable — never smaller than half, never past 2.5×).
@@ -5750,8 +5850,20 @@
   function galleryMosaicTemplateAt(col, idx) {
     const list = galleryMosaic.templates;
     if (!list.length) return null;
-    const n = list.length;
-    return list[(((col * 5 + idx * 3) % n) + n) % n];
+    // A design with a fixed direction only ever sits in a tile
+    // of its own shape (owner, 2026-12-15 night: vertical design
+    // in a vertical tile, landscape in landscape — clicking
+    // keeps the same direction inside). Code-drawn designs,
+    // which render in either direction, fill both.
+    const orientation = galleryMosaicTileOrientation(col, idx);
+    const pool = list.filter(
+      (tpl) =>
+        !tpl.artwork ||
+        (tpl.artworkOrientation || "vertical") === orientation
+    );
+    const use = pool.length ? pool : list;
+    const n = use.length;
+    return use[(((col * 5 + idx * 3) % n) + n) % n];
   }
 
   function fillGalleryMosaicTile(el, template, orientation) {

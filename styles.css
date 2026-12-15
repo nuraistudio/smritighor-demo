@@ -1812,12 +1812,20 @@ textarea {
    ========================================================= */
 .photo-edit-card {
   max-width: 460px;
+  /* Tall slot boxes make the popup taller than the screen —
+     the card scrolls up/down (owner, 2026-12-15 night). */
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 
 .photo-edit-stage {
   background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
   border-radius: 12px;
-  padding: 14px;
+  /* No padding: the edit box fills this whole light area —
+     that outer area is the accurate size (owner, 2026-12-15
+     night: box small inside with blank sides is wrong). */
+  padding: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1827,11 +1835,11 @@ textarea {
 .photo-edit-box {
   position: relative;
   width: 100%;
-  max-width: 320px;
+  max-width: none;
   /* Fallback only: app.js sets the edited slot's own aspect ratio
      inline when the editor opens (owner, 2026-12-03). */
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.08);
