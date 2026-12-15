@@ -41,3 +41,13 @@ Bengali fonts for Bangla input, like the other script stacks).
 Downloaded 2026-12-15. Self-hosted via @font-face in styles.css (like
 Great Vibes/Poppins) so the design's fonts render even if the Google
 Fonts CDN is slow or blocked; index.html also loads both families.
+
+# Fonts for the four new designs (2026-12-15 evening)
+
+| File | Font | Used for | Source | Licence |
+| --- | --- | --- | --- | --- |
+| `PlayfairDisplay-Medium.ttf` | Playfair Display Medium (500) | Date lines in the birthday balloon-cake, anniversary red-gold and nikah mehndi designs | Google Fonts — fonts.gstatic.com (playfairdisplay v40) | SIL Open Font License 1.1 — free for commercial use |
+| `PlayfairDisplay-SemiBold.ttf` | Playfair Display SemiBold (600) | Name lines in the same three designs | Google Fonts — fonts.gstatic.com (playfairdisplay v40) | SIL Open Font License 1.1 — free for commercial use |
+
+Downloaded 2026-12-15; family/weight verified from the files.
+Self-hosted via @font-face in styles.css like the other design fonts.
