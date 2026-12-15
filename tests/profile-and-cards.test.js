@@ -95,8 +95,8 @@ console.log("== DOM: logged out ==");
 
   console.log("== DOM: gallery mosaics (Part A, gallery-first 2026-12-15) ==");
   const mosaic = d.querySelector("#galleryMosaic");
-  check("A frame gallery mosaic rendered (126 designs)",
-    mosaic.dataset.mode === "frame" && mosaic.dataset.totalTemplates === "126" &&
+  check("A frame gallery mosaic rendered (128 designs)",
+    mosaic.dataset.mode === "frame" && mosaic.dataset.totalTemplates === "128" &&
     mosaic.querySelectorAll(".gallery-mosaic-tile").length > 0);
   check("A no heading/summary/chips above the ছবি mosaic",
     !d.querySelector("#photo-frames .section-head") &&

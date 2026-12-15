@@ -30,6 +30,12 @@ const DESIGNS = [
   { layout: "anniversary-gold-landscape", id: "frame-a4-anniversary-gold-landscape",
     title: "বিবাহবার্ষিকী ফ্রেম — লাল-সোনালি (ল্যান্ডস্কেপ)",
     asset: "artwork-anniversary-gold-landscape-overlay.webp", iw: 1810, ih: 1280, landscape: true },
+  { layout: "anniversary-hero-vertical", id: "frame-a4-anniversary-hero-vertical",
+    title: "বিবাহবার্ষিকী ফ্রেম — বড় ছবি সোনালি (ভার্টিক্যাল)",
+    asset: "artwork-anniversary-hero-vertical-overlay.webp", iw: 1280, ih: 1810, landscape: false, singleLine: true },
+  { layout: "anniversary-hero-landscape", id: "frame-a4-anniversary-hero-landscape",
+    title: "বিবাহবার্ষিকী ফ্রেম — বড় ছবি সোনালি (ল্যান্ডস্কেপ)",
+    asset: "artwork-anniversary-hero-landscape-overlay.webp", iw: 1810, ih: 1280, landscape: true },
 ];
 console.log("== Static checks ==");
 check("mosaic pattern exact A4 aspects",
@@ -65,7 +71,7 @@ function makeDom() {
   const dom = makeDom();
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 126", d.querySelector("#galleryMosaic").dataset.totalTemplates === "126");
+  check("mosaic total 128", d.querySelector("#galleryMosaic").dataset.totalTemplates === "128");
   for (const dsgn of DESIGNS) {
     check(`${dsgn.id} in mosaic set`, ids.includes(dsgn.id));
     for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"])
@@ -94,7 +100,7 @@ function makeDom() {
     const textIdx = kids.findIndex((el) => el.classList.contains("four-headline"));
     check("layer order photo → overlay → text (photo behind design)",
       photoIdx > -1 && overlayIdx > photoIdx && textIdx > overlayIdx);
-    check("headline", sheet.querySelector(".four-headline").textContent === "Happy\nAnniversary");
+    check("headline", sheet.querySelector(".four-headline").textContent === (dsgn.singleLine ? "Happy Anniversary" : "Happy\nAnniversary"));
     check("name", sheet.querySelector(".four-name").textContent === "Shakib & Farhana");
     check("date", sheet.querySelector(".four-date").textContent === "20 December 2025");
     const slot = sheet.querySelector(".photo-slot-box");
