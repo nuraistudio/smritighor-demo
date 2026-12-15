@@ -103,19 +103,22 @@ console.log("== DOM: logged out ==");
     !d.querySelector("#frameCategoryTabs") &&
     !d.querySelector("#framePriceNote"));
   click(d.querySelector('[data-nav="wishes-invites"]'));
-  check("A wish gallery mosaic rendered (14 designs)",
-    mosaic.dataset.mode === "wish" && mosaic.dataset.totalTemplates === "14");
+  // Occasion banner (owner, 2026-12-15 ~16:13): ভিডিও defaults
+  // to জন্মদিন (2 designs); banner holds জন্মদিন/বিয়ে/চিঠি/দাওয়াত.
+  check("A wish gallery mosaic rendered (জন্মদিন, 2 designs)",
+    mosaic.dataset.mode === "wish" && mosaic.dataset.totalTemplates === "2");
   const wishSelectBtn = d.querySelector("#wishMediaTabs .category-select-btn");
-  check("A wish category button starts as ছবি",
-    wishSelectBtn.textContent.includes("ছবি") && !wishSelectBtn.textContent.includes("স্লাইডশো"));
+  check("A wish category button starts as জন্মদিন",
+    d.querySelector("#wishMediaTabs .category-select-label").textContent === "জন্মদিন");
   click(wishSelectBtn);
   const wishOptions = d.querySelectorAll("#wishMediaTabs .category-select-option");
-  check("A wish category banner opens with 2 options",
-    wishOptions.length === 2 &&
+  check("A wish category banner opens with 4 occasion options",
+    [...wishOptions].map((b) => b.textContent).join(",") === "জন্মদিন,বিয়ে,চিঠি,দাওয়াত" &&
     !d.querySelector("#wishMediaTabs .category-select-banner").classList.contains("hidden"));
-  click([...wishOptions].find((b) => b.textContent.includes("স্লাইডশো")));
-  check("A wish category button now ভিডিও স্লাইডশো",
-    d.querySelector("#wishMediaTabs .category-select-btn").textContent.includes("ভিডিও স্লাইডশো"));
+  click([...wishOptions].find((b) => b.textContent === "দাওয়াত"));
+  check("A wish category button now দাওয়াত (6 designs)",
+    d.querySelector("#wishMediaTabs .category-select-label").textContent === "দাওয়াত" &&
+    mosaic.dataset.totalTemplates === "6");
   check("A wish tiles carry the slideshow badge",
     Boolean(mosaic.querySelector(".wish-media-badge")));
   check("A no কাউন্টডাউন in the wish gallery",
