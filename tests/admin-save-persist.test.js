@@ -74,17 +74,27 @@ const SAVED_NAME = "Rahim & Karim";
   const w = dom.window;
   await openEditor(dom, TPL);
 
-  // Select the name text, restyle it (Deco + align left + bigger),
-  // then rename it through the inline editor.
+  // Select the name text, restyle it (stroke + shadow + align
+  // left), then rename it through the inline editor.
   let nameEl = d.querySelector("#previewStage .four-name");
   pointer(w, nameEl, "pointerdown", 100, 100);
   pointer(w, d, "pointerup", 100, 100);
   const bar = d.querySelector("#adminTextToolbar");
-  click(bar.querySelector('[data-style="deco"]'));
-  click(bar.querySelector('[data-att="align"]'));
-  click(bar.querySelector('[data-att="bigger"]'));
-  click(bar.querySelector('[data-att="right"]'));
-  click(bar.querySelector('[data-att="edit"]'));
+  const setRange = (fx, v) => {
+    const inp = bar.querySelector(`[data-att="${fx}"]`);
+    inp.value = String(v);
+    inp.dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+  setRange("stroke", 50);
+  const scIn = bar.querySelector('[data-att="stroke-color"]');
+  scIn.value = "#123456";
+  scIn.dispatchEvent(new w.Event("input", { bubbles: true }));
+  setRange("shadow", 60);
+  click(bar.querySelector('[data-att="align"][data-align="left"]'));
+  nameEl.dispatchEvent(new w.KeyboardEvent("keydown",
+    { key: "ArrowRight", bubbles: true, cancelable: true }));
+  pointer(w, nameEl, "pointerdown", 100, 100);
+  pointer(w, d, "pointerup", 100, 100);
   nameEl = d.querySelector("#previewStage .four-name");
   nameEl.textContent = SAVED_NAME;
   nameEl.dispatchEvent(new w.Event("blur", { bubbles: true }));
@@ -97,10 +107,11 @@ const SAVED_NAME = "Rahim & Karim";
   const snap = store[TPL];
   check("snapshot in dedicated store", Boolean(snap));
   check("snapshot keeps text", snap && snap.name === SAVED_NAME);
-  check("snapshot keeps style/align/scale/move",
-    snap && snap.textStyles["four-name"].style === "deco" &&
+  check("snapshot keeps stroke/colour/shadow/align/move",
+    snap && snap.textStyles["four-name"].stroke === 50 &&
+    snap.textStyles["four-name"].strokeColor === "#123456" &&
+    snap.textStyles["four-name"].shadow === 60 &&
     snap.textStyles["four-name"].align === "left" &&
-    snap.textStyles["four-name"].scale > 1 &&
     snap.textStyles["four-name"].dx > 0);
   check("ঠিক আছে idle after save", d.querySelector("#editDesignBtn").disabled);
   nameEl = d.querySelector("#previewStage .four-name");
@@ -111,17 +122,18 @@ const SAVED_NAME = "Rahim & Karim";
   // saved design wins, exactly as he asked.
   pointer(w, nameEl, "pointerdown", 100, 100);
   pointer(w, d, "pointerup", 100, 100);
-  click(d.querySelector('#adminTextToolbar [data-style="bubble"]'));
-  check("unsaved bubble applied before back",
+  click(d.querySelector('#adminTextToolbar [data-att="bg"]'));
+  check("unsaved boxed bg applied before back",
     d.querySelector("#previewStage .four-name").style.borderRadius !== "");
   click(d.querySelector("#backToGalleryBtn"));
   await sleep(120);
   await openEditor(dom, TPL);
   nameEl = d.querySelector("#previewStage .four-name");
   check("re-enter shows saved text", nameEl.textContent.trim() === SAVED_NAME);
-  check("re-enter shows saved style, unsaved bubble gone",
+  check("re-enter shows saved style, unsaved bg gone",
     nameEl.style.textAlign === "left" && nameEl.style.borderRadius === "" &&
-    nameEl.style.textShadow.includes("rgba"));
+    nameEl.style.textShadow.includes("rgba") &&
+    nameEl.style.webkitTextStroke.includes("rgb(18, 52, 86)"));
   check("ঠিক আছে idle on re-enter", d.querySelector("#editDesignBtn").disabled);
 
   console.log("== Gallery thumbnail shows saved design ==");
@@ -150,7 +162,8 @@ const SAVED_NAME = "Rahim & Karim";
   const name2 = d2.querySelector("#previewStage .four-name");
   check("after reload editor shows saved text", name2.textContent.trim() === SAVED_NAME);
   check("after reload editor shows saved style",
-    name2.style.textAlign === "left" && name2.style.textShadow.includes("rgba"));
+    name2.style.textAlign === "left" && name2.style.textShadow.includes("rgba") &&
+    name2.style.webkitTextStroke.includes("rgb(18, 52, 86)"));
 
   console.log("== Popup text edit activates ঠিক আছে ==");
   const dom3 = makeDom({ "smritighor-user": JSON.stringify(OWNER) });
@@ -160,7 +173,8 @@ const SAVED_NAME = "Rahim & Karim";
   const dateEl = d3.querySelector("#previewStage .four-date");
   pointer(w3, dateEl, "pointerdown", 100, 100);
   pointer(w3, d3, "pointerup", 100, 100);
-  click(d3.querySelector('#adminTextToolbar [data-att="edit"]'));
+  pointer(w3, dateEl, "pointerdown", 100, 100);
+  pointer(w3, d3, "pointerup", 100, 100);
   await until(() => !d3.querySelector("#textEditModal").classList.contains("hidden"));
   click(d3.querySelector("#textEditDoneBtn"));
   await sleep(30);

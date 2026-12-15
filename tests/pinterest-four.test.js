@@ -52,7 +52,7 @@ check("no extra sample text in code",
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 34", d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+  check("mosaic total 35", d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   for (const t of TPLS) {
     check(`${t.id} in mosaic`, ids.includes(t.id));
     dom.window.location.hash = `#editor/${t.id}`;

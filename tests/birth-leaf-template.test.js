@@ -104,9 +104,9 @@ const click = (el) =>
   const d = dom.window.document;
 
   console.log("== Gallery: all 7 sizes in the mosaic set (সব) ==");
-  check("ছবি gallery mosaic is the section view (34 designs)",
+  check("ছবি gallery mosaic is the section view (35 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
   for (const code of ["A4"]) {

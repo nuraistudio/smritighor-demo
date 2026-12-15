@@ -105,9 +105,13 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     let st = saved.drafts[TPL].textStyles["four-name"];
     check("draft saves dx/dy", Math.abs(st.dx - 0.1) < 0.001 && Math.abs(st.dy - 0.05) < 0.001);
     check("ঠিক আছে active after edit", !d.querySelector("#editDesignBtn").disabled && d.querySelector("#editDesignBtn").classList.contains("is-active"));
-    click(d.querySelector('[data-att="right"]'));
+    // Arrow buttons removed (owner, 2026-12-15 23:30); keyboard
+    // arrows still nudge the selected text.
+    check("arrow buttons gone from panel", !d.querySelector('[data-att="right"]'));
+    nameEl.dispatchEvent(new w.KeyboardEvent("keydown",
+      { key: "ArrowRight", bubbles: true, cancelable: true }));
     saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
-    check("arrow button nudges text", Math.abs(saved.drafts[TPL].textStyles["four-name"].dx - 0.105) < 0.001);
+    check("keyboard arrow nudges text", Math.abs(saved.drafts[TPL].textStyles["four-name"].dx - 0.105) < 0.001);
     const side = d.querySelector(".handle-e");
     pointer(w, side, "pointerdown", 200, 100);
     pointer(w, d, "pointermove", 240, 100);
@@ -121,12 +125,12 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     nameEl = d.querySelector("#previewStage .four-name");
     pointer(w, nameEl, "pointerdown", 100, 100);
     pointer(w, d, "pointerup", 100, 100);
-    // Toolbar A+ scales.
-    click(d.querySelector('[data-att="bigger"]'));
+    // A−/A+ removed (owner, 2026-12-15 23:30); size is by the
+    // corner handle (checked below).
+    check("A−/A+ gone from panel",
+      !d.querySelector('[data-att="bigger"]') && !d.querySelector('[data-att="smaller"]'));
     saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
     st = saved.drafts[TPL].textStyles["four-name"];
-    check("A+ scales up", Math.abs(st.scale - 1.1) < 0.001);
-    check("scale in transform", nameEl.style.transform.includes("scale(1.1)"));
     // Font change.
     // Custom font dropdown (23:27): open Aa list, pick Pacifico
     // (its name written in Pacifico itself).
@@ -149,7 +153,7 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     pointer(w, d, "pointermove", 220, 220);
     pointer(w, d, "pointerup", 220, 220);
     saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
-    check("handle drag scales", saved.drafts[TPL].textStyles["four-name"].scale > 1.1);
+    check("handle drag scales", saved.drafts[TPL].textStyles["four-name"].scale > 1);
     // Reset needs confirmation: না keeps, হ্যাঁ removes.
     click(d.querySelector('[data-att="reset"]'));
     check("reset asks হ্যাঁ/না", !d.querySelector('[data-att="confirm"]').classList.contains("hidden"));
@@ -214,9 +218,12 @@ const TPL = "frame-a4-anniversary-hero-vertical";
       saved.drafts[TPL].name === "Shakib\n& Farhana");
     check("line breaks render (has-line-breaks)",
       nameEl.classList.contains("has-line-breaks"));
-    // Toolbar লেখা বদল also goes inline, not a popup.
-    click(d.querySelector('[data-att="edit"]'));
-    check("toolbar লেখা বদল = inline", nameEl.contentEditable === "true");
+    // লেখা বদল button removed (owner, 2026-12-15 23:30);
+    // inline typing is by tapping the boxed text again.
+    check("লেখা বদল button gone", !d.querySelector('[data-att="edit"]'));
+    pointer(w, nameEl, "pointerdown", 100, 100);
+    pointer(w, d, "pointerup", 100, 100);
+    check("tap boxed text again = inline", nameEl.contentEditable === "true");
     check("no popup for inline edit",
       d.querySelector("#textEditModal").classList.contains("hidden"));
     nameEl.dispatchEvent(new w.KeyboardEvent("keydown",

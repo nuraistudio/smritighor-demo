@@ -32,7 +32,7 @@ check(`exact A4 vertical ${w}x${h}`, Math.abs(h / w - 1.4142) < 0.002 && h > w);
   script.textContent = js;
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
-  check("mosaic total 34", d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+  check("mosaic total 35", d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   dom.window.location.hash = "#editor/frame-a4-my-family";
   dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
   await until(() => !d.querySelector("#editorView").classList.contains("hidden"));

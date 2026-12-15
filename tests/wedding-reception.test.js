@@ -43,7 +43,7 @@ check("white separator documented", js.includes("White\n  // separator frame pai
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 34", d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+  check("mosaic total 35", d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   check("in mosaic", ids.includes("frame-a4-wedding-reception"));
   for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"])
     check(`A4 only, no ${code}`, !ids.includes(`frame-${code}-wedding-reception`));

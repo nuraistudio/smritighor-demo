@@ -124,8 +124,8 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("no chips row in ছবি section",
       !d.querySelector("#frameCategoryTabs") &&
       !d.querySelector("#photo-frames .filter-tabs"));
-    check("full ছবি set shows (34, BR Day + travel alike)",
-      mosaicIds().length === 34 &&
+    check("full ছবি set shows (35, BR Day + travel alike)",
+      mosaicIds().length === 35 &&
       mosaicIds().includes("frame-a4-brday-calendar") &&
       mosaicIds().includes("frame-a4-travel"));
     click(d.querySelector('[data-nav="wishes-invites"]'));

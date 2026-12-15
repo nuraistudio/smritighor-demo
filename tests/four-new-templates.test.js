@@ -124,10 +124,10 @@ const click = (el) =>
   const dom = makeDom();
   const d = dom.window.document;
 
-  console.log("== Gallery: all 7 sizes each in the mosaic set (সব, 34) ==");
-  check("ছবি gallery mosaic is the section view (34 designs)",
+  console.log("== Gallery: all 7 sizes each in the mosaic set (সব, 35) ==");
+  check("ছবি gallery mosaic is the section view (35 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
   for (const code of ["A4"]) {

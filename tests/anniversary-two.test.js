@@ -97,7 +97,7 @@ function makeDom() {
   const dom = makeDom();
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 134", d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+  check("mosaic total 35", d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   for (const dsgn of DESIGNS) {
     check(`${dsgn.id} in mosaic set`, ids.includes(dsgn.id));
     for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"])

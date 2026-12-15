@@ -863,9 +863,9 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     orientBtns.every((b) => b.querySelector("svg.orientation-svg-icon") && b.textContent.trim() === ""));
   check("wish bar direction icons untouched",
     d.querySelectorAll("#wishOrientationPicker .bare-orientation-btn").length === 2);
-  check("সব gallery mosaic holds every frame design (34)",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
-    mosaicIds().length === 34);
+  check("সব gallery mosaic holds every frame design (35)",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35" &&
+    mosaicIds().length === 35);
   check("no empty state under সব",
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
   // Native size ratios in the editor (no size selection).
@@ -910,10 +910,10 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   // designs sit under সব only).
   click(catBtn());
   click(catOptions()[1]);
-  check("জন্মদিন picked: 8 birthday A4 designs only",
+  check("জন্মদিন picked: 9 birthday A4 designs only",
     catBtn().querySelector(".category-select-label").textContent === "জন্মদিন" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "8" &&
-    mosaicIds().length === 8 &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "9" &&
+    mosaicIds().length === 9 &&
     mosaicIds().includes("frame-a4-brday-calendar") &&
     !mosaicIds().some((id) => id.includes("birth-info")) &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
@@ -934,7 +934,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   click(catOptions()[0]);
   check("back to সব restores the full gallery mosaic",
     catBtn().querySelector(".category-select-label").textContent === "সব" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
 
@@ -950,7 +950,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   check("direction choice persisted", savedOrient.activeFrameOrientation === "landscape");
   check("mosaic stays up after direction tap",
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35");
   click(orientBtns3[0]); // back to portrait
   const orientBtns4 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
   check("portrait icon active again",
@@ -968,7 +968,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   const frameMosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
   const cardIds = new Set(mosaicIds());
   check("frame mosaic holds the current frame templates (virtualised pool)",
-    frameMosaic.dataset.totalTemplates === "34" &&
+    frameMosaic.dataset.totalTemplates === "35" &&
     frameMosaicTiles.length > 0 &&
     frameMosaicTiles.every((tile) => cardIds.has(tile.dataset.templateId) &&
       tile.querySelector(".gallery-mosaic-thumb .artwork-sheet")));
@@ -1410,7 +1410,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   click(d.querySelector('[data-nav="photo-frames"]'));
   await sleep(120);
   check("full ছবি set shows without category filter",
-    mosaicIds().length === 34 &&
+    mosaicIds().length === 35 &&
     mosaicIds().includes("frame-a4-brday-calendar") &&
     mosaic.dataset.mode === "frame");
 }
@@ -1512,7 +1512,7 @@ console.log("== DOM: old persisted banner selects fall back safely (2026-12-15) 
   const d = dom.window.document;
   check("old persisted selects ignored: ছবি opens on সব, 33 designs",
     d.querySelector("#framePhotoTabs .category-select-label").textContent === "সব" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "34" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   click(d.querySelector('[data-nav="wishes-invites"]'));
   await sleep(120);
