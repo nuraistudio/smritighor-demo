@@ -115,7 +115,7 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
       !d.querySelector("#wishes-invites .section-head") && !d.querySelector("#wishPriceNote"));
   }
 
-  console.log("== DOM guest: no category/occasion chips — full sets show ==");
+  console.log("== DOM guest: no chips — ছবি সব full set, ভিডিও occasion sets ==");
   {
     const dom = makeDom(null);
     const d = dom.window.document;
@@ -133,8 +133,15 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("no chips row in ভিডিও section",
       !d.querySelector("#wishOccasionTabs") &&
       !d.querySelector("#wishes-invites .filter-tabs"));
-    check("full শুভেচ্ছা set shows (14, birthday + akika alike)",
-      mosaicIds().length === 14 && mosaicIds().includes("birthday-classic"));
+    // Occasion banner (owner, 2026-12-15 ~16:13): ভিডিও opens
+    // on জন্মদিন (2); দাওয়াত holds the akika designs (6).
+    check("ভিডিও opens on জন্মদিন set (2, birthday designs)",
+      mosaicIds().length === 2 && mosaicIds().includes("birthday-classic"));
+    click(d.querySelector("#wishMediaTabs .category-select-btn"));
+    click([...d.querySelectorAll("#wishMediaTabs .category-select-option")]
+      .find((b) => b.textContent === "দাওয়াত"));
+    check("দাওয়াত set shows akika designs (6)",
+      mosaicIds().length === 6 && mosaicIds().includes("akika-classic"));
   }
 
   console.log("== DOM guest: BR Day editor preview keeps artwork (item 11 regression) ==");
