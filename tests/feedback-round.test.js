@@ -679,35 +679,29 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
     css.includes(".bare-gallery-btn") && js.includes("createGalleryGridSvg") &&
     !js.includes("galleryDensity") && !css.includes("gallery-dense") &&
     !js.includes("toggleGalleryDensity"));
-  check("infinite gallery wall present, square tile corners (no rounding)",
-    js.includes("openFrameGalleryWall") && js.includes("frameGalleryMatches") &&
-    css.includes(".gallery-wall") &&
-    /\.gallery-wall \{[^}]*background: #f2f2ef/.test(css) &&
-    /\.gallery-wall-thumb \{[^}]*border-radius: 0/.test(css) &&
-    /\.gallery-wall-thumb \.artwork-sheet \{[^}]*border-radius: 0/.test(css) &&
-    !/\.gallery-wall-(tile|thumb|close)[^}]*border-radius: [1-9]/.test(css));
-  check("wall custom 36px circle cursor, native cursor hidden on desktop",
-    /\.gallery-wall-cursor \{[^}]*width: 36px/.test(css) &&
-    /\.gallery-wall-cursor \{[^}]*height: 36px/.test(css) &&
-    /\.gallery-wall-cursor \{[^}]*border-radius: 50%/.test(css) &&
-    /\.gallery-wall-cursor \{[^}]*pointer-events: none/.test(css) &&
-    css.includes("@media (hover: hover) and (pointer: fine)") &&
-    /\.gallery-wall-stage,\s*\.gallery-wall-tile \{\s*cursor: none;/.test(css) &&
-    js.includes("gallery-wall-cursor"));
+  // Owner (2026-12-15 afternoon): the ছবি gallery is EXACTLY the
+  // ভিডিও mosaic — same template, same everything; the old white
+  // Borderless wall is gone, dead code and CSS removed.
+  check("no white gallery wall left, one mosaic for both sections",
+    !js.includes("openFrameGalleryWall") && !js.includes("galleryWall") &&
+    !css.includes(".gallery-wall") &&
+    js.includes('openGalleryMosaic("frame")') &&
+    js.includes('openGalleryMosaic("wish")') &&
+    js.includes("frameGalleryMatches") && js.includes("wishGalleryMatches"));
   check("mosaic collage present, black canvas, square corners (no rounding)",
-    js.includes("openWishGalleryMosaic") && js.includes("wishGalleryMatches") &&
-    js.includes("WISH_MOSAIC_TAP_PX") &&
-    css.includes(".wish-mosaic") &&
-    /\.wish-mosaic \{[^}]*background: #000000/.test(css) &&
-    /\.wish-mosaic-thumb \{[^}]*border-radius: 0/.test(css) &&
-    /\.wish-mosaic-thumb \.slideshow-stage \{[^}]*border-radius: 0/.test(css) &&
-    !/\.wish-mosaic[^}]*border-radius: [1-9]/.test(css));
+    js.includes("openGalleryMosaic") && js.includes("wishGalleryMatches") &&
+    js.includes("GALLERY_MOSAIC_TAP_PX") &&
+    css.includes(".gallery-mosaic") &&
+    /\.gallery-mosaic \{[^}]*background: #000000/.test(css) &&
+    /\.gallery-mosaic-thumb \{[^}]*border-radius: 0/.test(css) &&
+    /\.gallery-mosaic-thumb \.slideshow-stage \{[^}]*border-radius: 0/.test(css) &&
+    !/\.gallery-mosaic[^}]*border-radius: [1-9]/.test(css));
   // Owner (2026-12-15 afternoon): the dimmed look is removed
   // completely — normal brightness, no hover change, no gradient.
   check("mosaic tiles NOT dimmed, no hover brighten, no edge gradient",
-    !/\.wish-mosaic-thumb \{[^}]*filter:/.test(css) &&
-    !css.includes(".wish-mosaic-tile:hover") &&
-    !css.includes(".wish-mosaic::after") &&
+    !/\.gallery-mosaic-thumb \{[^}]*filter:/.test(css) &&
+    !css.includes(".gallery-mosaic-tile:hover") &&
+    !css.includes(".gallery-mosaic::after") &&
     !css.includes("brightness(0.65)"));
   // Live bug (2026-12-15 afternoon): mosaic drag did nothing —
   // .slideshow-item.active re-enables pointer-events inside the
@@ -716,18 +710,25 @@ console.log("== Static: রিয়েল ছবি / AI ছবি bar replaces
   // corners (8px) over the mosaic's square rule. Both are forced
   // off inside the tile, and the stage guards dragstart.
   check("mosaic tile contents forced square + pointer-transparent, drag guarded",
-    /\.wish-mosaic-thumb \* \{[^}]*border-radius: 0 !important/.test(css) &&
-    /\.wish-mosaic-thumb \* \{[^}]*pointer-events: none !important/.test(css) &&
-    /\.wish-mosaic-thumb \* \{[^}]*-webkit-user-drag: none/.test(css) &&
+    /\.gallery-mosaic-thumb \* \{[^}]*border-radius: 0 !important/.test(css) &&
+    /\.gallery-mosaic-thumb \* \{[^}]*pointer-events: none !important/.test(css) &&
+    /\.gallery-mosaic-thumb \* \{[^}]*-webkit-user-drag: none/.test(css) &&
     js.includes('stage.addEventListener("dragstart"') &&
     js.includes("img.draggable = false"));
   // Owner (2026-12-15 afternoon): mixed card shapes — some
   // landscape, some vertical — plus pinch/Ctrl+wheel zoom.
   check("mosaic mixed landscape+vertical pattern, zoom wired",
-    js.includes("WISH_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6]") &&
-    js.includes("WISH_MOSAIC_MIN_SCALE = 0.5") &&
-    js.includes("WISH_MOSAIC_MAX_SCALE = 2.5") &&
-    js.includes("zoomWishMosaicAt") && js.includes("e.ctrlKey"));
+    js.includes("GALLERY_MOSAIC_PATTERN = [0.8, 1.5, 0.75, 1.33, 0.85, 1.6]") &&
+    js.includes("GALLERY_MOSAIC_MIN_SCALE = 0.5") &&
+    js.includes("GALLERY_MOSAIC_MAX_SCALE = 2.5") &&
+    js.includes("zoomGalleryMosaicAt") && js.includes("e.ctrlKey"));
+  // Back rule (owner, 2026-12-15 afternoon): wherever you go
+  // from, back returns exactly there — history entries pushed
+  // for page/mosaic/editor, popstate renders the return.
+  check("back navigation wired (pushState + popstate + origin)",
+    js.includes("editorReturn") && js.includes("handlePopState") &&
+    js.includes('addEventListener("popstate"') &&
+    js.includes("pushHistoryState") && js.includes("performEditorReturn"));
   check("no auto-drift machinery left in either effect",
     !js.includes("col.speed") && !js.includes("col.dir") &&
     !js.includes("pendingDrag") && !/offset[XY] [-+]= dt/.test(js));
@@ -827,9 +828,10 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     card3rPort && (card3rPort.querySelector(".artwork-sheet").style.getPropertyValue("--frame-aspect") || "").includes("3.5 / 5"));
 
   // Gallery/grid icon sits in front of the direction icons in both
-  // bars. ছবি bar (owner, 2026-12-15): tapping opens the infinite
-  // gallery wall with his templates; a tile tap opens that template.
-  // ভিডিও bar: tapping opens the dark mosaic collage (below).
+  // bars. Owner (2026-12-15 afternoon): the ছবি gallery is EXACTLY
+  // the ভিডিও mosaic — same black mosaic, same everything — with
+  // the ছবি templates inside; the old white wall is gone. Back
+  // from a template returns to this same mosaic.
   const frameGalleryBtn = d.querySelector("#frameOrientationPicker .bare-gallery-btn");
   const wishGalleryBtn = d.querySelector("#wishOrientationPicker .bare-gallery-btn");
   check("gallery icon present in both bars, before direction icons",
@@ -841,82 +843,135 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     frameGalleryBtn.textContent.trim() === "" &&
     frameGalleryBtn.getAttribute("aria-pressed") === "false");
   click(frameGalleryBtn);
-  const wall = d.querySelector("#frameGalleryWall");
-  check("frame gallery icon opens the infinite wall",
-    Boolean(wall) && !wall.classList.contains("hidden") &&
-    frameGalleryBtn.getAttribute("aria-pressed") === "true");
-  const wallTiles = [...d.querySelectorAll("#frameGalleryWall .gallery-wall-tile")];
+  const frameMosaic = d.querySelector("#galleryMosaic");
+  check("frame gallery icon opens the same mosaic (frame mode, not a white wall)",
+    Boolean(frameMosaic) && !frameMosaic.classList.contains("hidden") &&
+    frameMosaic.dataset.mode === "frame" &&
+    !d.querySelector("#frameGalleryWall") &&
+    frameGalleryBtn.getAttribute("aria-pressed") === "true" &&
+    wishGalleryBtn.getAttribute("aria-pressed") === "false");
+  const frameMosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
   const cardIds = new Set([...d.querySelectorAll("#frameGalleryGrid .template-card")].map((c) => c.dataset.templateId));
-  check("wall holds the current frame templates (virtualised pool)",
-    wall.dataset.totalTemplates === "75" &&
-    wallTiles.length > 0 && wallTiles.length < 75 &&
-    wallTiles.every((t) => cardIds.has(t.dataset.templateId) && t.querySelector(".gallery-wall-thumb .artwork-sheet")));
-  check("wall has an icon-only close button, no reference text",
-    Boolean(wall.querySelector(".gallery-wall-close svg")) &&
-    wall.querySelector(".gallery-wall-close").textContent.trim() === "");
-  click(wall.querySelector(".gallery-wall-close"));
-  check("close button returns to the normal grid",
-    wall.classList.contains("hidden") &&
-    frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
-    d.querySelectorAll("#frameGalleryGrid .template-card").length === 75);
-  // Reopen: tiles are MIXED sizes like the reference (owner
-  // 2026-12-15: "এক একটা এক এক রকম সাইজ") with ONE equal gap
-  // everywhere ("প্রত্যেকটা ছবির গ্যাপ সমান").
-  click(frameGalleryBtn);
-  const mixedTiles = [...d.querySelectorAll("#frameGalleryWall .gallery-wall-tile")];
-  const distinctHeights = new Set(mixedTiles.map((t) => t.style.height));
-  // Template proportions at this 1024px test viewport: one equal
-  // gap (12–18px band; ~16px at 1920) and tile width 12–16% of
-  // the screen (~6 full columns + partial bleed at desktop).
-  const wallGap = Number(wall.dataset.gap);
-  const wallTileW = Number(wall.dataset.tileW);
-  check("wall tiles are mixed sizes with one equal gap, tile width 12–16%",
-    distinctHeights.size >= 3 &&
-    wallGap >= 12 && wallGap <= 18 &&
-    wallTileW / 1024 >= 0.12 && wallTileW / 1024 <= 0.16);
-  const wallHeights = mixedTiles.map((t) => parseInt(t.style.height, 10));
-  check("wall tile heights vary widely (aspect ~0.65–1.7)",
-    Math.max(...wallHeights) / Math.min(...wallHeights) >= 1.9);
-  const parseXY = (t) => {
-    const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(t || "");
+  check("frame mosaic holds the current frame templates (virtualised pool)",
+    frameMosaic.dataset.totalTemplates === "75" &&
+    frameMosaicTiles.length > 0 && frameMosaicTiles.length < 75 &&
+    frameMosaicTiles.every((tile) => cardIds.has(tile.dataset.templateId) &&
+      tile.querySelector(".gallery-mosaic-thumb .artwork-sheet")));
+  check("frame mosaic has an icon-only close button, no reference text",
+    Boolean(frameMosaic.querySelector(".gallery-mosaic-close svg")) &&
+    frameMosaic.querySelector(".gallery-mosaic-close").textContent.trim() === "");
+  // Mixed shapes, equal gaps, template proportions — identical
+  // rules to the ভিডিও mosaic below.
+  const frameGap = Number(frameMosaic.dataset.gap);
+  const frameTileW = Number(frameMosaic.dataset.tileW);
+  check("frame mosaic gap ~10px, tile width ~16.7% of screen",
+    frameGap >= 8 && frameGap <= 10 &&
+    frameTileW / 1024 >= 0.16 && frameTileW / 1024 <= 0.175);
+  check("frame mosaic mixes landscape and vertical tiles, orientation matches shape",
+    frameMosaicTiles.some((tile) => parseFloat(tile.style.width) > parseFloat(tile.style.height)) &&
+    frameMosaicTiles.some((tile) => parseFloat(tile.style.height) > parseFloat(tile.style.width)) &&
+    frameMosaicTiles.every((tile) =>
+      (parseFloat(tile.style.width) > parseFloat(tile.style.height)) ===
+        (tile.dataset.orientation === "landscape")));
+  const parseXY = (tile) => {
+    const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(tile || "");
     return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
   };
-  // NO auto-drift (template behaviour): idle wall stays still.
-  const idleWallTile = mixedTiles[0];
-  const idleWallTransform = idleWallTile.style.transform;
+  const frameCols = new Map();
+  frameMosaicTiles.forEach((tile) => {
+    const p = parseXY(tile.style.transform);
+    const key = Math.round(p[0]);
+    if (!frameCols.has(key)) frameCols.set(key, []);
+    frameCols.get(key).push({ y: p[1], h: parseFloat(tile.style.height) });
+  });
+  let frameGapPairs = 0;
+  let frameGapsEqual = true;
+  frameCols.forEach((colTiles) => {
+    colTiles.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < colTiles.length; i++) {
+      const gapPx = colTiles[i].y - (colTiles[i - 1].y + colTiles[i - 1].h);
+      frameGapPairs++;
+      if (Math.abs(gapPx - frameGap) > 1.5) frameGapsEqual = false;
+    }
+  });
+  check("frame mosaic gaps all equal between mixed tiles",
+    frameGapPairs > 0 && frameGapsEqual);
+  // NO auto-drift: idle mosaic stays still.
+  const idleFrameTile = frameMosaicTiles[0];
+  const idleFrameTransform = idleFrameTile.style.transform;
   await sleep(400);
-  check("wall does not move when idle (no auto-drift)",
-    idleWallTile.style.transform === idleWallTransform &&
-    !wall.classList.contains("hidden"));
-  // A real drag ending on a tile must NOT open it, and the wall
-  // follows the pointer in both axes…
-  const dragTile = [...d.querySelectorAll("#frameGalleryWall .gallery-wall-tile")]
-    .find((t) => { const p = parseXY(t.style.transform); return p && p[0] > 200 && p[0] < 650 && p[1] > 120 && p[1] < 450; });
-  const wallBeforeXY = parseXY(dragTile.style.transform);
-  ptr(w, dragTile, "pointerdown", 200, 300);
-  ptr(w, dragTile, "pointermove", 260, 340);
-  ptr(w, dragTile, "pointerup", 260, 340);
+  check("frame mosaic does not move when idle (no auto-drift)",
+    idleFrameTile.style.transform === idleFrameTransform &&
+    !frameMosaic.classList.contains("hidden"));
+  // Drag moves both axes and opens nothing.
+  const frameDragTile = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")]
+    .find((tile) => { const p = parseXY(tile.style.transform); return p && p[0] > 200 && p[0] < 650 && p[1] > 120 && p[1] < 450; });
+  const frameBeforeXY = parseXY(frameDragTile.style.transform);
+  ptr(w, frameDragTile, "pointerdown", 400, 300);
+  ptr(w, frameDragTile, "pointermove", 435, 328);
+  ptr(w, frameDragTile, "pointermove", 470, 355);
+  ptr(w, frameDragTile, "pointerup", 470, 355);
   await sleep(120);
-  const wallAfterXY = parseXY(dragTile.style.transform);
-  check("dragging the wall moves both axes, does not open a template",
-    wallAfterXY && wallAfterXY[0] - wallBeforeXY[0] > 30 &&
-    wallAfterXY[1] - wallBeforeXY[1] > 20 &&
-    !wall.classList.contains("hidden") &&
+  const frameAfterXY = parseXY(frameDragTile.style.transform);
+  check("dragging the frame mosaic moves both axes, opens nothing",
+    frameAfterXY && frameAfterXY[0] - frameBeforeXY[0] > 40 &&
+    frameAfterXY[1] - frameBeforeXY[1] > 30 &&
+    !frameMosaic.classList.contains("hidden") &&
     d.querySelector("#editorView").classList.contains("hidden"));
-  // …but a short touch tap (tiny jitter) opens that template.
-  // (Regression: pointer capture retargets click to the stage, so
-  // tap detection lives on pointerup — owner: tap did nothing.)
-  const firstTile = d.querySelector("#frameGalleryWall .gallery-wall-tile");
-  const tileId = firstTile.dataset.templateId;
-  ptr(w, firstTile, "pointerdown", 200, 300);
-  ptr(w, firstTile, "pointermove", 203, 302);
-  ptr(w, firstTile, "pointerup", 203, 302);
-  check("tapping a wall tile opens that template editor",
-    wall.classList.contains("hidden") &&
-    !d.querySelector("#editorView").classList.contains("hidden"));
+  // Zoom: pinch scales the whole mosaic, clamped 0.5x-2.5x, a
+  // pinch never ends as a tap; Ctrl+wheel zooms too.
+  const frameStage = frameMosaic.querySelector(".gallery-mosaic-stage");
+  check("frame mosaic starts unzoomed", Number(frameMosaic.dataset.scale) === 1);
+  ptr(w, frameStage, "pointerdown", 400, 300, 1);
+  ptr(w, frameStage, "pointerdown", 500, 300, 2);
+  ptr(w, frameStage, "pointermove", 600, 300, 2);
+  check("pinch out zooms the frame mosaic in",
+    Number(frameMosaic.dataset.scale) > 1.8 && Number(frameMosaic.dataset.scale) <= 2.5);
+  ptr(w, frameStage, "pointermove", 300, 300, 1);
+  check("frame pinch zoom clamps at 2.5x", Number(frameMosaic.dataset.scale) === 2.5);
+  ptr(w, frameStage, "pointermove", 590, 300, 1);
+  check("frame pinch in zooms back out, clamps at 0.5x",
+    Number(frameMosaic.dataset.scale) === 0.5);
+  ptr(w, frameStage, "pointerup", 590, 300, 1);
+  ptr(w, frameStage, "pointerup", 600, 300, 2);
+  check("frame pinch opens nothing, mosaic stays open",
+    !frameMosaic.classList.contains("hidden") &&
+    d.querySelector("#editorView").classList.contains("hidden"));
+  frameStage.dispatchEvent(new w.WheelEvent("wheel", {
+    bubbles: true, cancelable: true, ctrlKey: true,
+    deltaY: -100, clientX: 512, clientY: 384,
+  }));
+  check("frame ctrl+wheel zooms in", Number(frameMosaic.dataset.scale) > 0.5);
+  const frameScaleBeforeTap = Number(frameMosaic.dataset.scale);
+  // Tap a tile: that template's editor opens, mosaic closes.
+  const firstFrameTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
+  const frameTileId = firstFrameTile.dataset.templateId;
+  ptr(w, firstFrameTile, "pointerdown", 300, 300, 3);
+  ptr(w, firstFrameTile, "pointermove", 303, 302, 3);
+  ptr(w, firstFrameTile, "pointerup", 303, 302, 3);
+  check("tapping a frame mosaic tile opens that template editor",
+    frameMosaic.classList.contains("hidden") &&
+    !d.querySelector("#editorView").classList.contains("hidden") &&
+    Boolean(frameTileId));
+  // Back rule (owner, 2026-12-15 afternoon): the editor's own
+  // back button returns to THIS mosaic, zoom kept — not to the
+  // grid, not to another page.
+  click(d.querySelector("#backToGalleryBtn"));
+  await sleep(120);
+  check("back from editor returns to the same frame mosaic, zoom kept",
+    !frameMosaic.classList.contains("hidden") &&
+    frameMosaic.dataset.mode === "frame" &&
+    Number(frameMosaic.dataset.scale) === frameScaleBeforeTap &&
+    d.querySelector("#editorView").classList.contains("hidden"));
+  // Phone/browser back from the mosaic closes it to the grid.
+  w.history.back();
+  await sleep(120);
+  check("browser back from frame mosaic returns to the grid",
+    frameMosaic.classList.contains("hidden") &&
+    frameGalleryBtn.getAttribute("aria-pressed") === "false" &&
+    d.querySelectorAll("#frameGalleryGrid .template-card").length === 75);
   const savedAfterTap = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("no gallery density persisted", !("galleryDensity" in savedAfterTap));
-  check("tile opened the tapped template", Boolean(tileId));
 
   // ভিডিও bar (owner, 2026-12-15): tapping opens the dark mosaic
   // collage with his wish templates; a tile tap opens that template.
@@ -928,8 +983,8 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     wishBtn().textContent.trim() === "" &&
     wishBtn().getAttribute("aria-pressed") === "false");
   click(wishBtn());
-  const mosaic = d.querySelector("#wishGalleryMosaic");
-  const mosaicTiles = [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")];
+  const mosaic = d.querySelector("#galleryMosaic");
+  const mosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
   check("wish gallery icon opens the mosaic collage",
     Boolean(mosaic) && !mosaic.classList.contains("hidden") &&
     wishBtn().getAttribute("aria-pressed") === "true");
@@ -938,10 +993,10 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     wishCardIds().size === 14 &&
     mosaicTiles.length > 0 &&
     mosaicTiles.every((t) => wishCardIds().has(t.dataset.templateId) &&
-      t.querySelector(".wish-mosaic-thumb .artwork-sheet.is-wish")));
+      t.querySelector(".gallery-mosaic-thumb .artwork-sheet.is-wish")));
   check("mosaic has an icon-only close button, no reference text",
-    Boolean(mosaic.querySelector(".wish-mosaic-close svg")) &&
-    mosaic.querySelector(".wish-mosaic-close").textContent.trim() === "");
+    Boolean(mosaic.querySelector(".gallery-mosaic-close svg")) &&
+    mosaic.querySelector(".gallery-mosaic-close").textContent.trim() === "");
   // Template proportions at this 1024px test viewport: ~10px gap
   // band and tile width ~16.7% of the screen (5 full columns +
   // partial bleed at desktop); uniform portrait tiles, exactly
@@ -981,7 +1036,8 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   });
   check("mosaic gaps all equal between mixed tiles",
     mosaicGapPairs > 0 && mosaicGapsEqual);
-  click(mosaic.querySelector(".wish-mosaic-close"));
+  click(mosaic.querySelector(".gallery-mosaic-close"));
+  await sleep(120);
   check("mosaic close returns to the normal grid",
     mosaic.classList.contains("hidden") &&
     wishBtn().getAttribute("aria-pressed") === "false");
@@ -992,21 +1048,22 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   check("mosaic follows the occasion filter",
     mosaic.dataset.totalTemplates === String(wishCardIds().size) &&
     wishCardIds().size > 0 && wishCardIds().size < 14 &&
-    [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")]
+    [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")]
       .every((t) => wishCardIds().has(t.dataset.templateId)));
-  click(mosaic.querySelector(".wish-mosaic-close"));
+  click(mosaic.querySelector(".gallery-mosaic-close"));
+  await sleep(120);
   const wishAllChip = [...d.querySelectorAll("#wishOccasionTabs .tab-btn")].find((b) => b.textContent === "সব");
   click(wishAllChip);
   // Reopen: NO auto-drift (template behaviour) — idle mosaic
   // stays still; dragging moves BOTH axes and opens nothing.
   click(wishBtn());
-  const idleMosaicTile = d.querySelector("#wishGalleryMosaic .wish-mosaic-tile");
+  const idleMosaicTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
   const idleMosaicTransform = idleMosaicTile.style.transform;
   await sleep(400);
   check("mosaic does not move when idle (no auto-drift)",
     idleMosaicTile.style.transform === idleMosaicTransform &&
     !mosaic.classList.contains("hidden"));
-  const dragMosaicTile = [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")]
+  const dragMosaicTile = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")]
     .find((t) => { const p = parseXY(t.style.transform); return p && p[0] > 200 && p[0] < 650 && p[1] > 120 && p[1] < 450; });
   const mosaicBeforeXY = parseXY(dragMosaicTile.style.transform);
   // Regression (live, 2026-12-15 afternoon): a native image drag
@@ -1024,16 +1081,15 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   ptr(w, dragMosaicTile, "pointerup", 470, 355);
   await sleep(120);
   const mosaicAfterXY = parseXY(dragMosaicTile.style.transform);
-  // (Opens nothing = the mosaic stays open; the editor behind it
-  // was already open from the wall tap above.)
   check("dragging the mosaic moves both axes, opens nothing",
     mosaicAfterXY && mosaicAfterXY[0] - mosaicBeforeXY[0] > 40 &&
     mosaicAfterXY[1] - mosaicBeforeXY[1] > 30 &&
-    !mosaic.classList.contains("hidden"));
+    !mosaic.classList.contains("hidden") &&
+    d.querySelector("#editorView").classList.contains("hidden"));
   // Zoom (owner, 2026-12-15 afternoon): two-finger pinch scales
   // the whole mosaic around the fingers, clamped 0.5×–2.5×, and
   // a pinch never ends as a tap.
-  const mosaicStage = mosaic.querySelector(".wish-mosaic-stage");
+  const mosaicStage = mosaic.querySelector(".gallery-mosaic-stage");
   check("mosaic starts unzoomed", Number(mosaic.dataset.scale) === 1);
   ptr(w, mosaicStage, "pointerdown", 400, 300, 1);
   ptr(w, mosaicStage, "pointerdown", 500, 300, 2);
@@ -1057,7 +1113,7 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
   check("ctrl+wheel zooms in", Number(mosaic.dataset.scale) > 0.5);
   // Drag pan still works while zoomed, and opens nothing.
   await sleep(60);
-  const zoomDragTile = [...d.querySelectorAll("#wishGalleryMosaic .wish-mosaic-tile")]
+  const zoomDragTile = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")]
     .find((t) => { const p = parseXY(t.style.transform); return p && p[0] > 100 && p[0] < 800 && p[1] > 50 && p[1] < 600; });
   const zoomBeforeXY = parseXY(zoomDragTile.style.transform);
   ptr(w, zoomDragTile, "pointerdown", 400, 300, 3);
@@ -1069,10 +1125,11 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     zoomAfterXY && zoomAfterXY[0] - zoomBeforeXY[0] > 30 &&
     zoomAfterXY[1] - zoomBeforeXY[1] > 20 &&
     !mosaic.classList.contains("hidden"));
-  click(mosaic.querySelector(".wish-mosaic-close"));
+  click(mosaic.querySelector(".gallery-mosaic-close"));
+  await sleep(120);
   // Reopen and tap a tile: that template's editor opens, mosaic closes.
   click(wishBtn());
-  const firstMosaicTile = d.querySelector("#wishGalleryMosaic .wish-mosaic-tile");
+  const firstMosaicTile = d.querySelector("#galleryMosaic .gallery-mosaic-tile");
   const mosaicTileId = firstMosaicTile.dataset.templateId;
   // A short pointer tap (tiny jitter, under the 14px threshold)
   // opens the editor — detected on pointerup, not click.
@@ -1083,6 +1140,32 @@ console.log("== DOM public mode: রিয়েল/AI toggle filters the frame 
     mosaic.classList.contains("hidden") &&
     !d.querySelector("#editorView").classList.contains("hidden") &&
     Boolean(mosaicTileId));
+  // Back rule: editor back returns to the SAME wish mosaic.
+  click(d.querySelector("#backToGalleryBtn"));
+  await sleep(120);
+  check("back from editor returns to the same wish mosaic",
+    !mosaic.classList.contains("hidden") &&
+    mosaic.dataset.mode === "wish" &&
+    d.querySelector("#editorView").classList.contains("hidden"));
+  click(mosaic.querySelector(".gallery-mosaic-close"));
+  await sleep(120);
+  // Back rule on the grid: card -> editor -> back lands on the
+  // same grid section.
+  click(d.querySelector('.header-nav .nav-link[data-nav="wishes-invites"]'));
+  await sleep(60);
+  const gridCard = d.querySelector("#wishTemplatesGrid .template-card");
+  click(gridCard);
+  check("grid card opens the editor",
+    !d.querySelector("#editorView").classList.contains("hidden"));
+  click(d.querySelector("#backToGalleryBtn"));
+  await sleep(120);
+  check("back from editor returns to the same grid section",
+    d.querySelector("#editorView").classList.contains("hidden") &&
+    !d.querySelector("#wishes-invites").classList.contains("hidden") &&
+    mosaic.classList.contains("hidden"));
+  // Reopen the same template's editor: the checks below work
+  // inside it.
+  click(d.querySelector(`#wishTemplatesGrid .template-card[data-template-id="${mosaicTileId}"]`));
 
   // Header: brand left (icon + স্মৃতিঘর only), the two section
   // buttons centred as separate buttons, profile at the right.
