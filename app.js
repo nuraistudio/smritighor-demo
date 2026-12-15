@@ -46,39 +46,6 @@
     return (ids || []).reduce((sum, id) => sum + priceForTemplate(getTemplateById(id)), 0);
   }
 
-  // Filter vocabularies (review fix): keys are the data values already on
-  // the templates (frameCategory / occasion); labels are the chip texts.
-  const FRAME_CATEGORY_ORDER = ["baby", "birthday", "family", "couple", "wedding", "travel"];
-  const FRAME_CATEGORY_LABELS = {
-    baby: "বেবি",
-    birthday: "জন্মদিন",
-    family: "পরিবার",
-    couple: "যুগল",
-    wedding: "বিয়ে",
-    travel: "ভ্রমণ",
-  };
-  const WISH_OCCASION_ORDER = [
-    "birthday",
-    "akika",
-    "anniversary",
-    "wedding",
-    "mukhe-bhaat",
-    "eid",
-    "shop-opening",
-    "congratulations",
-    "thank-you",
-  ];
-  const WISH_OCCASION_LABELS = {
-    birthday: "জন্মদিন",
-    akika: "আকিকা",
-    anniversary: "বিবাহবার্ষিকী",
-    wedding: "বিয়ে",
-    "mukhe-bhaat": "মুখে ভাত",
-    eid: "ঈদ",
-    "shop-opening": "দোকান উদ্বোধন",
-    congratulations: "অভিনন্দন",
-    "thank-you": "ধন্যবাদ",
-  };
   const USER_STORAGE_KEY = "smritighor-user";
   const VIEW_MODE_STORAGE_KEY = "smritighor-view-mode"; // owner দেখা/সাজানো choice (review fix)
   const OWNER_EMAIL = "nurmohammod346@gmail.com";
@@ -2183,8 +2150,6 @@
     activeFrameOrientation: persisted.activeFrameOrientation === "landscape" ? "landscape" : "vertical",
     activeWishOrientation: persisted.activeWishOrientation === "landscape" ? "landscape" : "vertical",
     activeWishMediaType: persisted.activeWishMediaType === "video" ? "video" : "photo",
-    frameCategoryFilter: typeof persisted.frameCategoryFilter === "string" ? persisted.frameCategoryFilter : "all",
-    wishOccasionFilter: typeof persisted.wishOccasionFilter === "string" ? persisted.wishOccasionFilter : "all",
     selectedIds: Array.isArray(persisted.selectedIds) ? persisted.selectedIds : [],
     editorQueueIds: [],
     activeTemplateId: null,
@@ -2227,8 +2192,6 @@
           activeFrameOrientation: state.activeFrameOrientation,
           activeWishOrientation: state.activeWishOrientation,
           activeWishMediaType: state.activeWishMediaType,
-          frameCategoryFilter: state.frameCategoryFilter,
-          wishOccasionFilter: state.wishOccasionFilter,
           selectedIds: state.selectedIds,
           drafts: serializableDrafts,
         })
@@ -2447,10 +2410,6 @@
   const wishOrientationPicker = document.getElementById("wishOrientationPicker");
   const wishMediaTabs = document.getElementById("wishMediaTabs");
   const wishMosaicMount = document.getElementById("wishMosaicMount");
-  const frameCategoryTabs = document.getElementById("frameCategoryTabs");
-  const wishOccasionTabs = document.getElementById("wishOccasionTabs");
-  const framePriceNote = document.getElementById("framePriceNote");
-  const wishPriceNote = document.getElementById("wishPriceNote");
   const faqFooterLink = document.getElementById("faqFooterLink");
   const profileViewToggle = document.getElementById("profileViewToggle");
 
@@ -4330,86 +4289,14 @@
     );
   }
 
-  function buildFilterChips(container, items, activeId, onPick) {
-    if (!container) return;
-    container.innerHTML = "";
-    items.forEach((item) => {
-      const active = item.id === activeId;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab-btn" + (active ? " active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(active));
-      btn.textContent = item.label;
-      btn.addEventListener("click", () => {
-        if (item.id === activeId) return;
-        onPick(item.id);
-      });
-      container.appendChild(btn);
-    });
-  }
-
-  function renderFrameCategoryTabs() {
-    const present = FRAME_CATEGORY_ORDER.filter((key) =>
-      TEMPLATES.some((t) => t.category === "frame" && t.frameCategory === key)
-    );
-    if (state.frameCategoryFilter !== "all" && !present.includes(state.frameCategoryFilter)) {
-      state.frameCategoryFilter = "all";
-    }
-    buildFilterChips(
-      frameCategoryTabs,
-      [{ id: "all", label: "সব" }, ...present.map((k) => ({ id: k, label: FRAME_CATEGORY_LABELS[k] }))],
-      state.frameCategoryFilter,
-      (id) => {
-        state.frameCategoryFilter = id;
-        saveStateToStorage();
-        renderFrameGallery();
-      }
-    );
-  }
-
-  function renderWishOccasionTabs() {
-    const present = WISH_OCCASION_ORDER.filter((key) =>
-      TEMPLATES.some((t) => t.category === "wish" && t.occasion === key)
-    );
-    if (state.wishOccasionFilter !== "all" && !present.includes(state.wishOccasionFilter)) {
-      state.wishOccasionFilter = "all";
-    }
-    buildFilterChips(
-      wishOccasionTabs,
-      [{ id: "all", label: "সব" }, ...present.map((k) => ({ id: k, label: WISH_OCCASION_LABELS[k] }))],
-      state.wishOccasionFilter,
-      (id) => {
-        state.wishOccasionFilter = id;
-        saveStateToStorage();
-        renderWishGalleryByOccasion();
-      }
-    );
-  }
-
-  function renderPriceNotes() {
-    if (framePriceNote) {
-      const framePrices = [
-        ...new Set(PRINT_SIZES.map((sz) => PRICE_TABLE[sz.id]).filter((v) => typeof v === "number")),
-      ];
-      framePriceNote.textContent =
-        framePrices.length === 1
-          ? `প্রতিটি ডিজাইনের মূল্য: ${formatPrice(framePrices[0])}`
-          : "মূল্য সাইজ অনুযায়ী — প্রতিটি কার্ডে দেওয়া আছে";
-    }
-    if (wishPriceNote) {
-      wishPriceNote.textContent = `প্রতিটি ডিজাইনের মূল্য: ${formatPrice(PRICE_TABLE.wish)}`;
-    }
-  }
-
-  // The ছবি designs currently on show: রিয়েল/AI select + category
-  // chips. The ছবি mosaic shows exactly this set.
+  // The ছবি designs currently on show: the রিয়েল/AI select only
+  // (category chips removed, owner 2026-12-15 afternoon). The
+  // ছবি mosaic shows exactly this set.
   function frameGalleryMatches() {
     return TEMPLATES.filter(
       (tpl) =>
         tpl.category === "frame" &&
-        tpl.photoType === state.activeFramePhotoType &&
-        (state.frameCategoryFilter === "all" || tpl.frameCategory === state.frameCategoryFilter)
+        tpl.photoType === state.activeFramePhotoType
     );
   }
 
@@ -4422,7 +4309,6 @@
       renderFrameGallery();
       syncViewModeUI();
     }, "lg");
-    renderFrameCategoryTabs();
     // Gallery-first (owner, 2026-12-15 afternoon): the mosaic is
     // the section view — refresh its tile set in place (offset/
     // zoom kept) whenever this section is the one on screen.
@@ -4447,12 +4333,13 @@
   // Borderless wall is gone. Later the same afternoon,
   // gallery-first: "ছবিতে ক্লিক করলে ছবির গ্যালারিটা আসবে,
   // ভিডিওতে ক্লিক করলে ভিডিওর গ্যালারিটা আসবে" — the mosaic is
-  // now each section's main view between header/chips and the
-  // bottom bar; no ✕, no gallery icon, no grid. One code path
-  // serves both: mode "frame" shows the ছবি templates (current
-  // রিয়েল/AI select + category chips), mode "wish" the শুভেচ্ছা
-  // templates (current occasion chips + ছবি/ভিডিও স্লাইডশো
-  // select).)
+  // now each section's main view between the header and the
+  // bottom bar; no ✕, no gallery icon, no grid, and (later the
+  // same afternoon) no heading, summary or category chips — the
+  // mosaic sits directly under the header. One code path serves
+  // both: mode "frame" shows the ছবি templates (current রিয়েল/AI
+  // select), mode "wish" every শুভেচ্ছা template (ছবি/ভিডিও
+  // স্লাইডশো select changes rendering, not the set).)
   // Behaviour matched to the owner's own Framer template copy
   // ("STEVHEN CURRY (copy)", measured from its preview at
   // 1920×873, 2026-12-15): a full-screen mosaic on a pure black
@@ -4470,7 +4357,11 @@
   // follows the pointer, release gives only a short ease-out
   // glide. ZOOM (owner, same afternoon): two-finger pinch on
   // touch, Ctrl+wheel / trackpad pinch on desktop, centred on
-  // the fingers/cursor, 0.5×–2.5×; plain wheel still pans.
+  // the fingers/cursor, 0.5×–2.5×; plain wheel still pans. The
+  // gap between cards does NOT grow with zoom (owner, same
+  // afternoon: "জুম এর সাথে সাথে ফাঁকা অংশ বেড়ে যায় কেন?" —
+  // cards scale, the black gap stays the same size at every
+  // zoom level, in both galleries; ভিডিও exactly like ছবি).
   // Own implementation; no template code, text or images
   // (none of its title/menu/mini-map/banner UI). Tapping a tile
   // opens that template's editor exactly like its gallery card,
@@ -4489,7 +4380,7 @@
     mediaType: "photo",
     offsetX: 0,
     offsetY: 0,
-    scale: 1, // zoom, 0.5–2.5 (screen = offset + content × scale)
+    scale: 1, // zoom, 0.5–2.5 (cards scale; the gap never does)
     velX: 0,
     velY: 0,
     dragging: false,
@@ -4514,7 +4405,7 @@
     tileW: 320,
     gap: 10,
     heights: [], // one height per pattern step (see below)
-    periodH: 0, // one full pattern cycle + gaps; same every column
+    periodH: 0, // one pattern cycle at scale 1 (heights + gaps)
   };
 
   // Last offset/zoom per section, so ছবি ↔ ভিডিও switches and
@@ -4543,17 +4434,31 @@
   const GALLERY_MOSAIC_MIN_SCALE = 0.5;
   const GALLERY_MOSAIC_MAX_SCALE = 2.5;
 
-  // Zoom by `factor` keeping the content point under (cx, cy)
-  // fixed on screen, clamped to the scale limits.
+  // One full pattern cycle's height on screen at a zoom scale:
+  // card heights scale, the gaps inside the cycle do not.
+  function galleryMosaicPeriodH(scale) {
+    const steps = GALLERY_MOSAIC_PATTERN.length;
+    const heightsSum = galleryMosaic.periodH - galleryMosaic.gap * steps;
+    return heightsSum * scale + galleryMosaic.gap * steps;
+  }
+
+  // Zoom by `factor` keeping the point under (cx, cy) fixed on
+  // screen, clamped to the scale limits. Cards scale but the
+  // gap stays the same size (owner, 2026-12-15 afternoon), so
+  // the anchor is kept as a fraction of the column pitch /
+  // pattern period instead of a plain content scale.
   function zoomGalleryMosaicAt(cx, cy, factor) {
     const next = Math.min(
       GALLERY_MOSAIC_MAX_SCALE,
       Math.max(GALLERY_MOSAIC_MIN_SCALE, galleryMosaic.scale * factor)
     );
     if (next === galleryMosaic.scale) return;
-    const ratio = next / galleryMosaic.scale;
-    galleryMosaic.offsetX = cx - (cx - galleryMosaic.offsetX) * ratio;
-    galleryMosaic.offsetY = cy - (cy - galleryMosaic.offsetY) * ratio;
+    const { tileW, gap, scale } = galleryMosaic;
+    const colFrac = (cx - galleryMosaic.offsetX) / (tileW * scale + gap);
+    const rowFrac =
+      (cy - galleryMosaic.offsetY) / galleryMosaicPeriodH(scale);
+    galleryMosaic.offsetX = cx - colFrac * (tileW * next + gap);
+    galleryMosaic.offsetY = cy - rowFrac * galleryMosaicPeriodH(next);
     galleryMosaic.scale = next;
     if (galleryMosaic.root) {
       galleryMosaic.root.dataset.scale = String(Math.round(next * 1000) / 1000);
@@ -4562,7 +4467,7 @@
   }
 
   // Pointer position in stage-local coordinates: the mosaic now
-  // lives inside its section (below header/chips), not full
+  // lives inside its section (below the header), not full
   // screen, so offsets/zoom centres are relative to the stage.
   function galleryMosaicLocalPoint(stage, e) {
     const rect = stage.getBoundingClientRect
@@ -4855,17 +4760,20 @@
       : "vertical";
   }
 
-  // Top of tile idx in a column, in content coordinates (before
-  // offset/stagger/scale). One pattern cycle is identical in
-  // height in every column, so the mosaic wraps seamlessly in
-  // both directions with every gap equal.
+  // Top of tile idx in a column, in screen px at the current
+  // zoom (before offset/stagger): card heights scale with zoom,
+  // the gap between them never does (owner, 2026-12-15
+  // afternoon). One pattern cycle is identical in height in
+  // every column, so the mosaic wraps seamlessly in both
+  // directions with every gap equal at every zoom level.
   function galleryMosaicTileTop(col, idx) {
     const n = GALLERY_MOSAIC_PATTERN.length;
+    const { gap, scale } = galleryMosaic;
     const cycle = Math.floor(idx / n);
     const within = ((idx % n) + n) % n;
-    let top = cycle * galleryMosaic.periodH;
+    let top = cycle * galleryMosaicPeriodH(scale);
     for (let k = 0; k < within; k++) {
-      top += galleryMosaicTileH(col, cycle * n + k) + galleryMosaic.gap;
+      top += galleryMosaicTileH(col, cycle * n + k) * scale + gap;
     }
     return top;
   }
@@ -4955,40 +4863,42 @@
       (galleryMosaic.stage && galleryMosaic.stage.clientHeight) ||
       window.innerHeight ||
       768;
-    const { tileW, gap, offsetX, offsetY, periodH, scale } = galleryMosaic;
-    const cellW = tileW + gap;
+    const { tileW, gap, offsetX, offsetY, scale } = galleryMosaic;
+    // Screen-space geometry: cards scale with zoom, the gap
+    // between them stays the same size at every zoom level
+    // (owner, 2026-12-15 afternoon — zoom must not grow the
+    // black ফাঁকা; identical in the ছবি and ভিডিও galleries).
+    const cellW = tileW * scale + gap;
+    const periodH = galleryMosaicPeriodH(scale);
     // Slight per-column stagger so columns never start aligned.
     const staggerFrac = [0, 0.37, 0.18, 0.55];
     const steps = GALLERY_MOSAIC_PATTERN.length;
 
-    // Screen = offset + content × scale, so visible content
-    // ranges divide the screen extents by the zoom scale.
-    const colMin = Math.floor(-offsetX / scale / cellW) - 1;
-    const colMax = Math.ceil((vw - offsetX) / scale / cellW) + 1;
+    const colMin = Math.floor(-offsetX / cellW) - 1;
+    const colMax = Math.ceil((vw - offsetX) / cellW) + 1;
 
     const wanted = new Map(); // "col,idx" -> placement
     for (let col = colMin; col <= colMax; col++) {
       const stagger =
         staggerFrac[((col % 4) + 4) % 4] * (periodH / 2);
-      const colOffsetY = offsetY + stagger * scale;
-      let idx =
-        Math.floor(((-colOffsetY / scale) / periodH) * steps) - steps;
+      const colOffsetY = offsetY + stagger;
+      let idx = Math.floor((-colOffsetY / periodH) * steps) - steps;
       let top = galleryMosaicTileTop(col, idx);
-      while ((top + galleryMosaicTileH(col, idx)) * scale + colOffsetY < -gap) {
+      while (top + galleryMosaicTileH(col, idx) * scale + colOffsetY < -gap) {
         idx++;
         top = galleryMosaicTileTop(col, idx);
       }
-      while (top * scale + colOffsetY < vh + gap) {
+      while (top + colOffsetY < vh + gap) {
         const h = galleryMosaicTileH(col, idx);
         wanted.set(col + "," + idx, {
           col,
           idx,
           h,
           orientation: galleryMosaicTileOrientation(col, idx),
-          x: col * cellW * scale + offsetX,
-          y: top * scale + colOffsetY,
+          x: col * cellW + offsetX,
+          y: top + colOffsetY,
         });
-        top += h + gap;
+        top += h * scale + gap;
         idx++;
       }
     }
@@ -5250,21 +5160,17 @@
     );
   }
 
-  // The ভিডিও designs currently on show: occasion chips. (The
+  // The ভিডিও designs currently on show: every শুভেচ্ছা design
+  // (occasion chips removed, owner 2026-12-15 afternoon; the
   // ছবি/ভিডিও স্লাইডশো select and the direction change how each
-  // design renders, not which designs show.) The mosaic shows
+  // design renders, not which designs show). The mosaic shows
   // exactly this set.
   function wishGalleryMatches() {
-    return TEMPLATES.filter(
-      (tpl) =>
-        tpl.category === "wish" &&
-        (state.wishOccasionFilter === "all" || tpl.occasion === state.wishOccasionFilter)
-    );
+    return TEMPLATES.filter((tpl) => tpl.category === "wish");
   }
 
   function renderWishGalleryByOccasion() {
     renderWishMediaTabs();
-    renderWishOccasionTabs();
     renderBareOrientationPicker(wishOrientationPicker, state.activeWishOrientation, (nextOrient) => {
       if (state.activeWishOrientation === nextOrient) return;
       state.activeWishOrientation = nextOrient;
@@ -5340,7 +5246,7 @@
 
     if (state.activeTemplateId) hideEditorUI();
 
-    // Render the section (tabs/chips/icons), then mount its
+    // Render the section (bar button/icons), then mount its
     // gallery — restored exactly where it was left when a
     // snapshot exists (editor return / section switch).
     if (valid === "photo-frames") renderFrameGallery();
@@ -9867,7 +9773,6 @@
   // 11. Init
   // =========================================================================
   renderGallery();
-  renderPriceNotes();
   // First view (owner, 2026-12-15 afternoon): the ছবি gallery —
   // unless the landed hash / last section says ভিডিও, or a deep
   // link (#editor/<id>, #show=…) takes over. Old hashes
