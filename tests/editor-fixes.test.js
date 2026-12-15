@@ -101,6 +101,18 @@ check("defaultPhotoTransform defined", js.includes("function defaultPhotoTransfo
 check("upload handler probes image size", js.includes("defaultPhotoTransform(probe.naturalWidth"));
 check("zoom clamps use PHOTO_MIN_ZOOM", (js.match(/Math\.max\(PHOTO_MIN_ZOOM, Math\.min\(3/g) || []).length >= 2);
 check("slider min is 0.1", html.includes('id="photoZoomSlider" min="0.1"'));
+// Owner, 2026-12-15 evening: ছবি বসালে কাটা পড়বে না — whole photo
+// visible (contain) in mosaic thumb, preview, popup and export alike;
+// empty bands blend with the design background.
+check("thumb slots apply photo transform (no cover crop in mosaic)",
+  !/if \(!isThumb\) \{\s*img\.style\.transform = photoTransformCss/.test(js));
+check("wish slides apply transform in thumb/print too",
+  !js.includes("if (!isThumb && !isPrint) {\n          const transforms"));
+check("slot bands transparent (design background shows)",
+  /\.photo-slot-box \{[^}]*background: transparent;/.test(css));
+check("photo edit box white bands", /\.photo-edit-box \{[^}]*background: #ffffff;/.test(css));
+check("round birth-info slot fits inscribed rectangle",
+  js.includes('tpl.layout === "birth-info" && idx === 0') && js.includes("zoom *= Math.SQRT1_2;"));
 
 console.log("== Fit-zoom math (extracted from app.js) ==");
 {
