@@ -5518,3 +5518,15 @@ body.mode-arrange .preview-text-tap { cursor: move; touch-action: none; }
 #previewStage .preview-text-tap {
   pointer-events: auto;
 }
+
+/* Enter line breaks + inline typing in the admin selection box
+   (owner, 2026-12-15 night). */
+.has-line-breaks { white-space: pre-line !important; }
+.admin-inline-editing {
+  outline: none;
+  cursor: text;
+  touch-action: auto;
+  -webkit-user-select: text;
+  user-select: text;
+  min-height: 1em;
+}

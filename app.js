@@ -240,6 +240,7 @@
         el.dataset.adminTextField = field;
         el.dataset.origFont = el.style.fontFamily || "";
         el.dataset.origColor = el.style.color || "";
+        if (el.textContent.includes("\n")) el.classList.add("has-line-breaks");
         applyAdminTextStyle(el, adminTextStyleOf(data, cls));
       });
     });
@@ -250,6 +251,7 @@
       target.dataset.adminTextField = key === "detail:date" ? "date" : key;
       target.dataset.origFont = target.style.fontFamily || "";
       target.dataset.origColor = target.style.color || "";
+      if (target.textContent.includes("\n")) target.classList.add("has-line-breaks");
       applyAdminTextStyle(target, adminTextStyleOf(data, key));
     });
     return sheet;
@@ -7261,13 +7263,13 @@
     if (field.startsWith("detail:")) {
       const key = field.slice("detail:".length);
       const def = DETAIL_FIELD_DEFS[key];
-      return { label: def ? def.label : "তথ্য", kind: "text", detailKey: key };
+      return { label: def ? def.label : "তথ্য", kind: "multiline", detailKey: key };
     }
     const labels = tpl ? tpl.labels : {};
-    if (field === "name") return { label: labels.name || "নাম", kind: "text" };
+    if (field === "name") return { label: labels.name || "নাম", kind: "multiline" };
     if (field === "date") return { label: labels.date || "তারিখ", kind: "wheels" };
-    if (field === "headline") return { label: "শিরোনাম (হেডলাইন)", kind: "text" };
-    if (field === "venue") return { label: "ভেন্যু / অনুষ্ঠানের স্থান", kind: "text" };
+    if (field === "headline") return { label: "শিরোনাম (হেডলাইন)", kind: "multiline" };
+    if (field === "venue") return { label: "ভেন্যু / অনুষ্ঠানের স্থান", kind: "multiline" };
     if (field === "mapUrl") return { label: "গুগল ম্যাপ লিংক (ঐচ্ছিক)", kind: "text" };
     if (field === "eventDateTime") return { label: "ইভেন্টের তারিখ ও সময়", kind: "datetime" };
     return { label: labels.message || "বার্তা", kind: "multiline" };
@@ -8431,7 +8433,7 @@
       const draft = getOrCreateDraft(state.activeTemplateId);
       if (!draft) return;
       if (act === "edit") {
-        openTextEditPopup(adminTextSelection.field);
+        startAdminInlineEdit();
       } else if (act === "smaller" || act === "bigger") {
         const st = ensureTextStyle(draft, adminTextSelection.key);
         st.scale = clampTextScale((Number(st.scale) || 1) * (act === "bigger" ? 1.1 : 1 / 1.1));
@@ -8520,6 +8522,7 @@
   }
 
   function clearAdminTextSelection() {
+    if (adminTextSelection && adminTextSelection.editing) commitAdminInlineEdit();
     if (adminTextSelection && adminTextSelection.box) adminTextSelection.box.remove();
     adminTextSelection = null;
     if (adminTextToolbar) adminTextToolbar.classList.add("hidden");
@@ -8547,6 +8550,98 @@
     positionAdminSelectionBox();
     syncAdminToolbar();
     wireAdminSelectionDrag();
+  }
+
+  // Inline text editing inside the selection box (owner,
+  // 2026-12-15 night): with the four-corner box showing, typing
+  // happens right there — Enter drops to a new line, the text is
+  // edited in place. Entry: toolbar লেখা বদল, double-click, or a
+  // second tap on the already-selected text. Blur/Esc commits to
+  // the draft field, so mosaic/preview/popups/export all carry
+  // the same multiline text. Date texts keep the wheel popup.
+  function startAdminInlineEdit() {
+    const sel = adminTextSelection;
+    if (!sel || sel.editing) return;
+    if (sel.field === "date") {
+      openTextEditPopup(sel.field);
+      return;
+    }
+    sel.editing = true;
+    const el = sel.el;
+    el.contentEditable = "true";
+    el.spellcheck = false;
+    el.classList.add("admin-inline-editing", "has-line-breaks");
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const selObj = window.getSelection();
+    if (selObj) {
+      selObj.removeAllRanges();
+      selObj.addRange(range);
+    }
+    positionAdminSelectionBox();
+  }
+
+  function commitAdminInlineEdit() {
+    const sel = adminTextSelection;
+    if (!sel || !sel.editing) return;
+    sel.editing = false;
+    const el = sel.el;
+    el.contentEditable = "false";
+    el.classList.remove("admin-inline-editing");
+    const value = (el.innerText || el.textContent || "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    el.textContent = value;
+    el.classList.toggle("has-line-breaks", value.includes("\n"));
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (draft) {
+      if (sel.field.startsWith("detail:")) {
+        if (!draft.details) draft.details = {};
+        draft.details[sel.field.slice("detail:".length)] = value;
+      } else {
+        draft[sel.field] = value;
+      }
+      draft.touched = true;
+      saveStateToStorage();
+    }
+    positionAdminSelectionBox();
+  }
+
+  function wireAdminInlineEdit(el) {
+    el.addEventListener("keydown", (e) => {
+      if (!adminTextSelection || !adminTextSelection.editing ||
+          adminTextSelection.el !== el) return;
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!document.execCommand || !document.execCommand("insertLineBreak")) {
+          document.execCommand && document.execCommand("insertText", false, "\n");
+        }
+        positionAdminSelectionBox();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        el.blur();
+      }
+    });
+    el.addEventListener("input", () => {
+      if (adminTextSelection && adminTextSelection.editing &&
+          adminTextSelection.el === el) positionAdminSelectionBox();
+    });
+    el.addEventListener("paste", (e) => {
+      if (!adminTextSelection || !adminTextSelection.editing ||
+          adminTextSelection.el !== el) return;
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData("text/plain");
+      document.execCommand("insertText", false, text);
+    });
+    el.addEventListener("blur", () => {
+      if (adminTextSelection && adminTextSelection.editing &&
+          adminTextSelection.el === el) commitAdminInlineEdit();
+    });
   }
 
   function wireAdminSelectionDrag() {
@@ -8593,14 +8688,22 @@
         e.stopPropagation();
         openTextEditPopup(el.dataset.adminTextField);
       });
+      wireAdminInlineEdit(el);
       el.addEventListener("dblclick", (e) => {
         if (!isAdminMode()) return;
         e.stopPropagation();
-        openTextEditPopup(el.dataset.adminTextField);
+        if (!adminTextSelection || adminTextSelection.el !== el) {
+          selectAdminText(el, sheet);
+        }
+        startAdminInlineEdit();
       });
       el.addEventListener("pointerdown", (e) => {
         if (!isAdminMode()) return;
+        if (adminTextSelection && adminTextSelection.editing &&
+            adminTextSelection.el === el) return; // caret placement
         e.preventDefault();
+        const wasSelected = Boolean(adminTextSelection &&
+          adminTextSelection.el === el);
         selectAdminText(el, sheet);
         const d = getOrCreateDraft(state.activeTemplateId);
         if (!d) return;
@@ -8623,6 +8726,8 @@
         const up = () => {
           document.removeEventListener("pointermove", move);
           document.removeEventListener("pointerup", up);
+          // Second tap on the already-boxed text: type right there.
+          if (wasSelected && !moved) startAdminInlineEdit();
         };
         document.addEventListener("pointermove", move);
         document.addEventListener("pointerup", up);
@@ -8723,6 +8828,18 @@
 
 
   function wrapCanvasText(ctx, text, maxWidth) {
+    // Enter line breaks (owner, 2026-12-15 night) are hard breaks:
+    // wrap each paragraph separately, keep empty lines.
+    const lines = [];
+    String(text).split("\n").forEach((para) => {
+      const wrapped = wrapCanvasParagraph(ctx, para, maxWidth);
+      if (wrapped.length) lines.push(...wrapped);
+      else lines.push("");
+    });
+    return lines;
+  }
+
+  function wrapCanvasParagraph(ctx, text, maxWidth) {
     const words = text.split(/\s+/).filter(Boolean);
     const lines = [];
     let current = "";
@@ -8780,7 +8897,9 @@
     // same as the DOM cqw), scaled about its anchor, and re-fonted
     // / re-coloured when the owner set those. No override = the
     // original fillText, untouched.
-    if (data.textStyles && typeof data.textStyles === "object") {
+    {
+      // (block kept scoped; wrapper below also splits Enter
+      // line breaks even when there is no admin override)
       const fieldValue = (field) => {
         if (field.startsWith("detail:")) {
           return ((data.details || {})[field.slice(7)] || "").trim();
@@ -8789,15 +8908,30 @@
       };
       const styled = ADMIN_TEXT_FIELDS
         .map(({ cls, field }) => ({ st: adminTextStyleOf(data, cls), value: fieldValue(field) }))
-        .concat(Object.keys(data.textStyles)
+        .concat(Object.keys(data.textStyles && typeof data.textStyles === "object" ? data.textStyles : {})
           .filter((k) => k.startsWith("detail:"))
           .map((k) => ({ st: adminTextStyleOf(data, k), value: fieldValue(k) })))
         .filter((x) => x.st && x.value);
-      if (styled.length) {
+      {
         const origFillText = ctx.fillText.bind(ctx);
         ctx.fillText = (text, x, y, maxWidth) => {
+          // Enter line breaks draw as real lines, same anchor.
+          if (String(text).includes("\n")) {
+            const lines = String(text).split("\n");
+            const m = ctx.font.match(/(\d+(?:\.\d+)?)px/);
+            const pitch = (m ? Number(m[1]) : 16) * 1.15;
+            const startY = ctx.textBaseline === "middle"
+              ? y - ((lines.length - 1) / 2) * pitch
+              : y;
+            lines.forEach((line, i) => {
+              if (line) ctx.fillText(line, x, startY + i * pitch, maxWidth);
+            });
+            return;
+          }
           const t = String(text).trim();
-          const hit = t && styled.find((x2) => x2.value === t || x2.value.includes(t));
+          const hit = t && styled.find((x2) => x2.value === t ||
+            x2.value.split("\n").some((ln) => ln.trim() === t) ||
+            x2.value.includes(t));
           if (!hit) return origFillText(text, x, y, maxWidth);
           const st = hit.st;
           ctx.save();
