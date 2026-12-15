@@ -74,23 +74,18 @@ const SAVED_NAME = "Rahim & Karim";
   const w = dom.window;
   await openEditor(dom, TPL);
 
-  // Select the name text, restyle it (stroke + shadow + align
-  // left), then rename it through the inline editor.
+  // Select the name text, restyle it (colour + align left),
+  // then rename it through the inline editor.
   let nameEl = d.querySelector("#previewStage .four-name");
   pointer(w, nameEl, "pointerdown", 100, 100);
   pointer(w, d, "pointerup", 100, 100);
   const bar = d.querySelector("#adminTextToolbar");
-  const setRange = (fx, v) => {
-    const inp = bar.querySelector(`[data-att="${fx}"]`);
-    inp.value = String(v);
-    inp.dispatchEvent(new w.Event("input", { bubbles: true }));
-  };
-  setRange("stroke", 50);
-  const scIn = bar.querySelector('[data-att="stroke-color"]');
-  scIn.value = "#123456";
-  scIn.dispatchEvent(new w.Event("input", { bubbles: true }));
-  setRange("shadow", 60);
-  click(bar.querySelector('[data-att="align"][data-align="left"]'));
+  const colorIn = bar.querySelector('[data-att="color"]');
+  colorIn.value = "#123456";
+  colorIn.dispatchEvent(new w.Event("input", { bubbles: true }));
+  colorIn.dispatchEvent(new w.Event("change", { bubbles: true }));
+  click(bar.querySelector('[data-att="align"]'));
+  click(d.querySelector('.att-align-menu [data-align-option="left"]'));
   nameEl.dispatchEvent(new w.KeyboardEvent("keydown",
     { key: "ArrowRight", bubbles: true, cancelable: true }));
   pointer(w, nameEl, "pointerdown", 100, 100);
@@ -107,10 +102,8 @@ const SAVED_NAME = "Rahim & Karim";
   const snap = store[TPL];
   check("snapshot in dedicated store", Boolean(snap));
   check("snapshot keeps text", snap && snap.name === SAVED_NAME);
-  check("snapshot keeps stroke/colour/shadow/align/move",
-    snap && snap.textStyles["four-name"].stroke === 50 &&
-    snap.textStyles["four-name"].strokeColor === "#123456" &&
-    snap.textStyles["four-name"].shadow === 60 &&
+  check("snapshot keeps colour/align/move",
+    snap && snap.textStyles["four-name"].color === "#123456" &&
     snap.textStyles["four-name"].align === "left" &&
     snap.textStyles["four-name"].dx > 0);
   check("ঠিক আছে idle after save", d.querySelector("#editDesignBtn").disabled);
@@ -132,8 +125,8 @@ const SAVED_NAME = "Rahim & Karim";
   check("re-enter shows saved text", nameEl.textContent.trim() === SAVED_NAME);
   check("re-enter shows saved style, unsaved bg gone",
     nameEl.style.textAlign === "left" && nameEl.style.borderRadius === "" &&
-    nameEl.style.textShadow.includes("rgba") &&
-    nameEl.style.webkitTextStroke.includes("rgb(18, 52, 86)"));
+    nameEl.style.color === "rgb(18, 52, 86)" &&
+    nameEl.style.webkitTextStroke === "");
   check("ঠিক আছে idle on re-enter", d.querySelector("#editDesignBtn").disabled);
 
   console.log("== Gallery thumbnail shows saved design ==");
@@ -162,8 +155,9 @@ const SAVED_NAME = "Rahim & Karim";
   const name2 = d2.querySelector("#previewStage .four-name");
   check("after reload editor shows saved text", name2.textContent.trim() === SAVED_NAME);
   check("after reload editor shows saved style",
-    name2.style.textAlign === "left" && name2.style.textShadow.includes("rgba") &&
-    name2.style.webkitTextStroke.includes("rgb(18, 52, 86)"));
+    name2.style.textAlign === "left" &&
+    name2.style.color === "rgb(18, 52, 86)" &&
+    name2.style.webkitTextStroke === "");
 
   console.log("== Popup text edit activates ঠিক আছে ==");
   const dom3 = makeDom({ "smritighor-user": JSON.stringify(OWNER) });

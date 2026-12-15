@@ -1,9 +1,10 @@
 /* Smritighor — one-line admin text panel (owner, 2026-12-15
-   22:44-23:32): Aa font, colour wheel, three alignment icons
-   (বাম/মাঝ/ডান), boxed-Aa background, stroke amount + stroke
-   colour, shadow amount — all on ONE line (sideways scroll,
-   never wrapping). Classic/Deco/Bubble, লেখা বদল, arrows and
-   A−/A+ removed on his word. Align/bg/stroke/shadow save with
+   22:44-23:42): undo/redo icons, Aa font, colour wheel, ONE
+   alignment button (বাম/মাঝ/ডান inside its popup), boxed-Aa
+   background — all on ONE line (sideways scroll, never
+   wrapping). Classic/Deco/Bubble, লেখা বদল, arrows, A−/A+
+   and stroke/shadow removed on his word; saved stroke/shadow
+   values no longer show. Align/bg save with
    "ঠিক আছে", show in thumbs and mirror in the HD export.
    Also pins the catalog/mosaic counts; the infinite mosaic
    fills the viewport with more tile slots than designs, so
@@ -40,33 +41,38 @@ check("Aa font + colour wheel + boxed Aa + ডিলিট/রিসেট kept"
   js.includes('buttonClass: "att-aa"') && js.includes('data-att="bg"') &&
   js.includes('data-att="delete"') && js.includes('data-att="reset">রিসেট') &&
   css.includes("conic-gradient"));
-check("three alignment icons (বাম/মাঝ/ডান)",
-  js.includes('data-align="left"') && js.includes('data-align="center"') &&
-  js.includes('data-align="right"') && js.includes('aria-label="বামে"') &&
-  js.includes('aria-label="মাঝখানে"') && js.includes('aria-label="ডানে"'));
-check("stroke + shadow sliders and stroke colour in panel",
-  js.includes('data-att="stroke"') && js.includes('data-att="shadow"') &&
-  js.includes('data-att="stroke-color"') && js.includes('aria-label="স্ট্রোকের রঙ"'));
+check("one alignment button, three options in its popup (বাম/মাঝ/ডান)",
+  js.includes('data-att="align" data-align="center"') &&
+  js.includes('aria-haspopup="menu"') && js.includes("att-align-menu") &&
+  js.includes('value: "left", label: "বামে"') &&
+  js.includes('value: "center", label: "মাঝখানে"') &&
+  js.includes('value: "right", label: "ডানে"') &&
+  !js.includes('class="att-aligns"'));
+check("stroke/shadow sliders + stroke colour gone from panel",
+  !js.includes('data-att="stroke"') && !js.includes('data-att="shadow"') &&
+  !js.includes('data-att="stroke-color"') && !css.includes("att-stroke-color"));
+check("undo + redo icons in panel",
+  js.includes('data-att="undo"') && js.includes('data-att="redo"') &&
+  js.includes('aria-label="পেছনে"') && js.includes('aria-label="সামনে"'));
 check("one line, sideways scroll, no wrap",
   /\.admin-text-toolbar \{\n  flex-wrap: nowrap;\n  overflow-x: auto;/.test(css) &&
   css.includes(".admin-text-toolbar::-webkit-scrollbar { display: none; }"));
-check("selected align icon = white pill",
-  css.includes(".admin-text-toolbar .att-btn.is-on { background: #ffffff;"));
-check("align/bg/stroke/shadow apply in DOM",
+check("align popup styled, current option marked",
+  css.includes(".att-align-menu {") && css.includes(".att-align-item.is-current"));
+check("align/bg apply in DOM, saved stroke/shadow ignored",
   js.includes("el.style.textAlign = st.align") &&
   js.includes('st.bg || st.style === "bubble"') &&
-  js.includes("el.style.webkitTextStroke") && js.includes("st.strokeColor") &&
-  js.includes("el.style.textShadow"));
-check("align/bg/stroke/shadow mirror in HD export",
-  js.includes("drawBoxedLine") && js.includes("ctx.shadowColor") &&
-  js.includes("ctx.strokeText") && js.includes("st.strokeColor || ctx.fillStyle") &&
-  js.includes("ctx.textAlign = st.align"));
+  !js.includes("st.strokeColor") && !js.includes("strokeAmt") &&
+  !js.includes("shadowAmt"));
+check("align/bg mirror in HD export, no stroke/shadow there",
+  js.includes("drawBoxedLine") && js.includes("ctx.textAlign = st.align") &&
+  !js.includes("ctx.strokeText"));
 check("catalog is A4-only gate", js.includes('TEMPLATES[i].sizeId !== "A4"'));
 check("mosaic cycles templates into viewport slots (repeat by design)",
   js.includes("return use[((seq % n) + n) % n];") &&
   js.includes("galleryMosaic.root.dataset.totalTemplates = String(matches.length);"));
 
-function makeDom(seedUser) {
+function makeDom(seedUser, seedSaved) {
   const dom = new JSDOM(html, {
     url: "https://smritighor.test/",
     runScripts: "dangerously",
@@ -75,6 +81,7 @@ function makeDom(seedUser) {
   const { window } = dom;
   window.HTMLElement.prototype.scrollIntoView = function () {};
   if (seedUser) window.localStorage.setItem("smritighor-user", JSON.stringify(seedUser));
+  if (seedSaved) window.localStorage.setItem("smritighor_admin_saved_v1", JSON.stringify(seedSaved));
   const script = window.document.createElement("script");
   script.textContent = js;
   window.document.body.appendChild(script);
@@ -126,64 +133,107 @@ const TPL = "frame-a4-anniversary-hero-vertical";
       !bar.querySelector('[data-att="left"]') && !bar.querySelector('[data-att="smaller"]') &&
       !bar.querySelector('[data-att="bigger"]'));
     const alignBtns = [...bar.querySelectorAll('[data-att="align"]')];
-    check("three alignment icons, মাঝখানে on by default",
-      alignBtns.length === 3 &&
-      alignBtns.map((b) => b.dataset.align).join(",") === "left,center,right" &&
-      alignBtns[1].classList.contains("is-on") &&
-      alignBtns[1].getAttribute("aria-pressed") === "true");
+    const alignBtn = alignBtns[0];
+    check("one alignment button, মাঝখানে by default",
+      alignBtns.length === 1 && alignBtn.dataset.align === "center" &&
+      alignBtn.getAttribute("aria-expanded") === "false");
     const stOf = () =>
       JSON.parse(w.localStorage.getItem("smritighor_state_v2")).drafts[TPL].textStyles["four-name"];
 
-    click(alignBtns[0]);
-    check("বাম icon sets align left",
+    click(alignBtn);
+    let menu = d.querySelector(".att-align-menu");
+    const opts = menu ? [...menu.querySelectorAll("[data-align-option]")] : [];
+    check("popup opens with বাম/মাঝ/ডান, current ticked",
+      Boolean(menu) && alignBtn.getAttribute("aria-expanded") === "true" &&
+      opts.map((b) => b.dataset.alignOption).join(",") === "left,center,right" &&
+      opts[1].classList.contains("is-current") &&
+      opts[1].getAttribute("aria-checked") === "true" &&
+      opts[1].textContent.includes("✓"));
+    click(opts[0]);
+    check("বামে pick sets align left, popup closes, button shows it",
       stOf().align === "left" && nameEl.style.textAlign === "left" &&
-      alignBtns[0].classList.contains("is-on") && !alignBtns[1].classList.contains("is-on"));
-    click(alignBtns[2]);
-    check("ডান icon sets align right", stOf().align === "right" &&
-      alignBtns[2].classList.contains("is-on"));
+      !d.querySelector(".att-align-menu") &&
+      alignBtn.dataset.align === "left" &&
+      alignBtn.getAttribute("aria-label").includes("বামে"));
+    click(alignBtn);
+    menu = d.querySelector(".att-align-menu");
+    check("popup reopens, বামে now current",
+      Boolean(menu) &&
+      menu.querySelector('[data-align-option="left"]').classList.contains("is-current"));
+    click(menu.querySelector('[data-align-option="right"]'));
+    check("ডানে pick sets align right, button shows it",
+      stOf().align === "right" && alignBtn.dataset.align === "right" &&
+      !d.querySelector(".att-align-menu"));
+    click(alignBtn);
+    click(alignBtn);
+    check("button toggles popup closed", !d.querySelector(".att-align-menu"));
     check("ঠিক আছে active after align edit",
       !d.querySelector("#editDesignBtn").disabled);
 
-    const setRange = (fx, v) => {
-      const inp = bar.querySelector(`[data-att="${fx}"]`);
-      inp.value = String(v);
-      inp.dispatchEvent(new w.Event("input", { bubbles: true }));
-    };
-    setRange("stroke", 50);
-    check("stroke slider saves amount + applies",
-      stOf().stroke === 50 && nameEl.style.webkitTextStroke.includes("0.04em") &&
-      bar.querySelector('[data-att-val="stroke"]').textContent === "50");
-    const scIn = bar.querySelector('[data-att="stroke-color"]');
-    scIn.value = "#123456";
-    scIn.dispatchEvent(new w.Event("input", { bubbles: true }));
-    check("stroke colour saves + applies",
-      stOf().strokeColor === "#123456" &&
-      nameEl.style.webkitTextStroke.includes("rgb(18, 52, 86)"));
-    setRange("shadow", 60);
-    check("shadow slider saves amount + applies",
-      stOf().shadow === 60 && nameEl.style.textShadow.includes("rgba(0, 0, 0, 0.27)") &&
-      bar.querySelector('[data-att-val="shadow"]').textContent === "60");
-    setRange("stroke", 0);
-    check("stroke 0 = none", stOf().stroke === 0 && nameEl.style.webkitTextStroke === "");
-    setRange("stroke", 50);
-    setRange("shadow", 0);
-    check("shadow 0 = none", stOf().shadow === 0 && nameEl.style.textShadow === "");
-    setRange("shadow", 60);
+    const undoBtn = bar.querySelector('[data-att="undo"]');
+    const redoBtn = bar.querySelector('[data-att="redo"]');
+    check("undo on, redo off after edits",
+      !undoBtn.disabled && redoBtn.disabled);
+    click(undoBtn);
+    check("undo steps back to বামে",
+      stOf().align === "left" &&
+      bar.querySelector('[data-att="align"]').dataset.align === "left" &&
+      !redoBtn.disabled);
+    click(undoBtn);
+    check("undo again back to মাঝখানে (no align saved)",
+      !(stOf() || {}).align &&
+      bar.querySelector('[data-att="align"]').dataset.align === "center");
+    click(redoBtn);
+    check("redo forward to বামে", stOf().align === "left");
+    click(redoBtn);
+    check("redo forward to ডানে, redo then off",
+      stOf().align === "right" && redoBtn.disabled);
 
+    const colorIn = bar.querySelector('[data-att="color"]');
+    colorIn.value = "#123456";
+    colorIn.dispatchEvent(new w.Event("input", { bubbles: true }));
+    colorIn.dispatchEvent(new w.Event("change", { bubbles: true }));
+    check("colour saves + applies", stOf().color === "#123456");
+    click(undoBtn);
+    check("undo removes colour, keeps align",
+      !(stOf() || {}).color && stOf().align === "right");
+    click(redoBtn);
+    check("redo restores colour", stOf().color === "#123456");
+
+    const nameEl2 = d.querySelector("#previewStage .four-name");
     click(bar.querySelector('[data-att="bg"]'));
     check("boxed-Aa toggles text background on",
-      stOf().bg === true && nameEl.style.backgroundColor !== "" &&
+      stOf().bg === true && nameEl2.style.backgroundColor !== "" &&
       bar.querySelector('[data-att="bg"]').classList.contains("is-on"));
     click(bar.querySelector('[data-att="bg"]'));
-    check("boxed-Aa toggles off", stOf().bg === false && nameEl.style.backgroundColor === "");
+    check("boxed-Aa toggles off", stOf().bg === false && nameEl2.style.backgroundColor === "");
 
     click(d.querySelector("#editDesignBtn"));
     const saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
     const snap = saved.drafts[TPL].adminSaved.textStyles["four-name"];
-    check("ঠিক আছে snapshot keeps align/stroke/stroke colour/shadow",
-      snap.align === "right" && snap.stroke === 50 &&
-      snap.strokeColor === "#123456" && snap.shadow === 60 &&
+    check("ঠিক আছে snapshot keeps align/colour",
+      snap.align === "right" && snap.color === "#123456" &&
       !saved.drafts[TPL].adminDirty);
+  }
+
+  console.log("== Old saved stroke/shadow no longer show ==");
+  {
+    const dom = makeDom(OWNER, {
+      [TPL]: {
+        textStyles: { "four-name": { dx: 0, dy: 0, scale: 1, stroke: 80, strokeColor: "#ff0000", shadow: 90, style: "deco" } },
+        slotStyles: {}, details: {}, savedAt: new Date().toISOString(),
+      },
+    });
+    const d = dom.window.document;
+    const w = dom.window;
+    w.location.hash = `#editor/${TPL}`;
+    w.dispatchEvent(new w.HashChangeEvent("hashchange"));
+    await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
+    await sleep(80);
+    const el = d.querySelector("#previewStage .four-name");
+    check("saved stroke/shadow/Deco ignored in preview",
+      Boolean(el) && el.style.webkitTextStroke === "" &&
+      !el.style.textShadow.includes("rgba(0, 0, 0"));
   }
 
   console.log("== Public: no panel ==");

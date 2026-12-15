@@ -33,7 +33,7 @@ check("export pad transform", js.includes("artPad.x0") && js.includes("Number(st
 check("ঠিক আছে button label", html.includes("<span>ঠিক আছে</span>") && !html.includes("<span>এখানে এডিট করুন</span>"));
 check("save wiring", js.includes('editDesignBtn.addEventListener("click", saveAdminDesign)') && js.includes("persistAdminSaved(templateId, snapshot)"));
 check("idle/active classes", css.includes("#editDesignBtn.is-idle") && css.includes("#editDesignBtn.is-active"));
-check("align buttons (Facebook panel replaced arrows)", js.includes('data-att="align"') && js.includes('data-align="left"'));
+check("one align button + popup options (Facebook panel replaced arrows)", js.includes('data-att="align"') && js.includes("att-align-menu") && js.includes('value: "left"'));
 check("box width handles", js.includes('"nw", "ne", "sw", "se", "w", "e"') && css.includes(".handle-e"));
 check("width wrap apply", js.includes("el.style.overflowWrap = \"break-word\""));
 check("upload whole photo fit", js.includes("defaultPhotoTransform(probe.naturalWidth") && !js.includes("settle({ zoom: 1,"));
