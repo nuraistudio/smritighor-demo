@@ -228,6 +228,15 @@
     }
     if (st.font && FONT_ROLE_STACKS[st.font]) el.style.fontFamily = FONT_ROLE_STACKS[st.font];
     if (st.color) el.style.color = st.color;
+    // Box width (owner, 2026-12-15 22:34): dragging the box wider
+    // puts the text on one line, narrower wraps it to two — normal
+    // text wrap. width = fraction of sheet width (cqw, like dx/dy).
+    if (Number(st.width) > 0) {
+      el.style.width = `${(Number(st.width) * 100).toFixed(3)}cqw`;
+      el.style.maxWidth = "none";
+      el.style.whiteSpace = "normal";
+      el.style.overflowWrap = "break-word";
+    }
   }
 
   // Tag every editable text on a freshly built sheet with its key +
@@ -240,6 +249,7 @@
         el.dataset.adminTextField = field;
         el.dataset.origFont = el.style.fontFamily || "";
         el.dataset.origColor = el.style.color || "";
+        el.dataset.origWidth = el.style.width || "";
         if (el.textContent.includes("\n")) el.classList.add("has-line-breaks");
         applyAdminTextStyle(el, adminTextStyleOf(data, cls));
       });
@@ -251,6 +261,7 @@
       target.dataset.adminTextField = key === "detail:date" ? "date" : key;
       target.dataset.origFont = target.style.fontFamily || "";
       target.dataset.origColor = target.style.color || "";
+      target.dataset.origWidth = target.style.width || "";
       if (target.textContent.includes("\n")) target.classList.add("has-line-breaks");
       applyAdminTextStyle(target, adminTextStyleOf(data, key));
     });
@@ -285,10 +296,17 @@
   //    photo boxes slightly larger than the windows behind it.
   // Text colours are sampled from the approved demo composites.
   // ---------------------------------------------------------------------
-  const ARTWORK_IW = 1408;
+  const ARTWORK_IW = 1245;
   const ARTWORK_IH = 1760;
+  // A4 contain-pad (owner, 2026-12-15 22:33: remake at A4 ratio
+  // so nothing is cut or shifted): designs whose artwork was not
+  // A-ratio are placed whole inside an A4 canvas with a safe
+  // margin; pad = design rect as canvas fractions, and every
+  // spec coordinate is mapped through it (DOM + export).
+  const PAD_08 = { x0: 0.0201, y0: 0.0756, w: 0.9598, h: 0.8489 };
   const BIRTH_ARTWORK = {
     boy: {
+      pad: PAD_08,
       src: "assets/artwork-birth-boy.webp",
       overlaySrc: "assets/artwork-birth-boy-overlay.webp",
       photo: { cx: 0.501, cy: 0.373, rx: 0.29, ry: 0.232 },
@@ -296,6 +314,7 @@
       colors: { headline: "#46618c", name: "#2f4e79", sub: "#55708f", ink: "#2f4e79" },
     },
     girl: {
+      pad: PAD_08,
       src: "assets/artwork-birth-girl.webp",
       overlaySrc: "assets/artwork-birth-girl-overlay.webp",
       photo: { cx: 0.501, cy: 0.374, rx: 0.245, ry: 0.196 },
@@ -304,6 +323,7 @@
     },
   };
   const BDAY_ARTWORK = {
+    pad: PAD_08,
     src: "assets/artwork-birthday.webp",
     overlaySrc: "assets/artwork-birthday-overlay.webp",
     hero: { x0: 0.268, y0: 0.134, x1: 0.738, y1: 0.43, r: 0.04 },
@@ -435,7 +455,8 @@
   // ---------------------------------------------------------------------
   const LEAF_ARTWORK = {
     src: "assets/artwork-birth-leaf.webp",
-    iw: 1023,
+    pad: { x0: 0.0368, y0: 0.02, w: 0.9264, h: 0.96 },
+    iw: 1060,
     ih: 1499,
     safe: { x0: 0.04, y0: 0.03, x1: 0.96, y1: 0.97 },
     colors: { name: "#77442c", ink: "#4a3226", line: "#6e4230", heart: "#7a3b2e" },
@@ -455,8 +476,9 @@
   // ---------------------------------------------------------------------
   const SCRAPBOOK_ARTWORK = {
     src: "assets/artwork-birthday-scrapbook-overlay.webp",
+    pad: { x0: 0.0201, y0: 0.0767, w: 0.9598, h: 0.8465 },
     overlaySrc: "assets/artwork-birthday-scrapbook-overlay.webp",
-    iw: 1296,
+    iw: 1143,
     ih: 1616,
     // Content safe rect (owner, 2026-12-15 night: no empty bands —
     // the design fills the sheet at every size; only decorative
@@ -481,8 +503,9 @@
   // ---------------------------------------------------------------------
   const PRINCESS_ARTWORK = {
     src: "assets/artwork-birth-princess-overlay.webp",
+    pad: { x0: 0.0201, y0: 0.0767, w: 0.9598, h: 0.8465 },
     overlaySrc: "assets/artwork-birth-princess-overlay.webp",
-    iw: 1296,
+    iw: 1143,
     ih: 1616,
     safe: { x0: 0.2, y0: 0.08, x1: 0.8, y1: 0.92 },
     windows: [{ x0: 0.325, y0: 0.26, x1: 0.675, y1: 0.475 }],
@@ -541,8 +564,9 @@
   };
   const NIKAH_ARTWORK = {
     src: "assets/artwork-nikah-mehndi-overlay.webp",
+    pad: { x0: 0.0249, y0: 0.0195, w: 0.9503, h: 0.9602 },
     overlaySrc: "assets/artwork-nikah-mehndi-overlay.webp",
-    iw: 1792, ih: 1280,
+    iw: 1810, ih: 1280,
     safe: { x0: 0.27, y0: 0.06, x1: 0.73, y1: 0.94 },
     windows: [{ x0: 0.322, y0: 0.225, x1: 0.678, y1: 0.795 }],
     ground: "#efe4d2",
@@ -717,17 +741,21 @@
   // Maps artwork fractions to sheet percentages for a sheet of the given
   // aspect (width/height in any unit), following the same centred
   // cover-fit the canvas exporter applies to the artwork image itself.
-  function artworkCoverMap(aspectW, aspectH, iw = ARTWORK_IW, ih = ARTWORK_IH) {
+  function artworkCoverMap(aspectW, aspectH, iw = ARTWORK_IW, ih = ARTWORK_IH, pad = null) {
     const s = Math.max(aspectW / iw, aspectH / ih);
     const rw = iw * s;
     const rh = ih * s;
     const ox = (aspectW - rw) / 2;
     const oy = (aspectH - rh) / 2;
+    const px = pad ? pad.x0 : 0;
+    const py = pad ? pad.y0 : 0;
+    const pw = pad ? pad.w : 1;
+    const ph = pad ? pad.h : 1;
     return {
-      x: (fx) => ((ox + fx * rw) / aspectW) * 100,
-      y: (fy) => ((oy + fy * rh) / aspectH) * 100,
-      w: (f) => ((f * rw) / aspectW) * 100,
-      h: (f) => ((f * rh) / aspectH) * 100,
+      x: (fx) => ((ox + (px + fx * pw) * rw) / aspectW) * 100,
+      y: (fy) => ((oy + (py + fy * ph) * rh) / aspectH) * 100,
+      w: (f) => ((f * pw * rw) / aspectW) * 100,
+      h: (f) => ((f * ph * rh) / aspectH) * 100,
     };
   }
 
@@ -737,22 +765,25 @@
   // / text away. Returns the same x/y/w/h mapping plus rect(), the
   // artwork image's own box in sheet percentages (for positioning the
   // overlay <img> exactly, instead of object-fit: cover).
-  function artworkSafeMap(aspectW, aspectH, iw, ih, safe) {
+  function artworkSafeMap(aspectW, aspectH, iw, ih, safe, pad = null) {
+    const px = pad ? pad.x0 : 0;
+    const py = pad ? pad.y0 : 0;
+    const pw = pad ? pad.w : 1;
+    const ph = pad ? pad.h : 1;
+    const safeW = (safe.x1 - safe.x0) * pw;
+    const safeH = (safe.y1 - safe.y0) * ph;
     const cover = Math.max(aspectW / iw, aspectH / ih);
-    const fit = Math.min(
-      aspectW / ((safe.x1 - safe.x0) * iw),
-      aspectH / ((safe.y1 - safe.y0) * ih)
-    );
+    const fit = Math.min(aspectW / (safeW * iw), aspectH / (safeH * ih));
     const sc = Math.min(cover, fit);
     const rw = iw * sc;
     const rh = ih * sc;
     const ox = (aspectW - rw) / 2;
     const oy = (aspectH - rh) / 2;
     return {
-      x: (fx) => ((ox + fx * rw) / aspectW) * 100,
-      y: (fy) => ((oy + fy * rh) / aspectH) * 100,
-      w: (f) => ((f * rw) / aspectW) * 100,
-      h: (f) => ((f * rh) / aspectH) * 100,
+      x: (fx) => ((ox + (px + fx * pw) * rw) / aspectW) * 100,
+      y: (fy) => ((oy + (py + fy * ph) * rh) / aspectH) * 100,
+      w: (f) => ((f * pw * rw) / aspectW) * 100,
+      h: (f) => ((f * ph * rh) / aspectH) * 100,
       rect: () => ({
         left: (ox / aspectW) * 100,
         top: (oy / aspectH) * 100,
@@ -2953,6 +2984,17 @@
     }
   });
 
+  // A4 ONLY (owner, 2026-12-15 22:31-22:32: "অনেক ডিজাইন A4
+  // রেশিওতে করো নাই কেন? A4টা তুমি এনশিওর করো"): every frame
+  // design exists only at A4 — vertical 1:1.4142, landscape
+  // 1.4142:1 — so thumbnail and editor always show the same
+  // direction and ratio. The 3R-10R size variants are removed.
+  for (let i = TEMPLATES.length - 1; i >= 0; i -= 1) {
+    if (TEMPLATES[i].category === "frame" && TEMPLATES[i].sizeId !== "A4") {
+      TEMPLATES.splice(i, 1);
+    }
+  }
+
   // =========================================================================
   // 3. Application State & LocalStorage Persistence
   // =========================================================================
@@ -3717,7 +3759,7 @@
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
     // Aspect comes from the parent's --frame-aspect (same oriented size,
     // vertical — this artwork path only runs for vertical sheets).
-    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
+    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn, ARTWORK_IW, ARTWORK_IH, spec.pad);
 
     const p = spec.photo;
     const circle = buildPhotoBox(template, data, 0, options);
@@ -3800,7 +3842,7 @@
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
     // Aspect comes from the parent's --frame-aspect (same oriented size,
     // vertical — this artwork path only runs for vertical sheets).
-    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn);
+    const map = artworkCoverMap(sizeObj.widthIn, sizeObj.heightIn, ARTWORK_IW, ARTWORK_IH, spec.pad);
 
     // Photos behind the design: the five window photos (slightly
     // larger than their windows) go down first, then the overlay
@@ -3941,7 +3983,7 @@
     const spec = BRDAY_ARTWORK;
     sheet.classList.add("has-artwork", "is-brday-calendar");
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad);
 
     const heroBox = buildPhotoBox(template, data, 0, options);
     heroBox.classList.add("art-slot", "brday-hero");
@@ -4091,7 +4133,7 @@
     const spec = LEAF_ARTWORK;
     sheet.classList.add("has-artwork", "is-birth-leaf");
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad);
 
     const bg = buildArtworkBg(spec.src);
     const brc = map.rect();
@@ -4178,7 +4220,7 @@
     const spec = SCRAPBOOK_ARTWORK;
     sheet.classList.add("has-artwork", "is-birthday-scrapbook");
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad);
 
     spec.windows.forEach((rect, i) => {
       const box = buildPhotoBox(template, data, i, options);
@@ -4310,7 +4352,7 @@
     const spec = PRINCESS_ARTWORK;
     sheet.classList.add("has-artwork", "is-birth-princess");
     const sizeObj = getOrientedFrameSize(template.sizeId, "vertical");
-    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad);
 
     spec.windows.forEach((rect, i) => {
       const box = buildPhotoBox(template, data, i, options);
@@ -4501,7 +4543,7 @@
       template.sizeId,
       template.artworkOrientation || "vertical"
     );
-    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe);
+    const map = artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad);
 
     spec.windows.forEach((rect, i) => {
       const box = buildPhotoBox(template, data, i, options);
@@ -8533,6 +8575,73 @@
     return state.viewMode === "arrange" && isOwnerUser(state.user);
   }
 
+  // "ঠিক আছে" save button (owner, 2026-12-15 22:32): replaces the
+  // admin "এখানে এডিট করুন" button. It sits light/disabled until
+  // he edits something (move / scale / font / colour / text), then
+  // turns active; clicking it saves the design as-is (snapshot in
+  // the draft, persisted to localStorage) so reopening shows the
+  // saved edit, and the button goes light again. Public mode
+  // never sees it.
+  function markAdminDirty(draft) {
+    if (!draft) return;
+    draft.adminDirty = true;
+    syncAdminSaveBtn();
+  }
+
+  function syncAdminSaveBtn() {
+    if (!editDesignBtn) return;
+    const draft = state.activeTemplateId
+      ? state.drafts[state.activeTemplateId]
+      : null;
+    const dirty = Boolean(draft && draft.adminDirty);
+    editDesignBtn.classList.toggle("hidden", !isAdminMode());
+    editDesignBtn.classList.toggle("is-idle", !dirty);
+    editDesignBtn.classList.toggle("is-active", dirty);
+    editDesignBtn.disabled = !dirty;
+    editDesignBtn.setAttribute("aria-disabled", dirty ? "false" : "true");
+  }
+
+  function saveAdminDesign() {
+    if (!isAdminMode()) return;
+    const draft = getOrCreateDraft(state.activeTemplateId);
+    if (!draft || !draft.adminDirty) return;
+    if (adminTextSelection && adminTextSelection.editing) {
+      commitAdminInlineEdit();
+    }
+    draft.adminSaved = {
+      textStyles: JSON.parse(JSON.stringify(draft.textStyles || {})),
+      name: draft.name,
+      date: draft.date,
+      message: draft.message,
+      headline: draft.headline,
+      details: JSON.parse(JSON.stringify(draft.details || {})),
+      savedAt: new Date().toISOString(),
+    };
+    draft.adminDirty = false;
+    draft.touched = true;
+    saveStateToStorage();
+    syncAdminSaveBtn();
+    renderLivePreview();
+  }
+
+  // On reopen, a saved admin design wins over unsaved edits left
+  // from a previous session (they were never confirmed with
+  // "ঠিক আছে").
+  const adminSavedApplied = new Set();
+  function applyAdminSavedOnce(templateId, draft) {
+    if (!draft || adminSavedApplied.has(templateId)) return;
+    adminSavedApplied.add(templateId);
+    if (draft.adminSaved && draft.adminDirty) {
+      const sv = draft.adminSaved;
+      draft.textStyles = JSON.parse(JSON.stringify(sv.textStyles || {}));
+      ["name", "date", "message", "headline"].forEach((k) => {
+        if (sv[k] !== undefined) draft[k] = sv[k];
+      });
+      if (sv.details) draft.details = JSON.parse(JSON.stringify(sv.details));
+      draft.adminDirty = false;
+    }
+  }
+
   function ensureAdminTextToolbar() {
     if (adminTextToolbar) return adminTextToolbar;
     const bar = document.createElement("div");
@@ -8540,6 +8649,12 @@
     bar.id = "adminTextToolbar";
     bar.innerHTML = `
       <button type="button" class="att-btn" data-att="edit">লেখা বদল</button>
+      <span class="att-arrows" role="group" aria-label="তীর দিয়ে সরান">
+        <button type="button" class="att-btn" data-att="left" aria-label="বামে">←</button>
+        <button type="button" class="att-btn" data-att="up" aria-label="উপরে">↑</button>
+        <button type="button" class="att-btn" data-att="down" aria-label="নিচে">↓</button>
+        <button type="button" class="att-btn" data-att="right" aria-label="ডানে">→</button>
+      </span>
       <button type="button" class="att-btn" data-att="smaller" aria-label="ছোট">A−</button>
       <button type="button" class="att-btn" data-att="bigger" aria-label="বড়">A+</button>
       <select class="att-font" data-att="font" aria-label="ফন্ট"></select>
@@ -8569,6 +8684,16 @@
       if (!draft) return;
       if (act === "edit") {
         startAdminInlineEdit();
+      } else if (["left", "right", "up", "down"].includes(act)) {
+        // Arrow buttons (owner, 2026-12-15 22:34): nudge the text
+        // without dragging. Step = 0.5% of sheet width per tap.
+        const st = ensureTextStyle(draft, adminTextSelection.key);
+        const step = 0.005;
+        if (act === "left") st.dx = (Number(st.dx) || 0) - step;
+        if (act === "right") st.dx = (Number(st.dx) || 0) + step;
+        if (act === "up") st.dy = (Number(st.dy) || 0) - step;
+        if (act === "down") st.dy = (Number(st.dy) || 0) + step;
+        commitAdminTextStyle();
       } else if (act === "smaller" || act === "bigger") {
         const st = ensureTextStyle(draft, adminTextSelection.key);
         st.scale = clampTextScale((Number(st.scale) || 1) * (act === "bigger" ? 1.1 : 1 / 1.1));
@@ -8582,6 +8707,7 @@
         bar.querySelector('[data-att="confirm"]').classList.add("hidden");
         if (draft.textStyles) delete draft.textStyles[adminTextSelection.key];
         draft.touched = true;
+        markAdminDirty(draft);
         saveStateToStorage();
         renderLivePreview();
       }
@@ -8619,12 +8745,17 @@
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!draft) return;
     draft.touched = true;
+    markAdminDirty(draft);
     saveStateToStorage();
     const st = adminTextStyleOf(draft, adminTextSelection.key);
     // Re-apply from scratch so a removed font/colour also clears.
     adminTextSelection.el.style.transform = "";
     adminTextSelection.el.style.fontFamily = adminTextSelection.el.dataset.origFont || "";
     adminTextSelection.el.style.color = adminTextSelection.el.dataset.origColor || "";
+    adminTextSelection.el.style.width = adminTextSelection.el.dataset.origWidth || "";
+    adminTextSelection.el.style.maxWidth = "";
+    adminTextSelection.el.style.whiteSpace = "";
+    adminTextSelection.el.style.overflowWrap = "";
     applyAdminTextStyle(adminTextSelection.el, st);
     positionAdminSelectionBox();
     syncAdminToolbar();
@@ -8647,7 +8778,26 @@
     if (!adminTextSelection) return;
     const { el, sheet, box } = adminTextSelection;
     const sr = sheet.getBoundingClientRect();
-    const er = el.getBoundingClientRect();
+    // Box = exactly the text (owner, 2026-12-15 22:34): union of
+    // the glyph rects, not the element's full layout box. Once a
+    // width is set by dragging, the element box IS the text box.
+    let er = el.getBoundingClientRect();
+    const draft = state.activeTemplateId ? state.drafts[state.activeTemplateId] : null;
+    const st = draft ? adminTextStyleOf(draft, adminTextSelection.key) : null;
+    if (!(st && Number(st.width) > 0) && el.textContent.trim()) {
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+        if (rects.length) {
+          const left = Math.min(...rects.map((r) => r.left));
+          const top = Math.min(...rects.map((r) => r.top));
+          const right = Math.max(...rects.map((r) => r.right));
+          const bottom = Math.max(...rects.map((r) => r.bottom));
+          er = { left, top, width: right - left, height: bottom - top };
+        }
+      } catch (e) { /* fall back to element rect */ }
+    }
     const sw = sr.width || sheet.offsetWidth || 400;
     const sh = sr.height || sheet.offsetHeight || 400;
     box.style.left = `${(((er.left - sr.left) / sw) * 100).toFixed(3)}%`;
@@ -8668,7 +8818,7 @@
     if (getComputedStyle(sheet).position === "static") sheet.style.position = "relative";
     const box = document.createElement("div");
     box.className = "admin-text-selection";
-    ["nw", "ne", "sw", "se"].forEach((corner) => {
+    ["nw", "ne", "sw", "se", "w", "e"].forEach((corner) => {
       const h = document.createElement("span");
       h.className = `admin-text-handle handle-${corner}`;
       h.dataset.corner = corner;
@@ -8741,6 +8891,7 @@
         draft[sel.field] = value;
       }
       draft.touched = true;
+      markAdminDirty(draft);
       saveStateToStorage();
     }
     positionAdminSelectionBox();
@@ -8789,6 +8940,28 @@
         const draft = getOrCreateDraft(state.activeTemplateId);
         if (!draft) return;
         const st = ensureTextStyle(draft, sel.key);
+        if (handle.dataset.corner === "e" || handle.dataset.corner === "w") {
+          // Side handles drag the box WIDTH: wider = one line,
+          // narrower = wraps to two (normal text wrap).
+          const sheetW = sel.sheet.getBoundingClientRect().width || sel.sheet.offsetWidth || 400;
+          const startW = Number(st.width) > 0
+            ? Number(st.width)
+            : sel.el.getBoundingClientRect().width / sheetW;
+          const startX = e.clientX;
+          const dir = handle.dataset.corner === "e" ? 1 : -1;
+          const moveW = (ev) => {
+            st.width = Math.max(0.05, Math.min(1,
+              Math.round((startW + dir * (ev.clientX - startX) / sheetW) * 10000) / 10000));
+            commitAdminTextStyle();
+          };
+          const upW = () => {
+            document.removeEventListener("pointermove", moveW);
+            document.removeEventListener("pointerup", upW);
+          };
+          document.addEventListener("pointermove", moveW);
+          document.addEventListener("pointerup", upW);
+          return;
+        }
         const startScale = Number(st.scale) || 1;
         const er = sel.el.getBoundingClientRect();
         const cx = er.left + er.width / 2;
@@ -8868,6 +9041,18 @@
         document.addEventListener("pointerup", up);
       });
     });
+    sheet.addEventListener("keydown", (e) => {
+      if (!isAdminMode() || !adminTextSelection || adminTextSelection.editing) return;
+      const dirs = { ArrowLeft: [-0.005, 0], ArrowRight: [0.005, 0], ArrowUp: [0, -0.005], ArrowDown: [0, 0.005] };
+      if (!dirs[e.key]) return;
+      e.preventDefault();
+      const d = getOrCreateDraft(state.activeTemplateId);
+      if (!d) return;
+      const st = ensureTextStyle(d, adminTextSelection.key);
+      st.dx = (Number(st.dx) || 0) + dirs[e.key][0];
+      st.dy = (Number(st.dy) || 0) + dirs[e.key][1];
+      commitAdminTextStyle();
+    });
     sheet.addEventListener("pointerdown", (e) => {
       if (!isAdminMode()) return;
       if (e.target === sheet || e.target.classList.contains("artwork-overlay") ||
@@ -8882,6 +9067,7 @@
     const tpl = getTemplateById(state.activeTemplateId);
     const draft = getOrCreateDraft(state.activeTemplateId);
     if (!tpl || !draft) return;
+    applyAdminSavedOnce(state.activeTemplateId, draft);
 
     clearAdminTextSelection();
     previewStage.innerHTML = "";
@@ -8893,7 +9079,7 @@
     });
     previewStage.appendChild(sheet);
     wirePreviewDirectEdit(sheet, tpl, draft);
-    if (editDesignBtn) editDesignBtn.classList.toggle("hidden", !isAdminMode());
+    syncAdminSaveBtn();
   }
 
   // =========================================================================
@@ -9078,7 +9264,27 @@
             if (m) ctx.font = `${m[1]}${m[2]}px ${FONT_ROLE_STACKS[st.font]}`;
           }
           if (st.color) ctx.fillStyle = st.color;
-          origFillText(text, 0, 0, maxWidth);
+          if (Number(st.width) > 0 && hit.value === t) {
+            // Box-width wrap in export, same as DOM: wider box =
+            // one line, narrower = wrapped lines.
+            const maxW = Number(st.width) * width / sc;
+            const words = String(text).split(/\s+/).filter(Boolean);
+            const lines = [];
+            let line = "";
+            words.forEach((word) => {
+              const trial = line ? `${line} ${word}` : word;
+              if (line && ctx.measureText(trial).width > maxW) {
+                lines.push(line);
+                line = word;
+              } else line = trial;
+            });
+            if (line) lines.push(line);
+            const m2 = ctx.font.match(/(\d+(?:\.\d+)?)px/);
+            const pitch = (m2 ? Number(m2[1]) : 16) * 1.15;
+            lines.forEach((ln, i) => origFillText(ln, 0, i * pitch, maxWidth));
+          } else {
+            origFillText(text, 0, 0, maxWidth);
+          }
           ctx.restore();
         };
       }
@@ -9430,15 +9636,14 @@
         const iw = artImg.width;
         const ih = artImg.height;
         let cs = Math.max(width / iw, height / ih);
+        const artPad = artSpec.pad || null;
         if (artSpec.safe) {
           // Same safe-rect cap as the DOM sheet: wider sizes letterbox
           // slightly instead of cropping the top window / message
           // (BR Day) or the leaf borders (birth-leaf).
-          cs = Math.min(
-            cs,
-            width / ((artSpec.safe.x1 - artSpec.safe.x0) * iw),
-            height / ((artSpec.safe.y1 - artSpec.safe.y0) * ih)
-          );
+          const safeW = (artSpec.safe.x1 - artSpec.safe.x0) * (artPad ? artPad.w : 1);
+          const safeH = (artSpec.safe.y1 - artSpec.safe.y0) * (artPad ? artPad.h : 1);
+          cs = Math.min(cs, width / (safeW * iw), height / (safeH * ih));
         }
         const rw = iw * cs;
         const rh = ih * cs;
@@ -9459,10 +9664,10 @@
           ctx.fillStyle = artSpec.ground;
           ctx.fillRect(0, 0, width, height);
         }
-        const X = (fx) => ox + fx * rw;
-        const Y = (fy) => oy + fy * rh;
-        const SW = (f) => f * rw;
-        const SH = (f) => f * rh;
+        const X = (fx) => ox + ((artPad ? artPad.x0 : 0) + fx * (artPad ? artPad.w : 1)) * rw;
+        const Y = (fy) => oy + ((artPad ? artPad.y0 : 0) + fy * (artPad ? artPad.h : 1)) * rh;
+        const SW = (f) => f * (artPad ? artPad.w : 1) * rw;
+        const SH = (f) => f * (artPad ? artPad.h : 1) * rh;
         const artTransforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
         const artPhotos = data.photos && data.photos.length ? data.photos : tpl.defaults.photos;
         ctx.textAlign = "center";
@@ -11055,9 +11260,9 @@
           };
           probe.onload = () =>
             settle(defaultPhotoTransform(probe.naturalWidth || probe.width, probe.naturalHeight || probe.height, idx));
-          probe.onerror = () => settle({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 });
+          probe.onerror = () => settle({ zoom: 0.5, offsetX: 0, offsetY: 0, rotation: 0 });
           probe.src = src;
-          setTimeout(() => settle({ zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 }), 1200);
+          setTimeout(() => settle({ zoom: 0.5, offsetX: 0, offsetY: 0, rotation: 0 }), 5000);
         };
         reader.readAsDataURL(file);
         photoEditFileInput.value = "";
@@ -11659,7 +11864,17 @@
       viewDesignBtn.addEventListener("click", openPureView);
     }
     if (editDesignBtn) {
-      editDesignBtn.addEventListener("click", openDesignView);
+      // Admin "ঠিক আছে": saves the edited design (see above).
+      editDesignBtn.addEventListener("click", saveAdminDesign);
+    }
+    // The design popup (date/mapUrl fields) stays reachable by
+    // double-clicking the preview background — the button itself
+    // is now only the admin "ঠিক আছে" save.
+    if (previewStage) {
+      previewStage.addEventListener("dblclick", (e) => {
+        if (e.target.closest("[data-admin-text-key]")) return;
+        openDesignView();
+      });
     }
     if (closePureViewBtn) {
       closePureViewBtn.addEventListener("click", closePureView);

@@ -4016,7 +4016,7 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   display: block;
   width: 100%;
   flex-shrink: 0;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 11.69 / 8.27;
   border-radius: 14px;
   overflow: hidden;
   background: #0f172a;
@@ -4024,11 +4024,11 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
 }
 
 .artwork-sheet.is-wish.orient-vertical .slideshow-stage {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 8.27 / 11.69;
 }
 
 .artwork-sheet.is-wish.orient-landscape .slideshow-stage {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 11.69 / 8.27;
 }
 
 .artwork-sheet.is-wish.is-thumb .slideshow-stage {
@@ -5530,3 +5530,11 @@ body.mode-arrange .preview-text-tap { cursor: move; touch-action: none; }
   user-select: text;
   min-height: 1em;
 }
+
+/* Admin "ঠিক আছে" save button: light until an edit makes it active */
+#editDesignBtn.is-idle { opacity: 0.45; filter: grayscale(0.6); cursor: default; }
+#editDesignBtn.is-active { opacity: 1; filter: none; cursor: pointer; box-shadow: 0 0 0 2px rgba(22,163,74,0.55); }
+
+.admin-text-handle.handle-e { right: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.admin-text-handle.handle-w { left: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.att-arrows { display: inline-flex; gap: 2px; }
