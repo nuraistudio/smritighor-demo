@@ -115,16 +115,17 @@ const SAVED_NAME = "Rahim & Karim";
   // saved design wins, exactly as he asked.
   pointer(w, nameEl, "pointerdown", 100, 100);
   pointer(w, d, "pointerup", 100, 100);
-  click(d.querySelector('#adminTextToolbar [data-att="bg"]'));
-  check("unsaved boxed bg applied before back",
-    d.querySelector("#previewStage .four-name").style.borderRadius !== "");
+  click(d.querySelector('#adminTextToolbar [data-att="align"]'));
+  click(d.querySelector('.att-align-menu [data-align-option="right"]'));
+  check("unsaved align applied before back",
+    d.querySelector("#previewStage .four-name").style.textAlign === "right");
   click(d.querySelector("#backToGalleryBtn"));
   await sleep(120);
   await openEditor(dom, TPL);
   nameEl = d.querySelector("#previewStage .four-name");
   check("re-enter shows saved text", nameEl.textContent.trim() === SAVED_NAME);
-  check("re-enter shows saved style, unsaved bg gone",
-    nameEl.style.textAlign === "left" && nameEl.style.borderRadius === "" &&
+  check("re-enter shows saved style, unsaved align gone",
+    nameEl.style.textAlign === "left" && nameEl.style.backgroundColor === "" &&
     nameEl.style.color === "rgb(18, 52, 86)" &&
     nameEl.style.webkitTextStroke === "");
   check("ঠিক আছে idle on re-enter", d.querySelector("#editDesignBtn").disabled);

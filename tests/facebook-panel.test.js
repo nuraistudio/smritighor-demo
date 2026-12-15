@@ -1,11 +1,12 @@
 /* Smritighor — one-line admin text panel (owner, 2026-12-15
-   22:44-23:42): undo/redo icons, Aa font, colour wheel, ONE
-   alignment button (বাম/মাঝ/ডান inside its popup), boxed-Aa
-   background — all on ONE line (sideways scroll, never
-   wrapping). Classic/Deco/Bubble, লেখা বদল, arrows, A−/A+
-   and stroke/shadow removed on his word; saved stroke/shadow
-   values no longer show. Align/bg save with
-   "ঠিক আছে", show in thumbs and mirror in the HD export.
+   22:44-23:48): undo/redo icons, Aa font, colour wheel, ONE
+   alignment button (বাম/মাঝ/ডান inside its popup), ডিলিট/রিসেট
+   — all on ONE line (sideways scroll, never wrapping).
+   Classic/Deco/Bubble, লেখা বদল, arrows, A−/A+, stroke/shadow
+   and the boxed-Aa background button removed on his word;
+   saved stroke/shadow/bg/Bubble values no longer show.
+   Align saves with "ঠিক আছে", shows in thumbs and mirrors
+   in the HD export.
    Also pins the catalog/mosaic counts; the infinite mosaic
    fills the viewport with more tile slots than designs, so
    tiles repeat by design.
@@ -37,8 +38,9 @@ check("removed buttons gone (Classic/Deco/Bubble/লেখা বদল/arrows/A
   !js.includes('data-style="classic"') && !js.includes('data-att="edit"') &&
   !js.includes('data-att="left"') && !js.includes('data-att="smaller"') &&
   !js.includes('data-att="bigger"'));
-check("Aa font + colour wheel + boxed Aa + ডিলিট/রিসেট kept",
-  js.includes('buttonClass: "att-aa"') && js.includes('data-att="bg"') &&
+check("Aa font + colour wheel + ডিলিট/রিসেট kept, boxed-Aa gone",
+  js.includes('buttonClass: "att-aa"') && !js.includes('data-att="bg"') &&
+  !css.includes(".att-bg") &&
   js.includes('data-att="delete"') && js.includes('data-att="reset">রিসেট') &&
   css.includes("conic-gradient"));
 check("one alignment button, three options in its popup (বাম/মাঝ/ডান)",
@@ -59,13 +61,13 @@ check("one line, sideways scroll, no wrap",
   css.includes(".admin-text-toolbar::-webkit-scrollbar { display: none; }"));
 check("align popup styled, current option marked",
   css.includes(".att-align-menu {") && css.includes(".att-align-item.is-current"));
-check("align/bg apply in DOM, saved stroke/shadow ignored",
+check("align applies in DOM, saved stroke/shadow/bg ignored",
   js.includes("el.style.textAlign = st.align") &&
-  js.includes('st.bg || st.style === "bubble"') &&
+  !js.includes("st.bg") && !js.includes('st.style === "bubble"') &&
   !js.includes("st.strokeColor") && !js.includes("strokeAmt") &&
   !js.includes("shadowAmt"));
-check("align/bg mirror in HD export, no stroke/shadow there",
-  js.includes("drawBoxedLine") && js.includes("ctx.textAlign = st.align") &&
+check("align mirrors in HD export, no box/stroke/shadow there",
+  !js.includes("drawBoxedLine") && js.includes("ctx.textAlign = st.align") &&
   !js.includes("ctx.strokeText"));
 check("catalog is A4-only gate", js.includes('TEMPLATES[i].sizeId !== "A4"'));
 check("mosaic cycles templates into viewport slots (repeat by design)",
@@ -131,7 +133,7 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     check("removed buttons absent in panel",
       !bar.querySelector('[data-att="style"]') && !bar.querySelector('[data-att="edit"]') &&
       !bar.querySelector('[data-att="left"]') && !bar.querySelector('[data-att="smaller"]') &&
-      !bar.querySelector('[data-att="bigger"]'));
+      !bar.querySelector('[data-att="bigger"]') && !bar.querySelector('[data-att="bg"]'));
     const alignBtns = [...bar.querySelectorAll('[data-att="align"]')];
     const alignBtn = alignBtns[0];
     check("one alignment button, মাঝখানে by default",
@@ -200,13 +202,9 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     click(redoBtn);
     check("redo restores colour", stOf().color === "#123456");
 
-    const nameEl2 = d.querySelector("#previewStage .four-name");
-    click(bar.querySelector('[data-att="bg"]'));
-    check("boxed-Aa toggles text background on",
-      stOf().bg === true && nameEl2.style.backgroundColor !== "" &&
-      bar.querySelector('[data-att="bg"]').classList.contains("is-on"));
-    click(bar.querySelector('[data-att="bg"]'));
-    check("boxed-Aa toggles off", stOf().bg === false && nameEl2.style.backgroundColor === "");
+    check("no boxed-Aa button, text has no background box",
+      !bar.querySelector('[data-att="bg"]') &&
+      d.querySelector("#previewStage .four-name").style.backgroundColor === "");
 
     click(d.querySelector("#editDesignBtn"));
     const saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
@@ -216,11 +214,11 @@ const TPL = "frame-a4-anniversary-hero-vertical";
       !saved.drafts[TPL].adminDirty);
   }
 
-  console.log("== Old saved stroke/shadow no longer show ==");
+  console.log("== Old saved stroke/shadow/bg no longer show ==");
   {
     const dom = makeDom(OWNER, {
       [TPL]: {
-        textStyles: { "four-name": { dx: 0, dy: 0, scale: 1, stroke: 80, strokeColor: "#ff0000", shadow: 90, style: "deco" } },
+        textStyles: { "four-name": { dx: 0, dy: 0, scale: 1, stroke: 80, strokeColor: "#ff0000", shadow: 90, bg: true, style: "bubble" } },
         slotStyles: {}, details: {}, savedAt: new Date().toISOString(),
       },
     });
@@ -231,8 +229,9 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     await until(() => !d.querySelector("#editorView").classList.contains("hidden"));
     await sleep(80);
     const el = d.querySelector("#previewStage .four-name");
-    check("saved stroke/shadow/Deco ignored in preview",
+    check("saved stroke/shadow/bg/Bubble ignored in preview",
       Boolean(el) && el.style.webkitTextStroke === "" &&
+      el.style.backgroundColor === "" && el.style.color !== "rgb(255, 255, 255)" &&
       !el.style.textShadow.includes("rgba(0, 0, 0"));
   }
 
