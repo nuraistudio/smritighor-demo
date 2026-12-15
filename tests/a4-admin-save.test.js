@@ -31,7 +31,7 @@ check("A4-only catalog gate", js.includes('TEMPLATES[i].sizeId !== "A4"'));
 check("contain-pad specs present", js.includes("pad: PAD_08") && js.includes("artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe, spec.pad)"));
 check("export pad transform", js.includes("artPad.x0") && js.includes("Number(st.width) > 0 && hit.value === t"));
 check("ঠিক আছে button label", html.includes("<span>ঠিক আছে</span>") && !html.includes("<span>এখানে এডিট করুন</span>"));
-check("save wiring", js.includes('editDesignBtn.addEventListener("click", saveAdminDesign)') && js.includes("draft.adminSaved = {"));
+check("save wiring", js.includes('editDesignBtn.addEventListener("click", saveAdminDesign)') && js.includes("persistAdminSaved(templateId, snapshot)"));
 check("idle/active classes", css.includes("#editDesignBtn.is-idle") && css.includes("#editDesignBtn.is-active"));
 check("arrow buttons", js.includes('data-att="left"') && js.includes('data-att="up"') && js.includes("ArrowLeft"));
 check("box width handles", js.includes('"nw", "ne", "sw", "se", "w", "e"') && css.includes(".handle-e"));

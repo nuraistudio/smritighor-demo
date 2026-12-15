@@ -42,7 +42,7 @@ const DESIGNS = [
     asset: "artwork-family-tree-overlay.webp", iw: 1312, ih: 1856, slots: 3, landscape: false,
     headline: "Our Family Tree", name: "The Rahman Family", date: null },
   { layout: "nikah-mehndi", cat: "wedding", title: "নিকাহ ফ্রেম — মেহেদি ও সোনালি",
-    asset: "artwork-nikah-mehndi-overlay.webp", iw: 1792, ih: 1280, slots: 1, landscape: true,
+    asset: "artwork-nikah-mehndi-overlay.webp", iw: 1810, ih: 1280, slots: 1, landscape: true,
     headline: "Nikah Mubarak", name: "Imran & Ayesha", date: "10 January 2026" },
 ];
 
@@ -71,10 +71,10 @@ check("single-photo placeholder label unnumbered ছবি",
 check("preview artwork sheet full-bleed CSS",
   css.includes(".preview-stage .artwork-sheet.has-artwork") &&
   css.includes("max-width: none;"));
-check("frame inner shadow CSS + export helper",
-  css.includes(".artwork-sheet.has-artwork .art-slot:not(.brday-hero):not(.pdfa4-hero)::after") &&
-  css.includes("inset 0 0.45cqw 1.1cqw") &&
-  js.includes("const drawWindowInnerShadow ="));
+check("no inner shadow in placeholder (owner 22:55)",
+  !css.includes(".art-slot:not(.brday-hero):not(.pdfa4-hero)::after") &&
+  !css.includes("inset 0 0.45cqw") &&
+  !js.includes("drawWindowInnerShadow"));
 check("landscape artwork orientation wired",
   js.includes('artworkOrientation: "landscape"') &&
   js.includes("template.artworkOrientation || \"vertical\""));
@@ -124,13 +124,13 @@ const click = (el) =>
   const dom = makeDom();
   const d = dom.window.document;
 
-  console.log("== Gallery: all 7 sizes each in the mosaic set (সব, 129) ==");
-  check("ছবি gallery mosaic is the section view (129 designs)",
+  console.log("== Gallery: all 7 sizes each in the mosaic set (সব, 28) ==");
+  check("ছবি gallery mosaic is the section view (28 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "28");
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  for (const code of ["3R", "4R", "5R", "6R", "8R", "10R", "A4"]) {
+  for (const code of ["A4"]) {
     for (const dsgn of DESIGNS) {
       check(`mosaic set includes ${dsgn.layout} ${code}`,
         mosaicIds().includes(`frame-${code.toLowerCase()}-${dsgn.layout}`));
@@ -189,7 +189,7 @@ const click = (el) =>
   }
 
   console.log("== Every size: texts inside sheet (cover-fill, content safe rect) ==");
-  for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"]) {
+  for (const code of ["a4"]) {
     for (const dsgn of DESIGNS) {
       await openEditor(`frame-${code}-${dsgn.layout}`);
       const sh = editorSheet(`is-${dsgn.layout}`);
@@ -203,7 +203,7 @@ const click = (el) =>
   const editBtn = d.querySelector("#editDesignBtn");
   check("edit-design button present", Boolean(editBtn));
   if (editBtn) {
-    click(editBtn);
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     await until(() => d.querySelector(".design-view-stage .four-name"));
     const cloneName = d.querySelector(".design-view-stage .four-name");
     check("popup clone has name", Boolean(cloneName) && cloneName.textContent === "Shakib & Farhana");

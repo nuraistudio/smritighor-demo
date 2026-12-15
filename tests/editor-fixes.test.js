@@ -41,7 +41,7 @@ const cssBlock = (re) => {
 
 console.log("== Static: two preview buttons (item 6, split) ==");
 check("view button in HTML", html.includes('id="viewDesignBtn"') && html.includes("<span>ছবি দেখুন</span>"));
-check("edit button in HTML", html.includes('id="editDesignBtn"') && html.includes("<span>এখানে এডিট করুন</span>"));
+check("edit button in HTML", html.includes('id="editDesignBtn"') && html.includes("<span>ঠিক আছে</span>"));
 check("old single button gone", !html.includes('id="designViewToggle"') && !html.includes('id="previewModeLabel"') && !html.includes("ছবি দেখতে এখানে ক্লিক করুন"));
 check("popup title in HTML (feedback round: tap-to-edit line, plain small <p> since 2026-12-03)", html.includes('<p id="designViewTitle">যেকোনো ছবিতে বা লেখায় ট্যাপ করলে সেই ছবি ও লেখা এডিট বা বদলানো যাবে</p>'));
 check("pure view modal in HTML", html.includes('id="pureViewModal"') && html.includes('id="pureViewStage"') && html.includes('id="closePureViewBtn"'));
@@ -207,10 +207,10 @@ async function openCard(dom, sizeCode, id) {
     check("download button present (public)", Boolean(d.querySelector("#downloadPdfBtn")));
     check("font-role group hidden (public, admin-only)", d.querySelector("#fontRoleControlGroup").classList.contains("hidden"));
     check("design upload group hidden (public, admin-only)", d.querySelector("#designUploadGroup").classList.contains("hidden"));
-    check("two preview buttons present and apart", d.querySelector("#viewDesignBtn").textContent.includes("ছবি দেখুন") && d.querySelector("#editDesignBtn").textContent.includes("এখানে এডিট করুন") && d.querySelector("#viewDesignBtn") !== d.querySelector("#editDesignBtn"));
+    check("two preview buttons present and apart", d.querySelector("#viewDesignBtn").textContent.includes("ছবি দেখুন") && d.querySelector("#editDesignBtn").textContent.includes("ঠিক আছে") && d.querySelector("#viewDesignBtn") !== d.querySelector("#editDesignBtn"));
 
     console.log("== DOM public mode: design popup editing ==");
-    click(d.querySelector("#editDesignBtn"));
+    d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
     const dvOpen = await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
     check("design popup opens (public)", dvOpen);
     const cloneBoxes = d.querySelectorAll("#designViewStage .photo-slot-box");
@@ -249,14 +249,20 @@ async function openCard(dom, sizeCode, id) {
       check("hero box is tappable", boxes[0].classList.contains("is-tappable") && boxes[0].classList.contains("brday-hero"));
       check("hero box square corners inline", boxes[0].style.borderRadius === "0px" || boxes[0].style.borderRadius === "0");
       check("window box square corners inline", boxes[1].style.borderRadius === "0px" || boxes[1].style.borderRadius === "0");
+      // Admin tap now selects the placeholder (owner 22:55);
+      // double-tap opens the photo editor.
       tap(w, boxes[0]);
+      check("hero tap selects placeholder (admin)", Boolean(d.querySelector(".admin-slot-selection")));
+      boxes[0].dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true }));
       const opened = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
-      check("hero tap opens photo editor (admin)", opened);
+      check("hero double-tap opens photo editor (admin)", opened);
       check("editor targets slot 1", d.querySelector("#photoEditTitle").textContent.includes("ছবি ১"));
       click(d.querySelector("#photoDoneBtn"));
       tap(w, boxes[3]);
+      check("window tap selects placeholder (admin)", Boolean(d.querySelector(".admin-slot-selection")));
+      boxes[3].dispatchEvent(new w.MouseEvent("dblclick", { bubbles: true }));
       const opened4 = await until(() => !d.querySelector("#photoEditModal").classList.contains("hidden"));
-      check("window tap opens photo editor (admin)", opened4);
+      check("window double-tap opens photo editor (admin)", opened4);
       check("editor targets slot 4", d.querySelector("#photoEditTitle").textContent.includes("ছবি ৪"));
       click(d.querySelector("#photoDoneBtn"));
     }
@@ -300,7 +306,7 @@ async function openCard(dom, sizeCode, id) {
       check("editor targets slot 1", d.querySelector("#photoEditTitle").textContent.includes("ছবি ১"));
       click(d.querySelector("#photoDoneBtn"));
       // Text tap inside the edit popup still opens the text editor.
-      click(d.querySelector("#editDesignBtn"));
+      d.querySelector("#previewStage").dispatchEvent(new dom.window.MouseEvent("dblclick",{bubbles:true}));
       const dvOpen = await until(() => !d.querySelector("#designViewModal").classList.contains("hidden"));
       check("edit popup opens for boy sheet", dvOpen);
       const cloneSheet = d.querySelector("#designViewStage .artwork-sheet.art-variant-boy");
