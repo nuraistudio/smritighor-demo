@@ -124,8 +124,8 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("no chips row in ছবি section",
       !d.querySelector("#frameCategoryTabs") &&
       !d.querySelector("#photo-frames .filter-tabs"));
-    check("full ছবি set shows (96, BR Day + travel alike)",
-      mosaicIds().length === 96 &&
+    check("full ছবি set shows (124, BR Day + travel alike)",
+      mosaicIds().length === 124 &&
       mosaicIds().includes("frame-8r-brday-calendar") &&
       mosaicIds().includes("frame-8r-travel-4"));
     click(d.querySelector('[data-nav="wishes-invites"]'));
@@ -155,7 +155,7 @@ const OWNER = { name: "Nur Mohammod", email: "nurmohammod346@gmail.com" };
     check("frame direction icons restored (2 bare buttons)",
       d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn").length === 2);
     check("artwork orientation guard still in source",
-      js.includes('if (template.artwork && orientation === "landscape") orientation = "vertical"'));
+      js.includes('if (template.artwork) orientation = template.artworkOrientation || "vertical"'));
     dom.window.location.hash = "#editor/frame-8r-brday-calendar";
     dom.window.dispatchEvent(new dom.window.HashChangeEvent("hashchange"));
     const sheet = await until(() =>

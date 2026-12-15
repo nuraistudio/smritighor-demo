@@ -174,7 +174,7 @@ function setFiles(window, input, files) {
 
     // Regression spot-checks: galleries + editor upload panel still in DOM
     check("frame gallery mosaic still rendered",
-      d.querySelector("#galleryMosaic").dataset.totalTemplates === "96" &&
+      d.querySelector("#galleryMosaic").dataset.totalTemplates === "124" &&
       d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile").length > 0);
     check("editor design-upload panel still present", !!d.getElementById("designUploadGroup"));
     check("login modal still present", !!d.getElementById("loginModal"));

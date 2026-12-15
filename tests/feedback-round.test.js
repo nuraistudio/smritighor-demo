@@ -863,9 +863,9 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
     orientBtns.every((b) => b.querySelector("svg.orientation-svg-icon") && b.textContent.trim() === ""));
   check("wish bar direction icons untouched",
     d.querySelectorAll("#wishOrientationPicker .bare-orientation-btn").length === 2);
-  check("সব gallery mosaic holds every frame design (96)",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "96" &&
-    mosaicIds().length === 96);
+  check("সব gallery mosaic holds every frame design (124)",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "124" &&
+    mosaicIds().length === 124);
   check("no empty state under সব",
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
   // Native size ratios in the editor (no size selection).
@@ -887,52 +887,53 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   await sleep(120);
 
   // Pick বিবাহবার্ষিকী from the banner: label updates, banner
-  // closes, no design yet — the শীঘ্রই আসছে state shows in the
-  // mosaic area.
+  // closes, the 7 anniversary-red designs show (first বিবাহবার্ষিকী
+  // design, 2026-12-15 evening).
   click(catBtn());
   click(catOptions()[3]);
   check("বিবাহবার্ষিকী picked: button label updates, banner closes",
     catBtn().querySelector(".category-select-label").textContent === "বিবাহবার্ষিকী" &&
     catBanner().classList.contains("hidden"));
-  check("বিবাহবার্ষিকী has no designs yet (mosaic hidden, total 0)",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "0" &&
-    d.querySelector("#galleryMosaic").classList.contains("hidden"));
+  check("বিবাহবার্ষিকী picked: 7 anniversary designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "7" &&
+    mosaicIds().length === 7 &&
+    mosaicIds().every((id) => id.includes("anniversary-red")) &&
+    !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   const empty = d.querySelector("#frameMosaicMount .gallery-mosaic-empty");
-  check("বিবাহবার্ষিকী empty state line shown in the mosaic area",
-    Boolean(empty) && !empty.classList.contains("hidden") &&
-    empty.textContent === "বিবাহবার্ষিকীর ডিজাইন শীঘ্রই আসছে।");
+  check("বিবাহবার্ষিকী empty state line hidden now that designs exist",
+    Boolean(empty) && empty.classList.contains("hidden"));
   const saved = JSON.parse(d.defaultView.localStorage.getItem("smritighor_state_v2") || "{}");
   check("occasion choice persisted", saved.activeFrameOccasion === "anniversary");
 
   // Occasion picks filter the tile set (counts from the
-  // catalog: জন্মদিন 28, বিয়ে 7, পরিবার 7; baby/couple/travel
+  // catalog: জন্মদিন 35, বিয়ে 14, পরিবার 14; baby/couple/travel
   // designs sit under সব only).
   click(catBtn());
   click(catOptions()[1]);
-  check("জন্মদিন picked: 28 birthday designs only",
+  check("জন্মদিন picked: 35 birthday designs only",
     catBtn().querySelector(".category-select-label").textContent === "জন্মদিন" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "28" &&
-    mosaicIds().length === 28 &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "35" &&
+    mosaicIds().length === 35 &&
     mosaicIds().includes("frame-8r-brday-calendar") &&
     !mosaicIds().some((id) => id.includes("birth-info")) &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
   click(catBtn());
   click(catOptions()[2]);
-  check("বিয়ে picked: 7 wedding designs only",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "7" &&
-    mosaicIds().length === 7);
+  check("বিয়ে picked: 14 wedding designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "14" &&
+    mosaicIds().length === 14);
   click(catBtn());
   click(catOptions()[4]);
-  check("পরিবার picked: 7 family designs only",
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "7" &&
-    mosaicIds().length === 7 &&
+  check("পরিবার picked: 14 family designs only",
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "14" &&
+    mosaicIds().length === 14 &&
     mosaicIds().includes("frame-3r-mini-polaroid"));
   click(catBtn());
   click(catOptions()[0]);
   check("back to সব restores the full gallery mosaic",
     catBtn().querySelector(".category-select-label").textContent === "সব" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "96" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "124" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
     d.querySelector("#frameMosaicMount .gallery-mosaic-empty").classList.contains("hidden"));
 
@@ -948,7 +949,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   check("direction choice persisted", savedOrient.activeFrameOrientation === "landscape");
   check("mosaic stays up after direction tap",
     !d.querySelector("#galleryMosaic").classList.contains("hidden") &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "96");
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "124");
   click(orientBtns3[0]); // back to portrait
   const orientBtns4 = [...d.querySelectorAll("#frameOrientationPicker .bare-orientation-btn")];
   check("portrait icon active again",
@@ -966,8 +967,8 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   const frameMosaicTiles = [...d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile")];
   const cardIds = new Set(mosaicIds());
   check("frame mosaic holds the current frame templates (virtualised pool)",
-    frameMosaic.dataset.totalTemplates === "96" &&
-    frameMosaicTiles.length > 0 && frameMosaicTiles.length < 96 &&
+    frameMosaic.dataset.totalTemplates === "124" &&
+    frameMosaicTiles.length > 0 && frameMosaicTiles.length < 124 &&
     frameMosaicTiles.every((tile) => cardIds.has(tile.dataset.templateId) &&
       tile.querySelector(".gallery-mosaic-thumb .artwork-sheet")));
   check("frame mosaic has no ✕ close button (it is the page)",
@@ -1408,7 +1409,7 @@ console.log("== DOM public mode: gallery-first — ছবি opens the ছবি
   click(d.querySelector('[data-nav="photo-frames"]'));
   await sleep(120);
   check("full ছবি set shows without category filter",
-    mosaicIds().length === 96 &&
+    mosaicIds().length === 124 &&
     mosaicIds().includes("frame-8r-brday-calendar") &&
     mosaic.dataset.mode === "frame");
 }
@@ -1508,9 +1509,9 @@ console.log("== DOM: old persisted banner selects fall back safely (2026-12-15) 
   script.textContent = js;
   dom.window.document.body.appendChild(script);
   const d = dom.window.document;
-  check("old persisted selects ignored: ছবি opens on সব, 96 designs",
+  check("old persisted selects ignored: ছবি opens on সব, 124 designs",
     d.querySelector("#framePhotoTabs .category-select-label").textContent === "সব" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "96" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "124" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   click(d.querySelector('[data-nav="wishes-invites"]'));
   await sleep(120);
