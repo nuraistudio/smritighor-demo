@@ -170,6 +170,9 @@ const click = (el) =>
   check("safe rect in spec", js.includes("safe: { x0: 0.03, y0: 0.025, x1: 0.99, y1: 0.985 }"));
   check("artworkSafeMap used by builder", js.includes("artworkSafeMap(sizeObj.widthIn, sizeObj.heightIn, spec.iw, spec.ih, spec.safe)"));
   check("export safe-rect cap", js.includes("width / ((artSpec.safe.x1 - artSpec.safe.x0) * iw)"));
+  check("hero fills whole sheet (no side bands)",
+    js.includes('heroBox.style.width = "100%"') &&
+    js.includes("const boxRatio = width / height;"));
   check("CSS name nowrap", /\.brday-name \{[^}]*white-space: nowrap/.test(css));
   check("CSS local Great Vibes @font-face", css.includes('url("assets/fonts/GreatVibes-Regular.ttf")'));
   {

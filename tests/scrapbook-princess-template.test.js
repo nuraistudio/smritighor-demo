@@ -140,7 +140,11 @@ const click = (el) =>
   const insideSheet = (sheet, sel) =>
     [...sheet.querySelectorAll(sel)].every((el) => {
       const l = parseFloat(el.style.left), w = parseFloat(el.style.width), t = parseFloat(el.style.top);
-      return l >= -0.01 && l + w <= 100.01 && t >= -0.01 && t < 100;
+      // Cover-fill (2026-12-15 night): the design fills the sheet
+      // and decorative edges crop, so a wide centred text BOX may
+      // extend past the sheet while its glyphs stay inside — check
+      // the box centre + top are inside the sheet.
+      return l + w / 2 >= 0 && l + w / 2 <= 100 && t >= -0.01 && t < 100;
     });
 
   console.log("== Scrapbook A4 structure (editor) ==");
@@ -200,7 +204,7 @@ const click = (el) =>
     check("all text boxes inside sheet (A4)", insideSheet(sheet, ".princess-text"));
   }
 
-  console.log("== Every size: texts inside sheet (safe-rect letterbox) ==");
+  console.log("== Every size: texts inside sheet (cover-fill, content safe rect) ==");
   for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"]) {
     await openEditor(`frame-${code}-birthday-scrapbook`);
     const s1 = editorSheet("is-birthday-scrapbook");

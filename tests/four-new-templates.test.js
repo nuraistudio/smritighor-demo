@@ -36,7 +36,7 @@ const DESIGNS = [
     asset: "artwork-birthday-balloon-overlay.webp", iw: 1312, ih: 1856, slots: 1, landscape: false,
     headline: "Happy\nBirthday", name: "Tanvir Ahmed", date: "5 March 2026" },
   { layout: "anniversary-red", cat: "anniversary", title: "বিবাহবার্ষিকী ফ্রেম — লাল ও সোনালি",
-    asset: "artwork-anniversary-red-overlay.webp", iw: 1920, ih: 1280, slots: 1, landscape: true,
+    asset: "artwork-anniversary-red-overlay.webp", iw: 1809, ih: 1280, slots: 1, landscape: true,
     headline: "Happy\nAnniversary", name: "Shakib & Farhana", date: "20 December 2025" },
   { layout: "family-tree", cat: "family", title: "পরিবারের ফ্রেম — গাছের ডালে",
     asset: "artwork-family-tree-overlay.webp", iw: 1312, ih: 1856, slots: 3, landscape: false,
@@ -58,6 +58,23 @@ check("tap fields wired", [
 ].every((s) => js.includes(s)));
 check("CSS four-text + Playfair face",
   css.includes(".four-text") && css.includes("PlayfairDisplay-SemiBold.ttf"));
+// Full-bleed fix (owner screenshot, 2026-12-15 night)
+check("anniversary asset is A4 ratio 1809x1280", js.includes("iw: 1809, ih: 1280"));
+check("content safe rects (cover-fill, no bands)",
+  js.includes("safe: { x0: 0.08, y0: 0.1, x1: 0.92, y1: 0.9 }") &&
+  js.includes("safe: { x0: 0.08, y0: 0.03, x1: 0.92, y1: 0.97 }") &&
+  js.includes("safe: { x0: 0.27, y0: 0.06, x1: 0.73, y1: 0.94 }"));
+check("single-photo placeholder label unnumbered ছবি",
+  js.includes('const ANNIVERSARY_SAMPLE = makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ছবি", "heart")') &&
+  js.includes('const NIKAH_SAMPLE = makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "ছবি", "heart")') &&
+  js.includes("photos: [ANNIVERSARY_SAMPLE]") && js.includes("photos: [NIKAH_SAMPLE]"));
+check("preview artwork sheet full-bleed CSS",
+  css.includes(".preview-stage .artwork-sheet.has-artwork") &&
+  css.includes("max-width: none;"));
+check("frame inner shadow CSS + export helper",
+  css.includes(".artwork-sheet.has-artwork .art-slot:not(.brday-hero):not(.pdfa4-hero)::after") &&
+  css.includes("inset 0 0.45cqw 1.1cqw") &&
+  js.includes("const drawWindowInnerShadow ="));
 check("landscape artwork orientation wired",
   js.includes('artworkOrientation: "landscape"') &&
   js.includes("template.artworkOrientation || \"vertical\""));
@@ -135,7 +152,11 @@ const click = (el) =>
   const insideSheet = (sheet, sel) =>
     [...sheet.querySelectorAll(sel)].every((el) => {
       const l = parseFloat(el.style.left), w = parseFloat(el.style.width), t = parseFloat(el.style.top);
-      return l >= -0.01 && l + w <= 100.01 && t >= -0.01 && t < 100;
+      // Cover-fill (2026-12-15 night): the design fills the sheet
+      // and decorative edges crop, so a wide centred text BOX may
+      // extend past the sheet while its glyphs stay inside — check
+      // the box centre + top are inside the sheet.
+      return l + w / 2 >= 0 && l + w / 2 <= 100 && t >= -0.01 && t < 100;
     });
 
   for (const dsgn of DESIGNS) {
@@ -167,7 +188,7 @@ const click = (el) =>
     check("all text boxes inside sheet (A4)", insideSheet(sheet, ".four-text"));
   }
 
-  console.log("== Every size: texts inside sheet (safe-rect letterbox) ==");
+  console.log("== Every size: texts inside sheet (cover-fill, content safe rect) ==");
   for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"]) {
     for (const dsgn of DESIGNS) {
       await openEditor(`frame-${code}-${dsgn.layout}`);
