@@ -5133,6 +5133,24 @@ button.wheel-cap-btn {
   border-radius: 0;
 }
 
+/* Wish sheets carry their own thumb caps
+   (.artwork-sheet.is-wish.is-thumb.orient-vertical/landscape:
+   max-width 196px/280px, padding 10px) which outrank the
+   full-bleed rule above on specificity — the ভিডিও artwork
+   sat narrower than its tile with a big black void on the
+   right, unlike the ছবি gallery (owner screenshot,
+   2026-12-15 afternoon). Inside the mosaic the wish sheet
+   fills the whole tile exactly like a frame sheet; the
+   slideshow image cover-crops, never stretches. */
+.gallery-mosaic-thumb .artwork-sheet.is-wish.is-thumb.orient-vertical,
+.gallery-mosaic-thumb .artwork-sheet.is-wish.is-thumb.orient-landscape {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding: 0;
+  gap: 0;
+}
+
 .gallery-mosaic-thumb .invite-locked-headline,
 .gallery-mosaic-thumb .artwork-caption {
   display: none;
