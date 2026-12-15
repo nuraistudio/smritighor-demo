@@ -334,7 +334,7 @@
     src: "assets/artwork-birth-leaf.webp",
     iw: 1023,
     ih: 1499,
-    safe: { x0: 0.02, y0: 0.01, x1: 0.98, y1: 0.99 },
+    safe: { x0: 0.04, y0: 0.03, x1: 0.96, y1: 0.97 },
     colors: { name: "#77442c", ink: "#4a3226", line: "#6e4230", heart: "#7a3b2e" },
   };
   // ---------------------------------------------------------------------
@@ -355,7 +355,10 @@
     overlaySrc: "assets/artwork-birthday-scrapbook-overlay.webp",
     iw: 1296,
     ih: 1616,
-    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    // Content safe rect (owner, 2026-12-15 night: no empty bands —
+    // the design fills the sheet at every size; only decorative
+    // ground crops, windows/text/calendar stay inside).
+    safe: { x0: 0.07, y0: 0.03, x1: 0.94, y1: 0.97 },
     windows: [
       { x0: 0.585, y0: 0.045, x1: 0.83, y1: 0.265 },
       { x0: 0.095, y0: 0.295, x1: 0.39, y1: 0.535 },
@@ -378,7 +381,7 @@
     overlaySrc: "assets/artwork-birth-princess-overlay.webp",
     iw: 1296,
     ih: 1616,
-    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    safe: { x0: 0.2, y0: 0.08, x1: 0.8, y1: 0.92 },
     windows: [{ x0: 0.325, y0: 0.26, x1: 0.675, y1: 0.475 }],
     colors: { ink: "#6b4a3f", name: "#6b4a3f" },
   };
@@ -398,7 +401,11 @@
     src: "assets/artwork-birthday-balloon-overlay.webp",
     overlaySrc: "assets/artwork-birthday-balloon-overlay.webp",
     iw: 1312, ih: 1856,
-    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    // Content safe rects for all four (owner, 2026-12-15 night):
+    // the design fills the whole sheet at every print size, no
+    // letterbox bands; only decorative edges crop, the photo
+    // windows and live texts stay inside at all 7 sizes.
+    safe: { x0: 0.08, y0: 0.1, x1: 0.92, y1: 0.9 },
     windows: [{ x0: 0.228, y0: 0.298, x1: 0.772, y1: 0.676 }],
     circle: true,
     ground: "#f7ead9",
@@ -407,9 +414,12 @@
   const ANNIVERSARY_ARTWORK = {
     src: "assets/artwork-anniversary-red-overlay.webp",
     overlaySrc: "assets/artwork-anniversary-red-overlay.webp",
-    iw: 1920, ih: 1280,
-    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
-    windows: [{ x0: 0.11, y0: 0.182, x1: 0.414, y1: 0.818 }],
+    // Asset cropped from 1920×1280 (3:2) to 1809×1280 = A4
+    // landscape ratio (owner screenshot: red bands top/bottom at
+    // A4); window/text fractions remapped for the crop.
+    iw: 1809, ih: 1280,
+    safe: { x0: 0.08, y0: 0.03, x1: 0.92, y1: 0.97 },
+    windows: [{ x0: 0.0863, y0: 0.182, x1: 0.409, y1: 0.818 }],
     ground: "#5e0a14",
     colors: { ink: "#f7e3b0", headline: "#f3d189", shadow: "rgba(40,0,6,0.75)" },
   };
@@ -417,7 +427,7 @@
     src: "assets/artwork-family-tree-overlay.webp",
     overlaySrc: "assets/artwork-family-tree-overlay.webp",
     iw: 1312, ih: 1856,
-    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    safe: { x0: 0.08, y0: 0.1, x1: 0.92, y1: 0.9 },
     windows: [
       { x0: 0.103, y0: 0.41, x1: 0.292, y1: 0.638 },
       { x0: 0.407, y0: 0.41, x1: 0.609, y1: 0.638 },
@@ -430,7 +440,7 @@
     src: "assets/artwork-nikah-mehndi-overlay.webp",
     overlaySrc: "assets/artwork-nikah-mehndi-overlay.webp",
     iw: 1792, ih: 1280,
-    safe: { x0: 0.01, y0: 0.01, x1: 0.99, y1: 0.99 },
+    safe: { x0: 0.27, y0: 0.06, x1: 0.73, y1: 0.94 },
     windows: [{ x0: 0.322, y0: 0.225, x1: 0.678, y1: 0.795 }],
     ground: "#efe4d2",
     colors: { ink: "#6e4d0d", headline: "#6e4d0d", shadow: "rgba(255,250,238,0.85)" },
@@ -852,6 +862,11 @@
     makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ছবি ২", "heart"),
     makeSampleSvg("#ecfccb", "#d9f99d", "#4d7c0f", "ছবি ৩", "star"),
   ];
+  // Single-photo designs (anniversary / nikah): unnumbered label —
+  // they used to borrow FOUR_NEW_SAMPLES[1] and showed "ছবি ২"
+  // while the photo editor title said "ছবি ১" (live check).
+  const ANNIVERSARY_SAMPLE = makeSampleSvg("#ffe4e6", "#fecdd3", "#be123c", "ছবি", "heart");
+  const NIKAH_SAMPLE = makeSampleSvg("#fef3c7", "#fde68a", "#b45309", "ছবি", "heart");
   const BRDAY_OLD_SAMPLES = [
     SAMPLES.birthday1, SAMPLES.birthday2, SAMPLES.birthday3, SAMPLES.baby1, SAMPLES.couple1,
   ];
@@ -2502,7 +2517,7 @@
         fontRoles: { script: "Great Vibes", info: "Playfair Display" },
         artwork: { main: ANNIVERSARY_ARTWORK.src },
         artworkOrientation: "landscape",
-        photos: [FOUR_NEW_SAMPLES[1]],
+        photos: [ANNIVERSARY_SAMPLE],
       })
     );
     TEMPLATES.push(
@@ -2543,7 +2558,7 @@
         fontRoles: { script: "Great Vibes", info: "Playfair Display" },
         artwork: { main: NIKAH_ARTWORK.src },
         artworkOrientation: "landscape",
-        photos: [FOUR_NEW_SAMPLES[1]],
+        photos: [NIKAH_SAMPLE],
       })
     );
   });
@@ -2747,6 +2762,16 @@
       // design-file crop transforms that cut them. Swap those slots
       // (only those — a customer's own photo is never touched) to the
       // new placeholders with a neutral transform.
+      // Anniversary / nikah drafts seeded before the label fix hold
+      // the "ছবি ২" placeholder — swap only that sample, never a
+      // customer's own photo.
+      if (
+        (tpl.layout === "anniversary-red" || tpl.layout === "nikah-mehndi") &&
+        d.photos[0] === FOUR_NEW_SAMPLES[1]
+      ) {
+        d.photos[0] =
+          tpl.layout === "anniversary-red" ? ANNIVERSARY_SAMPLE : NIKAH_SAMPLE;
+      }
       if (tpl.layout === "brday-calendar") {
         d.photos = d.photos.map((src, idx) => {
           if (BRDAY_OLD_SAMPLES.includes(src)) {
@@ -3530,7 +3555,17 @@
 
     const heroBox = buildPhotoBox(template, data, 0, options);
     heroBox.classList.add("art-slot", "brday-hero");
-    positionArtBox(heroBox, map, 0, 0, 1, 1);
+    // Hero photo fills the WHOLE sheet, not just the safe-mapped
+    // artwork rect — at wider sizes (8R/10R) the overlay letterboxes
+    // to keep its windows uncut, and the hero behind it fills the
+    // side bands instead of leaving them empty white (owner,
+    // 2026-12-15 night: no empty bands around the design).
+    heroBox.style.position = "absolute";
+    heroBox.style.left = "0";
+    heroBox.style.top = "0";
+    heroBox.style.width = "100%";
+    heroBox.style.height = "100%";
+    heroBox.style.margin = "0";
     heroBox.style.borderRadius = "0";
     sheet.appendChild(heroBox);
 
@@ -3806,8 +3841,8 @@
     addText("scrap-name3", det.photoName3, 0.75, 0.923, 0.036, {
       role: "script", weight: 700, width: 0.3, rotate: 3,
     });
-    addText("scrap-letter", data.message, 0.722, 0.332, 0.0165, {
-      weight: 500, width: 0.445, align: "left", lineHeight: 1.38,
+    addText("scrap-letter", data.message, 0.71, 0.332, 0.0165, {
+      weight: 500, width: 0.43, align: "left", lineHeight: 1.38,
     });
     addText("scrap-title", data.name, 0.285, 0.726, 0.037, {
       role: "script", weight: 700, color: spec.colors.title, width: 0.52, rotate: -2,
@@ -3826,8 +3861,8 @@
     wrap.className = "scrap-cal";
     wrap.style.fontFamily = fontRoleStack(template, "info");
     wrap.style.color = spec.colors.cal;
-    wrap.style.left = `${map.x(0.07)}%`;
-    wrap.style.width = `${map.w(0.364)}%`;
+    wrap.style.left = `${map.x(0.075)}%`;
+    wrap.style.width = `${map.w(0.355)}%`;
     wrap.style.top = `${map.y(0.772)}%`;
     wrap.style.transform = "rotate(-2deg)";
 
@@ -3970,16 +4005,16 @@
     const C = spec.colors;
     if (template.layout === "birthday-balloon") {
       return [
-        { cls: "four-headline", value: stacked, cx: 0.5, top: 0.078, size: 0.104, role: "script", weight: 400, color: C.headline, width: 0.62, lineHeight: 1.02 },
-        { cls: "four-name", value: data.name, cx: 0.5, top: 0.85, size: 0.052, role: "info", weight: 600, color: C.ink, width: 0.8 },
-        { cls: "four-date", value: dateText, cx: 0.5, top: 0.906, size: 0.027, role: "info", weight: 500, color: C.ink, width: 0.5 },
+        { cls: "four-headline", value: stacked, cx: 0.5, top: 0.1, size: 0.104, role: "script", weight: 400, color: C.headline, width: 0.62, lineHeight: 1.02 },
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.825, size: 0.052, role: "info", weight: 600, color: C.ink, width: 0.8 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.878, size: 0.027, role: "info", weight: 500, color: C.ink, width: 0.5 },
       ];
     }
     if (template.layout === "anniversary-red") {
       return [
-        { cls: "four-headline", value: stacked, cx: 0.675, top: 0.125, size: 0.076, role: "script", weight: 400, color: C.headline, width: 0.44, lineHeight: 1.05 },
-        { cls: "four-name", value: data.name, cx: 0.675, top: 0.498, size: 0.04, role: "info", weight: 600, color: C.ink, width: 0.44 },
-        { cls: "four-date", value: dateText, cx: 0.675, top: 0.59, size: 0.021, role: "info", weight: 500, color: C.ink, width: 0.4 },
+        { cls: "four-headline", value: stacked, cx: 0.6859, top: 0.125, size: 0.0807, role: "script", weight: 400, color: C.headline, width: 0.467, lineHeight: 1.05 },
+        { cls: "four-name", value: data.name, cx: 0.6859, top: 0.498, size: 0.0425, role: "info", weight: 600, color: C.ink, width: 0.467 },
+        { cls: "four-date", value: dateText, cx: 0.6859, top: 0.59, size: 0.0223, role: "info", weight: 500, color: C.ink, width: 0.4245 },
       ];
     }
     if (template.layout === "family-tree") {
@@ -8289,6 +8324,34 @@
     // Frame Template Rendering (300 DPI at tpl.sizeId)
 
     // --- Shared helpers for the new design families (canvas) ---
+    // Smooth inner shadow inside a photo window (owner, 2026-12-15
+    // night: the frame's inner shadow stays, smooth, so the photo
+    // sits INSIDE the frame realistically — same look as the DOM
+    // sheet's .art-slot::after inset shadow). Drawn after the
+    // overlay, clipped to the window rect.
+    const drawWindowInnerShadow = (x, y, w, h, circle = false) => {
+      const d = Math.max(6, Math.min(w, h) * 0.055);
+      ctx.save();
+      ctx.beginPath();
+      if (circle) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      else ctx.rect(x, y, w, h);
+      ctx.clip();
+      const edges = [
+        [x, y, x, y + d, x, y, w, d],               // top
+        [x, y, x + d, y, x, y, d, h],               // left
+        [x, y + h, x, y + h - d, x, y + h - d, w, d], // bottom
+        [x + w, y, x + w - d, y, x + w - d, y, d, h], // right
+      ];
+      edges.forEach(([gx0, gy0, gx1, gy1, rx, ry, rw2, rh2], i) => {
+        const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+        g.addColorStop(0, i < 2 ? "rgba(30,16,8,0.30)" : "rgba(30,16,8,0.16)");
+        g.addColorStop(1, "rgba(30,16,8,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(rx, ry, rw2, rh2);
+      });
+      ctx.restore();
+    };
+
     const drawHeartPath = (cx, cy, s) => {
       ctx.beginPath();
       ctx.moveTo(cx, cy + s * 0.85);
@@ -8604,30 +8667,33 @@
             const tr = artTransforms[0] || {};
             const zoom = tr.zoom || 1;
             const rotation = tr.rotation ? normalizeRotation(tr.rotation) : 0;
+            // Hero fills the whole canvas (same as the DOM sheet):
+            // at wider sizes the overlay letterboxes to keep its
+            // windows uncut, the hero behind fills the side bands.
             const imgRatio = img.width / img.height;
-            const boxRatio = rw / rh;
-            let bw = rw;
-            let bh = rh;
+            const boxRatio = width / height;
+            let bw = width;
+            let bh = height;
             if (imgRatio > boxRatio) {
-              bh = rh;
-              bw = rh * imgRatio;
+              bh = height;
+              bw = height * imgRatio;
             } else {
-              bw = rw;
-              bh = rw / imgRatio;
+              bw = width;
+              bh = width / imgRatio;
             }
             const dw = bw * zoom;
             const dh = bh * zoom;
             if (rotation) {
-              const cx = ox + rw / 2 + ((tr.offsetX || 0) / 100) * rw;
-              const cy = oy + rh / 2 + ((tr.offsetY || 0) / 100) * rh;
+              const cx = width / 2 + ((tr.offsetX || 0) / 100) * width;
+              const cy = height / 2 + ((tr.offsetY || 0) / 100) * height;
               ctx.save();
               ctx.translate(cx, cy);
               ctx.rotate((rotation * Math.PI) / 180);
               ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
               ctx.restore();
             } else {
-              const dx = ox + (rw - dw) / 2 + ((tr.offsetX || 0) / 100) * rw;
-              const dy = oy + (rh - dh) / 2 + ((tr.offsetY || 0) / 100) * rh;
+              const dx = (width - dw) / 2 + ((tr.offsetX || 0) / 100) * width;
+              const dy = (height - dh) / 2 + ((tr.offsetY || 0) / 100) * height;
               ctx.drawImage(img, dx, dy, dw, dh);
             }
           }
@@ -8832,6 +8898,12 @@
             }
           }));
           ctx.drawImage(artImg, ox, oy, rw, rh);
+          artSpec.windows.forEach((rect) => {
+            drawWindowInnerShadow(
+              X(rect.x0), Y(rect.y0), SW(rect.x1 - rect.x0), SH(rect.y1 - rect.y0),
+              Boolean(artSpec.circle)
+            );
+          });
           ctx.textBaseline = "top";
           ctx.shadowColor = artSpec.colors.shadow;
           ctx.shadowBlur = Math.max(2, SW(0.004));
@@ -8867,6 +8939,11 @@
             );
           });
           ctx.drawImage(artImg, ox, oy, rw, rh);
+          artSpec.windows.forEach((rect) => {
+            drawWindowInnerShadow(
+              X(rect.x0), Y(rect.y0), SW(rect.x1 - rect.x0), SH(rect.y1 - rect.y0)
+            );
+          });
           ctx.textBaseline = "top";
           const drawArtText = (value, cx, top, size, opts = {}) => {
             const v = (value || "").trim();
@@ -8907,8 +8984,8 @@
               let ly = Y(0.332);
               letter.split(/\n\s*\n/).forEach((para, pi) => {
                 if (pi > 0) ly += ls * 1.38;
-                wrapCanvasText(ctx, para.replace(/\s+/g, " "), SW(0.445)).forEach((line) => {
-                  ctx.fillText(line, X(0.722 - 0.445 / 2), ly);
+                wrapCanvasText(ctx, para.replace(/\s+/g, " "), SW(0.43)).forEach((line) => {
+                  ctx.fillText(line, X(0.71 - 0.43 / 2), ly);
                   ly += ls * 1.38;
                 });
               });
@@ -8920,15 +8997,15 @@
             const parts = resolveCalendarParts(tpl, data);
             if (parts) {
               ctx.save();
-              ctx.translate(X(0.252), Y(0.772));
+              ctx.translate(X(0.2525), Y(0.772));
               ctx.rotate((-2 * Math.PI) / 180);
               ctx.fillStyle = C.cal;
               ctx.font = `700 ${SW(0.027)}px ${fontRoleStack(tpl, "info")}`;
               ctx.fillText(
                 `${ENGLISH_MONTH_NAMES[parts.month].toUpperCase()}  ${parts.year}`, 0, 0
               );
-              const colW = SW(0.364) / 7;
-              const gridX = -SW(0.364) / 2;
+              const colW = SW(0.355) / 7;
+              const gridX = -SW(0.355) / 2;
               ctx.font = `600 ${SW(0.017)}px ${fontRoleStack(tpl, "info")}`;
               ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((wd, i) => {
                 ctx.fillText(wd, gridX + colW * (i + 0.5), SW(0.04));
