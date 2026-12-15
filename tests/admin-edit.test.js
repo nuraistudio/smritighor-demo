@@ -128,9 +128,13 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     check("A+ scales up", Math.abs(st.scale - 1.1) < 0.001);
     check("scale in transform", nameEl.style.transform.includes("scale(1.1)"));
     // Font change.
-    const fontSel = d.querySelector('[data-att="font"]');
-    fontSel.value = "Pacifico";
-    fontSel.dispatchEvent(new w.Event("change", { bubbles: true }));
+    // Custom font dropdown (23:27): open Aa list, pick Pacifico
+    // (its name written in Pacifico itself).
+    click(d.querySelector('[data-att="font"]'));
+    const fontItem = d.querySelector('.font-dd-item[data-font-name="Pacifico"]');
+    check("font name in its own style in list",
+      Boolean(fontItem) && fontItem.querySelector(".font-dd-name").style.fontFamily.includes("Pacifico"));
+    click(fontItem);
     check("font applied", nameEl.style.fontFamily.includes("Pacifico"));
     saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
     check("font saved", saved.drafts[TPL].textStyles["four-name"].font === "Pacifico");

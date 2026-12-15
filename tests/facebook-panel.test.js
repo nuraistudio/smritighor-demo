@@ -36,7 +36,7 @@ check("style chips Classic/Deco/Bubble",
   js.includes('data-style="deco">Deco') &&
   js.includes('data-style="bubble">Bubble'));
 check("Aa font + colour wheel + align + boxed Aa",
-  js.includes('class="att-aa"') && js.includes('data-att="align"') &&
+  js.includes('buttonClass: "att-aa"') && js.includes('data-att="align"') &&
   js.includes('data-att="bg"') && css.includes("conic-gradient"));
 check("existing tools kept",
   js.includes('data-att="edit">লেখা বদল') && js.includes('data-att="left"') &&
