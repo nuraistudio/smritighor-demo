@@ -90,10 +90,11 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     await openEditor(dom, TPL);
     check("admin mode", d.body.classList.contains("mode-arrange"));
     check("edit button visible in admin", !d.querySelector("#editDesignBtn").classList.contains("hidden"));
-    const nameEl = d.querySelector("#previewStage .four-name");
+    check("ঠিক আছে button idle before edit", d.querySelector("#editDesignBtn").disabled && d.querySelector("#editDesignBtn").classList.contains("is-idle"));
+    let nameEl = d.querySelector("#previewStage .four-name");
     pointer(w, nameEl, "pointerdown", 100, 100);
     check("selection box appears", Boolean(d.querySelector("#previewStage .admin-text-selection")));
-    check("four corner handles", d.querySelectorAll(".admin-text-handle").length === 4);
+    check("four corner + two side width handles", d.querySelectorAll(".admin-text-handle").length === 6);
     check("toolbar shows", Boolean(d.querySelector("#adminTextToolbar")) &&
       !d.querySelector("#adminTextToolbar").classList.contains("hidden"));
     // Drag right/down: sheet width falls back to 400 in jsdom.
@@ -103,6 +104,23 @@ const TPL = "frame-a4-anniversary-hero-vertical";
     let saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
     let st = saved.drafts[TPL].textStyles["four-name"];
     check("draft saves dx/dy", Math.abs(st.dx - 0.1) < 0.001 && Math.abs(st.dy - 0.05) < 0.001);
+    check("ঠিক আছে active after edit", !d.querySelector("#editDesignBtn").disabled && d.querySelector("#editDesignBtn").classList.contains("is-active"));
+    click(d.querySelector('[data-att="right"]'));
+    saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
+    check("arrow button nudges text", Math.abs(saved.drafts[TPL].textStyles["four-name"].dx - 0.105) < 0.001);
+    const side = d.querySelector(".handle-e");
+    pointer(w, side, "pointerdown", 200, 100);
+    pointer(w, d, "pointermove", 240, 100);
+    pointer(w, d, "pointerup", 240, 100);
+    saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
+    check("side handle sets box width", saved.drafts[TPL].textStyles["four-name"].width > 0);
+    click(d.querySelector("#editDesignBtn"));
+    saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
+    check("ঠিক আছে saves design snapshot", Boolean(saved.drafts[TPL].adminSaved) && !saved.drafts[TPL].adminDirty);
+    check("ঠিক আছে idle after save", d.querySelector("#editDesignBtn").disabled && d.querySelector("#editDesignBtn").classList.contains("is-idle"));
+    nameEl = d.querySelector("#previewStage .four-name");
+    pointer(w, nameEl, "pointerdown", 100, 100);
+    pointer(w, d, "pointerup", 100, 100);
     // Toolbar A+ scales.
     click(d.querySelector('[data-att="bigger"]'));
     saved = JSON.parse(w.localStorage.getItem("smritighor_state_v2"));
