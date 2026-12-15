@@ -43,6 +43,32 @@ check("mosaic pattern exact A4 aspects",
 check("mosaic orientation-matched assignment",
   js.includes("galleryMosaicTileOrientation(col, idx)") &&
   js.includes('(tpl.artworkOrientation || "vertical") === orientation'));
+// Fix round 2026-12-15 night: picker must rotate through the
+// whole same-direction pool — the old col*5+idx*3 formula
+// aliased with the alternating pattern and hero-vertical
+// never got a বিবাহবার্ষিকী tile.
+check("mosaic picker rotates whole pool (no aliasing)",
+  js.includes("const seq = Math.floor(idx / 2) * 11 + col * 5;") &&
+  !js.includes("col * 5 + idx * 3"));
+{
+  const pattern = [0.7071, 1.4142, 0.7071, 1.4142, 0.7071, 1.4142];
+  const pools = { vertical: ["goldV", "heroV"],
+    landscape: ["red", "red", "red", "red", "red", "red", "red", "goldL", "heroL"] };
+  const seen = { vertical: new Set(), landscape: new Set() };
+  for (let col = -2; col < 6; col++) for (let idx = -6; idx < 18; idx++) {
+    const o = pattern[(((col + idx) % 6) + 6) % 6] > 1 ? "landscape" : "vertical";
+    const pool = pools[o];
+    const seq = Math.floor(idx / 2) * 11 + col * 5;
+    seen[o].add(pool[((seq % pool.length) + pool.length) % pool.length]);
+  }
+  check("both vertical anniversary designs get tiles",
+    seen.vertical.has("goldV") && seen.vertical.has("heroV"));
+  check("all landscape anniversary designs get tiles",
+    seen.landscape.has("red") && seen.landscape.has("goldL") && seen.landscape.has("heroL"));
+}
+check("hero-landscape text clear of frame ornament",
+  js.includes('cx: 0.685, top: 0.545, size: 0.032') &&
+  !js.includes("cx: 0.655"));
 check("photo box behind frame (expanded past window)",
   js.includes("const behind = spec.circle ? 0 : 0.006;"));
 check("photo-editor box fills stage, card scrolls",
@@ -71,7 +97,7 @@ function makeDom() {
   const dom = makeDom();
   const d = dom.window.document;
   const ids = (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
-  check("mosaic total 128", d.querySelector("#galleryMosaic").dataset.totalTemplates === "128");
+  check("mosaic total 129", d.querySelector("#galleryMosaic").dataset.totalTemplates === "129");
   for (const dsgn of DESIGNS) {
     check(`${dsgn.id} in mosaic set`, ids.includes(dsgn.id));
     for (const code of ["3r", "4r", "5r", "6r", "8r", "10r"])

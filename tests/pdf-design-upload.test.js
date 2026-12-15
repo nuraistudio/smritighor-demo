@@ -226,7 +226,7 @@ function fireChange(window, input) {
 
     // Regression spot-checks
     check("frame gallery mosaic still rendered",
-      d.querySelector("#galleryMosaic").dataset.totalTemplates === "128" &&
+      d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
       d.querySelectorAll("#galleryMosaic .gallery-mosaic-tile").length > 0);
     check("editor design-upload panel still present", !!d.getElementById("designUploadGroup"));
     dom.window.close();

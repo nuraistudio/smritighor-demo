@@ -93,9 +93,9 @@ const click = (el) =>
 
   console.log("== Gallery: safe-zone sizes only in the mosaic set (gallery-first, 2026-12-15) ==");
   check("no size picker in the frame bar", !d.querySelector("#frameSizePicker"));
-  check("ছবি gallery mosaic is the section view (128 designs)",
+  check("ছবি gallery mosaic is the section view (129 designs)",
     d.querySelector("#galleryMosaic").dataset.mode === "frame" &&
-    d.querySelector("#galleryMosaic").dataset.totalTemplates === "128" &&
+    d.querySelector("#galleryMosaic").dataset.totalTemplates === "129" &&
     !d.querySelector("#galleryMosaic").classList.contains("hidden"));
   const mosaicIds = () =>
     (d.querySelector("#galleryMosaic").dataset.templateIds || "").split(",");
