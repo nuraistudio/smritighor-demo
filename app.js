@@ -2443,10 +2443,10 @@
 
   const framePhotoTabs = document.getElementById("framePhotoTabs");
   const frameOrientationPicker = document.getElementById("frameOrientationPicker");
-  const frameGalleryGrid = document.getElementById("frameGalleryGrid");
+  const frameMosaicMount = document.getElementById("frameMosaicMount");
   const wishOrientationPicker = document.getElementById("wishOrientationPicker");
   const wishMediaTabs = document.getElementById("wishMediaTabs");
-  const wishTemplatesGrid = document.getElementById("wishTemplatesGrid");
+  const wishMosaicMount = document.getElementById("wishMosaicMount");
   const frameCategoryTabs = document.getElementById("frameCategoryTabs");
   const wishOccasionTabs = document.getElementById("wishOccasionTabs");
   const framePriceNote = document.getElementById("framePriceNote");
@@ -4064,20 +4064,40 @@
   }
 
   // Back-navigation rule (owner, 2026-12-15 afternoon): wherever
-  // you go from, back returns exactly there — mosaic → editor →
-  // back lands in the same mosaic (offset/zoom kept), grid card →
-  // editor → back lands on the same grid (section + scroll kept),
-  // and the phone's browser back button follows the same rule.
+  // you go from, back returns exactly there — gallery mosaic →
+  // editor → back lands in the same mosaic (offset/zoom kept),
+  // ছবি ↔ ভিডিও switches are history entries too, and the
+  // phone's browser back button follows the same rule.
   // editorReturn remembers where the editor was opened from;
-  // history entries are pushed for page / mosaic / editor so the
-  // browser back button walks the same path (before this, the
-  // editor only replaceState'd the hash, so phone back left the
-  // page entirely, and the editor's own back button always went
-  // to #home top).
-  let editorReturn = null; // {type:"mosaic",...} | {type:"grid",page,scrollY}
+  // history entries are pushed for page / editor so the browser
+  // back button walks the same path (before this, the editor
+  // only replaceState'd the hash, so phone back left the page
+  // entirely, and the editor's own back button always went to
+  // #home top). Gallery-first (same afternoon): ছবি opens the
+  // ছবি gallery, ভিডিও the ভিডিও gallery — there is no grid
+  // section anymore, the mosaic is the section's main view.
+  let editorReturn = null; // {type:"mosaic",mode,offsetX,offsetY,scale}
 
-  function captureGridReturn() {
-    return { type: "grid", page: state.activePage, scrollY: window.scrollY || 0 };
+  // Section page <-> mosaic mode <-> hash, in one place. Old
+  // hashes (#photo-frames, #wishes-invites, #home) still land on
+  // the matching gallery.
+  function pageMode(page) {
+    return page === "wishes-invites" ? "wish" : "frame";
+  }
+  function modePage(mode) {
+    return mode === "wish" ? "wishes-invites" : "photo-frames";
+  }
+  function pageHash(page) {
+    return page === "wishes-invites" ? "#gallery-wish" : "#gallery-frame";
+  }
+
+  function captureGalleryReturn() {
+    if (galleryMosaic.open) return galleryMosaicReturnSnapshot();
+    const mode = pageMode(state.activePage);
+    const cached = galleryMosaicSnapshots[mode];
+    return cached
+      ? { type: "mosaic", ...cached }
+      : { type: "mosaic", mode, offsetX: 0, offsetY: 0, scale: 1 };
   }
 
   function pushHistoryState(stateObj, hash) {
@@ -4100,12 +4120,11 @@
     }
   }
 
-  // Shared by gallery cards and mosaic tiles: opening a design
-  // from either place behaves identically. `origin` is where back
-  // must return to; grid cards capture the current grid, mosaic
-  // tiles pass their mosaic snapshot.
+  // Shared by mosaic tiles and any other template entry: opening
+  // a design behaves identically. `origin` is where back must
+  // return to; mosaic tiles pass their mosaic snapshot.
   function openTemplateFromGallery(template, orientationOverride, origin) {
-    editorReturn = origin || captureGridReturn();
+    editorReturn = origin || captureGalleryReturn();
     if (orientationOverride) {
       const draft = getOrCreateDraft(template.id);
       if (draft) {
@@ -4215,36 +4234,100 @@
     return card;
   }
 
-  // ছবির ফ্রেম bottom bar (owner, 2026-12-15): the size options are
-  // gone; the bar mirrors শুভেচ্ছা's ছবি / ভিডিও স্লাইডশো switch with
-  // রিয়েল ছবি / AI ছবি, and keeps the bare portrait/landscape
-  // direction icons at its end, exactly like the শুভেচ্ছা bar.
-  function renderFramePhotoTabs() {
-    if (!framePhotoTabs) return;
-    framePhotoTabs.innerHTML = "";
+  // Bottom-bar category select (owner, 2026-12-15 afternoon):
+  // the two side buttons become ONE button carrying the current
+  // choice; tapping it opens an up-down banner above the bar
+  // where the category is picked. Picking closes the banner,
+  // updates the button label and re-renders the gallery tiles;
+  // tapping outside or Esc closes it without changing anything.
+  let categorySelectGlobalBound = false;
+  function closeCategorySelectBanners(exceptWrap = null) {
+    document.querySelectorAll(".category-select-wrap").forEach((wrap) => {
+      if (wrap === exceptWrap) return;
+      const banner = wrap.querySelector(".category-select-banner");
+      const btn = wrap.querySelector(".category-select-btn");
+      if (banner) banner.classList.add("hidden");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
+  }
+  function renderCategorySelect(container, options, activeId, onPick) {
+    if (!container) return;
+    container.innerHTML = "";
+    const active = options.find((o) => o.id === activeId) || options[0];
 
-    const options = [
-      { id: "real", label: "রিয়েল ছবি" },
-      { id: "ai", label: "AI ছবি" },
-    ];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "category-select-btn";
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    const label = document.createElement("span");
+    label.className = "category-select-label";
+    label.textContent = active.label;
+    btn.appendChild(label);
+    btn.insertAdjacentHTML(
+      "beforeend",
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>'
+    );
 
+    const banner = document.createElement("div");
+    banner.className = "category-select-banner hidden";
+    banner.setAttribute("role", "listbox");
     options.forEach((opt) => {
-      const active = opt.id === state.activeFramePhotoType;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab-btn" + (active ? " active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(active));
-      btn.textContent = opt.label;
-      btn.addEventListener("click", () => {
-        if (state.activeFramePhotoType === opt.id) return;
-        state.activeFramePhotoType = opt.id;
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className =
+        "category-select-option" + (opt.id === activeId ? " active" : "");
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", String(opt.id === activeId));
+      item.dataset.value = opt.id;
+      item.textContent = opt.label;
+      item.addEventListener("click", () => {
+        closeCategorySelectBanners();
+        if (opt.id !== activeId) onPick(opt.id);
+      });
+      banner.appendChild(item);
+    });
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = banner.classList.contains("hidden");
+      closeCategorySelectBanners(container);
+      banner.classList.toggle("hidden", !willOpen);
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+    banner.addEventListener("click", (e) => e.stopPropagation());
+
+    container.appendChild(btn);
+    container.appendChild(banner);
+
+    if (!categorySelectGlobalBound) {
+      categorySelectGlobalBound = true;
+      document.addEventListener("click", () => closeCategorySelectBanners());
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeCategorySelectBanners();
+      });
+    }
+  }
+
+  // ছবি bottom bar (owner, 2026-12-15): size options gone, then
+  // রিয়েল ছবি / AI ছবি as two buttons, now one category-select
+  // button + banner (afternoon); bare portrait/landscape icons
+  // stay at the bar's end, exactly like the ভিডিও bar.
+  function renderFramePhotoTabs() {
+    renderCategorySelect(
+      framePhotoTabs,
+      [
+        { id: "real", label: "রিয়েল ছবি" },
+        { id: "ai", label: "AI ছবি" },
+      ],
+      state.activeFramePhotoType,
+      (id) => {
+        state.activeFramePhotoType = id;
         saveStateToStorage();
         renderFrameGallery();
         syncViewModeUI();
-      });
-      framePhotoTabs.appendChild(btn);
-    });
+      }
+    );
   }
 
   function buildFilterChips(container, items, activeId, onPick) {
@@ -4319,8 +4402,8 @@
     }
   }
 
-  // The ছবি designs currently on show: রিয়েল/AI switch + category
-  // chips. The ছবি mosaic shows exactly this same set.
+  // The ছবি designs currently on show: রিয়েল/AI select + category
+  // chips. The ছবি mosaic shows exactly this set.
   function frameGalleryMatches() {
     return TEMPLATES.filter(
       (tpl) =>
@@ -4338,34 +4421,14 @@
       saveStateToStorage();
       renderFrameGallery();
       syncViewModeUI();
-    }, "lg", true, () => openGalleryMosaic("frame"), galleryMosaic.open && galleryMosaic.mode === "frame");
+    }, "lg");
     renderFrameCategoryTabs();
-    frameGalleryGrid.innerHTML = "";
-
-    // No size filter anymore (owner, 2026-12-15): every frame design
-    // shows at its own native size ratio, and opens in the editor at
-    // that size — per-template size availability (e.g. the PDF A4
-    // design's safe-zone sizes) is the catalog registration itself.
-    // The direction icons still flip every card preview between
-    // portrait and landscape, as they always did.
-    const matches = frameGalleryMatches();
-
-    if (matches.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "gallery-empty";
-      empty.textContent =
-        state.activeFramePhotoType === "ai"
-          ? "AI ছবির ডিজাইন শীঘ্রই আসছে।"
-          : "এই ক্যাটাগরিতে এখনো কোনো ডিজাইন নেই।";
-      frameGalleryGrid.appendChild(empty);
-    } else {
-      matches.forEach((tpl) => {
-        frameGalleryGrid.appendChild(
-          createTemplateCard(tpl, { orientationOverride: state.activeFrameOrientation })
-        );
-      });
+    // Gallery-first (owner, 2026-12-15 afternoon): the mosaic is
+    // the section view — refresh its tile set in place (offset/
+    // zoom kept) whenever this section is the one on screen.
+    if (state.activePage === "photo-frames" && !state.activeTemplateId) {
+      refreshGalleryMosaic("frame");
     }
-
     syncSelectionUI();
   }
 
@@ -4377,15 +4440,19 @@
   }
 
   // =========================================================================
-  // Mosaic collage gallery (BOTH sections' gallery icons, owner
-  // 2026-12-15 afternoon: "ভিডিও গ্যালারি আইকন দিলে যেরকম আসে
-  // same যেন ছবির গ্যালারি আইকনে দিলেও ওইরকমই আসে" — the ছবি
-  // gallery is exactly the ভিডিও mosaic, same template, same
-  // everything; the old white Borderless wall is gone. One code
-  // path serves both: mode "frame" shows the ছবি templates
-  // (current রিয়েল/AI + category filter), mode "wish" the শুভেচ্ছা
-  // templates (current occasion chips + ছবি/ভিডিও স্লাইডশো switch)
-  // — in each case the same set its grid shows.)
+  // Mosaic collage gallery (owner 2026-12-15 afternoon: "ভিডিও
+  // গ্যালারি আইকন দিলে যেরকম আসে same যেন ছবির গ্যালারি আইকনে
+  // দিলেও ওইরকমই আসে" — the ছবি gallery is exactly the ভিডিও
+  // mosaic, same template, same everything; the old white
+  // Borderless wall is gone. Later the same afternoon,
+  // gallery-first: "ছবিতে ক্লিক করলে ছবির গ্যালারিটা আসবে,
+  // ভিডিওতে ক্লিক করলে ভিডিওর গ্যালারিটা আসবে" — the mosaic is
+  // now each section's main view between header/chips and the
+  // bottom bar; no ✕, no gallery icon, no grid. One code path
+  // serves both: mode "frame" shows the ছবি templates (current
+  // রিয়েল/AI select + category chips), mode "wish" the শুভেচ্ছা
+  // templates (current occasion chips + ছবি/ভিডিও স্লাইডশো
+  // select).)
   // Behaviour matched to the owner's own Framer template copy
   // ("STEVHEN CURRY (copy)", measured from its preview at
   // 1920×873, 2026-12-15): a full-screen mosaic on a pure black
@@ -4450,6 +4517,10 @@
     periodH: 0, // one full pattern cycle + gaps; same every column
   };
 
+  // Last offset/zoom per section, so ছবি ↔ ভিডিও switches and
+  // editor returns land exactly where the user left each gallery.
+  const galleryMosaicSnapshots = { frame: null, wish: null };
+
   // A genuine tap must never be swallowed by drag detection
   // (owner, 2026-12-15): displacement from the touch-down point,
   // not accumulated jitter, and a generous threshold.
@@ -4490,28 +4561,29 @@
     ensureGalleryMosaicLoop();
   }
 
+  // Pointer position in stage-local coordinates: the mosaic now
+  // lives inside its section (below header/chips), not full
+  // screen, so offsets/zoom centres are relative to the stage.
+  function galleryMosaicLocalPoint(stage, e) {
+    const rect = stage.getBoundingClientRect
+      ? stage.getBoundingClientRect()
+      : { left: 0, top: 0 };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
   function buildGalleryMosaicDom() {
     if (galleryMosaic.root) return;
     const root = document.createElement("div");
     root.id = "galleryMosaic";
     root.className = "gallery-mosaic hidden";
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-modal", "true");
+    root.setAttribute("role", "region");
     root.setAttribute("aria-label", "গ্যালারি");
 
     const stage = document.createElement("div");
     stage.className = "gallery-mosaic-stage";
     root.appendChild(stage);
-
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "gallery-mosaic-close";
-    closeBtn.setAttribute("aria-label", "বন্ধ করুন");
-    closeBtn.title = "বন্ধ করুন";
-    closeBtn.innerHTML =
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-    closeBtn.addEventListener("click", () => requestCloseGalleryMosaic());
-    root.appendChild(closeBtn);
+    // No ✕ (owner, 2026-12-15 afternoon): the gallery is the
+    // page itself, not an overlay to close.
 
     // Drag in ANY direction (both axes, mouse + touch), content
     // follows the pointer. A second finger starts a PINCH zoom
@@ -4526,7 +4598,8 @@
     stage.addEventListener("dragstart", (e) => e.preventDefault());
     stage.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      galleryMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const downPoint = galleryMosaicLocalPoint(stage, e);
+      galleryMosaic.pointers.set(e.pointerId, downPoint);
       if (stage.setPointerCapture) {
         try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       }
@@ -4553,10 +4626,10 @@
         e.target && e.target.closest
           ? e.target.closest(".gallery-mosaic-tile")
           : null;
-      galleryMosaic.downX = e.clientX;
-      galleryMosaic.downY = e.clientY;
-      galleryMosaic.lastX = e.clientX;
-      galleryMosaic.lastY = e.clientY;
+      galleryMosaic.downX = downPoint.x;
+      galleryMosaic.downY = downPoint.y;
+      galleryMosaic.lastX = downPoint.x;
+      galleryMosaic.lastY = downPoint.y;
       galleryMosaic.lastT = performance.now();
       galleryMosaic.lastMoveT = galleryMosaic.lastT;
       galleryMosaic.velX = 0;
@@ -4566,7 +4639,8 @@
     });
     stage.addEventListener("pointermove", (e) => {
       if (!galleryMosaic.pointers.has(e.pointerId)) return;
-      galleryMosaic.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const movePoint = galleryMosaicLocalPoint(stage, e);
+      galleryMosaic.pointers.set(e.pointerId, movePoint);
       if (galleryMosaic.pinching && galleryMosaic.pointers.size >= 2) {
         const [a, b] = [...galleryMosaic.pointers.values()];
         const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
@@ -4585,8 +4659,8 @@
       }
       if (!galleryMosaic.dragging || e.pointerId !== galleryMosaic.pointerId) return;
       const now = performance.now();
-      const dx = e.clientX - galleryMosaic.lastX;
-      const dy = e.clientY - galleryMosaic.lastY;
+      const dx = movePoint.x - galleryMosaic.lastX;
+      const dy = movePoint.y - galleryMosaic.lastY;
       const dt = Math.max(1, now - galleryMosaic.lastT);
       galleryMosaic.offsetX += dx;
       galleryMosaic.offsetY += dy;
@@ -4594,13 +4668,13 @@
       // jitter during a tap must not read as a drag.
       galleryMosaic.dragMoved = Math.max(
         galleryMosaic.dragMoved,
-        Math.hypot(e.clientX - galleryMosaic.downX, e.clientY - galleryMosaic.downY)
+        Math.hypot(movePoint.x - galleryMosaic.downX, movePoint.y - galleryMosaic.downY)
       );
       // Velocity in px/ms, lightly smoothed for the short glide.
       galleryMosaic.velX = galleryMosaic.velX * 0.7 + (dx / dt) * 0.3;
       galleryMosaic.velY = galleryMosaic.velY * 0.7 + (dy / dt) * 0.3;
-      galleryMosaic.lastX = e.clientX;
-      galleryMosaic.lastY = e.clientY;
+      galleryMosaic.lastX = movePoint.x;
+      galleryMosaic.lastY = movePoint.y;
       galleryMosaic.lastT = now;
       galleryMosaic.lastMoveT = now;
       // The frame loop runs while dragging; restart it here too in
@@ -4703,7 +4777,8 @@
         e.preventDefault();
         if (e.ctrlKey) {
           const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-          zoomGalleryMosaicAt(e.clientX, e.clientY, Math.exp(-dy * 0.0015));
+          const at = galleryMosaicLocalPoint(stage, e);
+          zoomGalleryMosaicAt(at.x, at.y, Math.exp(-dy * 0.0015));
         } else {
           galleryMosaic.offsetX -= e.deltaX;
           galleryMosaic.offsetY -= e.deltaY;
@@ -4715,10 +4790,6 @@
       { passive: false }
     );
 
-    document.addEventListener("keydown", (e) => {
-      if (!galleryMosaic.open) return;
-      if (e.key === "Escape") requestCloseGalleryMosaic();
-    });
     window.addEventListener("resize", () => {
       if (galleryMosaic.open) {
         layoutGalleryMosaic();
@@ -4726,13 +4797,15 @@
       }
     });
 
-    document.body.appendChild(root);
     galleryMosaic.root = root;
     galleryMosaic.stage = stage;
   }
 
   function layoutGalleryMosaic() {
-    const vw = window.innerWidth || 1024;
+    const vw =
+      (galleryMosaic.stage && galleryMosaic.stage.clientWidth) ||
+      window.innerWidth ||
+      1024;
     // Template proportions (measured at 1920 wide): tile width
     // ~16.7% of the screen — 5 full columns plus a partial column
     // bleeding off the edge — with ~10px black gaps. Mobile keeps
@@ -4874,8 +4947,14 @@
       }
     }
 
-    const vw = window.innerWidth || 1024;
-    const vh = window.innerHeight || 768;
+    const vw =
+      (galleryMosaic.stage && galleryMosaic.stage.clientWidth) ||
+      window.innerWidth ||
+      1024;
+    const vh =
+      (galleryMosaic.stage && galleryMosaic.stage.clientHeight) ||
+      window.innerHeight ||
+      768;
     const { tileW, gap, offsetX, offsetY, periodH, scale } = galleryMosaic;
     const cellW = tileW + gap;
     // Slight per-column stagger so columns never start aligned.
@@ -4955,28 +5034,21 @@
     }
   }
 
-  function syncGalleryMosaicButtons() {
-    const frameBtn = document.querySelector("#frameOrientationPicker .bare-gallery-btn");
-    if (frameBtn && frameBtn.hasAttribute("aria-pressed")) {
-      frameBtn.setAttribute(
-        "aria-pressed",
-        String(galleryMosaic.open && galleryMosaic.mode === "frame")
-      );
-    }
-    const wishBtn = document.querySelector("#wishOrientationPicker .bare-gallery-btn");
-    if (wishBtn && wishBtn.hasAttribute("aria-pressed")) {
-      wishBtn.setAttribute(
-        "aria-pressed",
-        String(galleryMosaic.open && galleryMosaic.mode === "wish")
-      );
-    }
-  }
-
   // Where back from the editor must land: this same mosaic, same
   // mode, same offset/zoom (owner back rule, 2026-12-15).
   function galleryMosaicReturnSnapshot() {
     return {
       type: "mosaic",
+      mode: galleryMosaic.mode,
+      offsetX: galleryMosaic.offsetX,
+      offsetY: galleryMosaic.offsetY,
+      scale: galleryMosaic.scale,
+    };
+  }
+
+  function saveGalleryMosaicSnapshot() {
+    if (!galleryMosaic.open) return;
+    galleryMosaicSnapshots[galleryMosaic.mode] = {
       mode: galleryMosaic.mode,
       offsetX: galleryMosaic.offsetX,
       offsetY: galleryMosaic.offsetY,
@@ -4990,22 +5062,57 @@
     openTemplateFromGallery(template, orientation, origin);
   }
 
-  // One mosaic for both sections (owner, 2026-12-15 afternoon):
-  // mode "frame" = ছবি templates, mode "wish" = শুভেচ্ছা
-  // templates; look and behaviour identical. `restore` reopens
-  // it exactly as it was (back from the editor); a fresh open
-  // starts unzoomed and pushes a history entry so the phone's
-  // back button closes the mosaic back to the grid.
+  function galleryMosaicMount(mode) {
+    return mode === "frame" ? frameMosaicMount : wishMosaicMount;
+  }
+
+  // One mosaic for both sections (owner, 2026-12-15 afternoon),
+  // now each section's main view (gallery-first, same
+  // afternoon): mode "frame" = ছবি templates mounted in the ছবি
+  // section, mode "wish" = শুভেচ্ছা templates in the ভিডিও
+  // section; look and behaviour identical. `restore` reopens it
+  // exactly as it was (back from the editor / section switch);
+  // a fresh open starts unzoomed. No history push here — the
+  // section page entry (#gallery-frame / #gallery-wish) is the
+  // history entry. An empty set (AI ছবি before any AI design)
+  // shows the শীঘ্রই আসছে line in the mosaic area instead.
   function openGalleryMosaic(mode = "wish", restore = null) {
+    const mount = galleryMosaicMount(mode);
+    if (!mount) return;
+    if (galleryMosaic.open && galleryMosaic.mode !== mode) {
+      saveGalleryMosaicSnapshot();
+    }
     const matches =
       mode === "frame" ? frameGalleryMatches() : wishGalleryMatches();
-    if (!matches.length) return; // e.g. AI ছবি before any AI design exists
     buildGalleryMosaicDom();
+    if (galleryMosaic.root.parentElement !== mount) {
+      mount.appendChild(galleryMosaic.root);
+    }
+    let emptyEl = mount.querySelector(".gallery-mosaic-empty");
+    if (!emptyEl) {
+      emptyEl = document.createElement("p");
+      emptyEl.className = "gallery-mosaic-empty hidden";
+      mount.appendChild(emptyEl);
+    }
     galleryMosaic.mode = mode;
     galleryMosaic.templates = matches;
     galleryMosaic.orientation =
       mode === "frame" ? state.activeFrameOrientation : state.activeWishOrientation;
     galleryMosaic.mediaType = state.activeWishMediaType;
+    galleryMosaic.root.dataset.totalTemplates = String(matches.length);
+    galleryMosaic.root.dataset.templateIds = matches.map((t) => t.id).join(",");
+    galleryMosaic.root.dataset.mode = mode;
+    if (!matches.length) {
+      galleryMosaic.open = false;
+      galleryMosaic.root.classList.add("hidden");
+      emptyEl.textContent =
+        mode === "frame" && state.activeFramePhotoType === "ai"
+          ? "AI ছবির ডিজাইন শীঘ্রই আসছে।"
+          : "এই ক্যাটাগরিতে এখনো কোনো ডিজাইন নেই।";
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+    emptyEl.classList.add("hidden");
     // Mode/direction may have changed since the last session:
     // pooled tiles must refill, not show a stale badge/artwork.
     galleryMosaic.pool.forEach((el) => {
@@ -5024,13 +5131,10 @@
     galleryMosaic.pinching = false;
     galleryMosaic.dragging = false;
     galleryMosaic.open = true;
-    galleryMosaic.root.dataset.totalTemplates = String(matches.length);
-    galleryMosaic.root.dataset.mode = mode;
     galleryMosaic.root.dataset.scale = String(
       Math.round(galleryMosaic.scale * 1000) / 1000
     );
     galleryMosaic.root.classList.remove("hidden");
-    document.body.style.overflow = "hidden";
     layoutGalleryMosaic();
     if (restore) {
       galleryMosaic.offsetX = restore.offsetX || 0;
@@ -5040,17 +5144,26 @@
       // the columns already staggered, like the template.
       galleryMosaic.offsetX = -Math.round(galleryMosaic.tileW * 0.4);
       galleryMosaic.offsetY = -Math.round(galleryMosaic.periodH * 0.18);
-      pushHistoryState({ sg: "mosaic", mode }, `#gallery-${mode}`);
     }
-    syncGalleryMosaicButtons();
     galleryMosaic.lastFrameT = 0;
     renderGalleryMosaicFrame(performance.now());
-    const closeBtn = galleryMosaic.root.querySelector(".gallery-mosaic-close");
-    if (closeBtn) closeBtn.focus();
   }
 
+  // Filter/select/orientation changes refresh the on-screen
+  // gallery in place, keeping its offset/zoom.
+  function refreshGalleryMosaic(mode) {
+    const restore =
+      galleryMosaic.open && galleryMosaic.mode === mode
+        ? galleryMosaicReturnSnapshot()
+        : galleryMosaicSnapshots[mode];
+    openGalleryMosaic(mode, restore);
+  }
+
+  // Hiding the mosaic (editor opening over it) keeps its
+  // offset/zoom cached for the return.
   function closeGalleryMosaic() {
     if (!galleryMosaic.open) return;
+    saveGalleryMosaicSnapshot();
     galleryMosaic.open = false;
     galleryMosaic.dragging = false;
     galleryMosaic.pinching = false;
@@ -5060,20 +5173,6 @@
     }
     galleryMosaic.raf = 0;
     if (galleryMosaic.root) galleryMosaic.root.classList.add("hidden");
-    document.body.style.overflow = "";
-    syncGalleryMosaicButtons();
-  }
-
-  // ✕ / Esc close through history when the mosaic entry is
-  // current, so the back stack stays truthful (grid → mosaic →
-  // back → grid); otherwise close directly.
-  function requestCloseGalleryMosaic() {
-    const hs = currentHistoryState();
-    if (galleryMosaic.open && hs && hs.sg === "mosaic") {
-      history.back();
-    } else {
-      closeGalleryMosaic();
-    }
   }
 
   function createOrientationSvg(kind, variant = "md") {
@@ -5105,44 +5204,12 @@
     return svg;
   }
 
-  function createGalleryGridSvg() {
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("class", "orientation-svg-icon");
-    svg.setAttribute("width", "24");
-    svg.setAttribute("height", "24");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.innerHTML = `
-      <rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2"/>
-      <rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2"/>
-      <rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2"/>
-      <rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2"/>
-    `;
-    return svg;
-  }
-
-  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md", withGalleryIcon = false, onGalleryClick = null, galleryPressed = false) {
+  // Bare portrait/landscape direction icons. No gallery icon
+  // anymore (owner, 2026-12-15 afternoon): ছবি/ভিডিও themselves
+  // open their galleries.
+  function renderBareOrientationPicker(container, activeOrientation, onSelect, variant = "md") {
     if (!container) return;
     container.innerHTML = "";
-
-    // Gallery/grid icon in front of the direction icons (owner,
-    // 2026-12-15) — gallery bars only, not the upload form picker.
-    // ছবি bar: opens the infinite gallery wall; ভিডিও bar: opens
-    // the mosaic collage (both after his reference effects,
-    // 2026-12-15).
-    if (withGalleryIcon) {
-      const gBtn = document.createElement("button");
-      gBtn.type = "button";
-      gBtn.className = "bare-gallery-btn";
-      gBtn.setAttribute("aria-label", "গ্যালারি");
-      gBtn.title = "গ্যালারি";
-      gBtn.appendChild(createGalleryGridSvg());
-      if (onGalleryClick) {
-        gBtn.setAttribute("aria-pressed", String(galleryPressed));
-        gBtn.addEventListener("click", onGalleryClick);
-      }
-      container.appendChild(gBtn);
-    }
 
     const options = [
       { id: "vertical", aria: "ভার্টিক্যাল দিক (Vertical)" },
@@ -5167,37 +5234,26 @@
   }
 
   function renderWishMediaTabs() {
-    if (!wishMediaTabs) return;
-    wishMediaTabs.innerHTML = "";
-
-    const options = [
-      { id: "photo", label: "ছবি" },
-      { id: "video", label: "ভিডিও স্লাইডশো" },
-    ];
-
-    options.forEach((opt) => {
-      const active = opt.id === state.activeWishMediaType;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tab-btn" + (active ? " active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(active));
-      btn.textContent = opt.label;
-      btn.addEventListener("click", () => {
-        if (state.activeWishMediaType === opt.id) return;
-        state.activeWishMediaType = opt.id;
+    renderCategorySelect(
+      wishMediaTabs,
+      [
+        { id: "photo", label: "ছবি" },
+        { id: "video", label: "ভিডিও স্লাইডশো" },
+      ],
+      state.activeWishMediaType,
+      (id) => {
+        state.activeWishMediaType = id;
         saveStateToStorage();
         renderWishGalleryByOccasion();
         syncViewModeUI();
-      });
-      wishMediaTabs.appendChild(btn);
-    });
+      }
+    );
   }
 
   // The ভিডিও designs currently on show: occasion chips. (The
-  // ছবি/ভিডিও স্লাইডশো switch and the direction change how each
-  // design renders, not which designs show.) The mosaic collage
-  // shows exactly this same set.
+  // ছবি/ভিডিও স্লাইডশো select and the direction change how each
+  // design renders, not which designs show.) The mosaic shows
+  // exactly this set.
   function wishGalleryMatches() {
     return TEMPLATES.filter(
       (tpl) =>
@@ -5215,18 +5271,10 @@
       saveStateToStorage();
       renderWishGalleryByOccasion();
       syncViewModeUI();
-    }, "lg", true, () => openGalleryMosaic("wish"), galleryMosaic.open && galleryMosaic.mode === "wish");
-    if (!wishTemplatesGrid) return;
-
-    wishTemplatesGrid.innerHTML = "";
-    wishGalleryMatches().forEach((tpl) => {
-      wishTemplatesGrid.appendChild(
-        createTemplateCard(tpl, {
-          orientationOverride: state.activeWishOrientation,
-          mediaModeOverride: state.activeWishMediaType,
-        })
-      );
-    });
+    }, "lg");
+    if (state.activePage === "wishes-invites" && !state.activeTemplateId) {
+      refreshGalleryMosaic("wish");
+    }
     syncSelectionUI();
   }
 
@@ -5264,52 +5312,64 @@
     syncSelectionUI();
   }
 
+  // Gallery-first navigation (owner, 2026-12-15 afternoon):
+  // ছবি opens the ছবি gallery, ভিডিও the ভিডিও gallery — the
+  // mosaic is the section view, there is no grid/landing page.
+  // "home" (logo, old links) lands on the ছবি gallery; the
+  // affiliate route stays closed as before.
   function navigateToPage(pageName, options = {}) {
-    const valid = ["home", "photo-frames", "wishes-invites"].includes(pageName)
-      ? pageName
-      : "home";
+    const valid = pageName === "wishes-invites" ? "wishes-invites" : "photo-frames";
+    const mode = pageMode(valid);
+    // Leaving the other gallery: cache its offset/zoom first.
+    if (galleryMosaic.open && galleryMosaic.mode !== mode) {
+      saveGalleryMosaicSnapshot();
+    }
     state.activePage = valid;
     saveStateToStorage();
+    closeCategorySelectBanners();
 
     navLinks.forEach((link) => {
       link.classList.toggle("active", link.dataset.nav === valid);
     });
 
-    if (landingHomeView) landingHomeView.classList.toggle("hidden", valid !== "home");
+    if (landingHomeView) landingHomeView.classList.add("hidden");
     if (photoFramesSection) photoFramesSection.classList.toggle("hidden", valid !== "photo-frames");
     if (wishesInvitesSection) wishesInvitesSection.classList.toggle("hidden", valid !== "wishes-invites");
-    if (affiliateSection) affiliateSection.classList.toggle("hidden", valid !== "affiliate");
-    if (affiliateThankYou && valid !== "affiliate") {
-      affiliateThankYou.classList.add("hidden");
-    }
+    if (affiliateSection) affiliateSection.classList.add("hidden");
+    if (affiliateThankYou) affiliateThankYou.classList.add("hidden");
 
-    // Leaving for a page closes whatever was over it (editor /
-    // mosaic) — back from there is handled by history entries,
-    // not by this function.
-    if (galleryMosaic.open) closeGalleryMosaic();
     if (state.activeTemplateId) hideEditorUI();
 
-    if (options.scrollY != null) {
-      window.scrollTo({ top: options.scrollY, behavior: "auto" });
-    } else if (!options.keepScroll) {
+    // Render the section (tabs/chips/icons), then mount its
+    // gallery — restored exactly where it was left when a
+    // snapshot exists (editor return / section switch).
+    if (valid === "photo-frames") renderFrameGallery();
+    else renderWishGalleryByOccasion();
+    openGalleryMosaic(
+      mode,
+      options.restore || galleryMosaicSnapshots[mode] || null
+    );
+
+    if (!options.keepScroll) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // History (owner back rule, 2026-12-15 afternoon): every page
-    // is an entry, so phone back walks page → page exactly where
-    // the user came from. Init replaces the base entry instead.
+    // History (owner back rule, 2026-12-15 afternoon): every
+    // gallery page is an entry, so phone back walks ছবি ↔ ভিডিও
+    // exactly where the user came from. Init replaces the base
+    // entry instead.
     if (options.replace) {
       // Init keeps a landed hash (#show=…, #editor/…) intact for
       // the deep-link handling that runs right after.
       const hash =
         options.keepHash && window.location.hash
           ? window.location.hash
-          : `#${valid}`;
+          : pageHash(valid);
       replaceHistoryState({ sg: "page", page: valid }, hash);
     } else if (!options.fromHistory) {
       const hs = currentHistoryState();
       if (!hs || hs.sg !== "page" || hs.page !== valid) {
-        pushHistoryState({ sg: "page", page: valid }, `#${valid}`);
+        pushHistoryState({ sg: "page", page: valid }, pageHash(valid));
       }
     }
 
@@ -5323,47 +5383,94 @@
     // Every entry this app creates carries an sg state; a
     // stateless popstate is an anchor hashchange, not a back.
     if (!hs || !hs.sg) return;
-    if (state.activeTemplateId) {
-      if (hs && hs.sg === "editor") return;
-      performEditorReturn(editorReturn);
-      return;
-    }
-    if (galleryMosaic.open) {
-      if (hs && hs.sg === "mosaic") return;
-      closeGalleryMosaic();
-      if (hs && hs.sg === "page") {
-        navigateToPage(hs.page, { fromHistory: true });
+    if (hs.sg === "editor") {
+      // Forward back into the editor entry.
+      if (state.activeTemplateId === hs.templateId) return;
+      if (getTemplateById(hs.templateId)) {
+        if (!editorReturn) {
+          const tpl = getTemplateById(hs.templateId);
+          editorReturn = {
+            type: "mosaic",
+            mode: tpl.category === "wish" ? "wish" : "frame",
+            offsetX: 0,
+            offsetY: 0,
+            scale: 1,
+          };
+        }
+        openSingleEditor(hs.templateId, true);
       }
       return;
     }
-    // Forward navigation back into a mosaic/editor entry.
-    if (hs && hs.sg === "editor" && getTemplateById(hs.templateId)) {
-      openSingleEditor(hs.templateId, true);
-    } else if (hs && hs.sg === "mosaic") {
+    if (hs.sg === "mosaic") {
+      // Legacy entry from the overlay-mosaic build: land on that
+      // section's gallery.
       const restore =
         editorReturn &&
         editorReturn.type === "mosaic" &&
         editorReturn.mode === hs.mode
           ? editorReturn
-          : { offsetX: 0, offsetY: 0, scale: 1 };
-      openGalleryMosaic(hs.mode, restore);
-    } else if (hs && hs.sg === "page") {
-      navigateToPage(hs.page, { fromHistory: true });
+          : galleryMosaicSnapshots[hs.mode];
+      navigateToPage(modePage(hs.mode), { fromHistory: true, restore });
+      return;
     }
+    if (hs.sg === "page") {
+      const restore =
+        editorReturn &&
+        editorReturn.type === "mosaic" &&
+        editorReturn.mode === pageMode(hs.page)
+          ? editorReturn
+          : null;
+      navigateToPage(hs.page, { fromHistory: true, restore });
+    }
+  }
+
+  // A pasted/typed hash while the page is open: #editor/<id>
+  // opens that template (back returns to its gallery), gallery
+  // hashes (new and old) land on the matching gallery.
+  function handleHashChange() {
+    const hash = window.location.hash || "";
+    if (hash.startsWith("#editor/")) {
+      const id = hash.replace("#editor/", "").trim();
+      const tpl = getTemplateById(id);
+      if (!tpl) return;
+      // Same template already open: nothing to do. But after
+      // closing it, its #editor/<id> link must open it again.
+      if (state.activeTemplateId === id && !editorView.classList.contains("hidden")) return;
+      editorReturn = captureGalleryReturn();
+      replaceHistoryState({ sg: "editor", templateId: id }, hash);
+      openSingleEditor(id, true, editorReturn);
+      return;
+    }
+    const page =
+      hash === "#gallery-wish" || hash === "#wishes-invites"
+        ? "wishes-invites"
+        : hash === "#gallery-frame" || hash === "#photo-frames" || hash === "#home"
+          ? "photo-frames"
+          : null;
+    if (!page) return;
+    // Traversal (back/forward) fires hashchange too, but popstate
+    // already rendered that page — just attach our state to the
+    // entry instead of navigating twice.
+    if (page === state.activePage && !state.activeTemplateId) {
+      replaceHistoryState({ sg: "page", page }, pageHash(page));
+      return;
+    }
+    navigateToPage(page, { fromHistory: true });
+    replaceHistoryState({ sg: "page", page }, pageHash(page));
   }
 
   // =========================================================================
   // 8. Editor & Batch Switcher
   // =========================================================================
   function openSingleEditor(templateId, skipHashUpdate = false, origin = null) {
-    if (!skipHashUpdate) editorReturn = origin || captureGridReturn();
+    if (!skipHashUpdate) editorReturn = origin || captureGalleryReturn();
     state.editorQueueIds = [templateId];
     loadTemplateIntoEditor(templateId, skipHashUpdate);
   }
 
   function openBatchEditor(ids, focusId = null, origin = null) {
     if (!ids || ids.length === 0) return;
-    editorReturn = origin || captureGridReturn();
+    editorReturn = origin || captureGalleryReturn();
     state.editorQueueIds = [...ids];
     const targetId = focusId && ids.includes(focusId) ? focusId : ids[0];
     loadTemplateIntoEditor(targetId, false);
@@ -5518,35 +5625,23 @@
   }
 
   // Land exactly where the editor was opened from (owner back
-  // rule, 2026-12-15 afternoon): the same mosaic with its
-  // offset/zoom, or the same grid section at the same scroll.
+  // rule, 2026-12-15 afternoon): the same gallery mosaic with
+  // its offset/zoom.
   function performEditorReturn(ret) {
     hideEditorUI();
-    if (ret && ret.type === "mosaic") {
-      openGalleryMosaic(ret.mode, ret);
-    } else {
-      navigateToPage(ret && ret.page ? ret.page : state.activePage, {
-        fromHistory: true,
-        scrollY: ret && ret.scrollY ? ret.scrollY : 0,
-      });
-    }
+    const mode =
+      ret && ret.mode ? ret.mode : pageMode(ret && ret.page ? ret.page : state.activePage);
+    navigateToPage(modePage(mode), {
+      fromHistory: true,
+      restore: ret && ret.type === "mosaic" ? ret : null,
+    });
   }
 
   // The editor's own back button ("সব টেমপ্লেটে ফিরে যান") goes
   // through history when the editor entry is current, so it
   // lands exactly where phone back would; otherwise it returns
   // directly to the recorded origin.
-  function closeEditor(scrollTargetId = null) {
-    if (scrollTargetId) {
-      hideEditorUI();
-      replaceHistoryState(
-        { sg: "page", page: state.activePage },
-        `#${scrollTargetId}`
-      );
-      const target = document.getElementById(scrollTargetId);
-      if (target) target.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
+  function closeEditor() {
     const hs = currentHistoryState();
     if (state.activeTemplateId && hs && hs.sg === "editor") {
       history.back(); // popstate performs the return
@@ -5554,14 +5649,10 @@
     }
     const ret = editorReturn;
     performEditorReturn(ret);
-    if (ret && ret.type === "mosaic") {
-      replaceHistoryState({ sg: "mosaic", mode: ret.mode }, `#gallery-${ret.mode}`);
-    } else {
-      replaceHistoryState(
-        { sg: "page", page: state.activePage },
-        `#${state.activePage}`
-      );
-    }
+    replaceHistoryState(
+      { sg: "page", page: state.activePage },
+      pageHash(state.activePage)
+    );
   }
 
   // The step-1 photo card (per-slot upload rows, zoom sliders, reset)
@@ -9198,6 +9289,7 @@
     // Phone/browser back + forward follow the same return rule
     // as every in-page back button (owner, 2026-12-15 afternoon).
     window.addEventListener("popstate", handlePopState);
+    window.addEventListener("hashchange", handleHashChange);
     // Profile button + dropdown menu
     if (profileBtn && profileMenu) {
       profileBtn.addEventListener("click", (e) => {
@@ -9776,22 +9868,38 @@
   // =========================================================================
   renderGallery();
   renderPriceNotes();
-  navigateToPage(state.activePage, { replace: true, keepHash: true });
+  // First view (owner, 2026-12-15 afternoon): the ছবি gallery —
+  // unless the landed hash / last section says ভিডিও, or a deep
+  // link (#editor/<id>, #show=…) takes over. Old hashes
+  // (#photo-frames, #wishes-invites, #home) land on the matching
+  // gallery; #affiliate stays closed and lands on ছবি.
+  const landedHash = window.location.hash || "";
+  const initialPage =
+    landedHash === "#gallery-wish" || landedHash === "#wishes-invites"
+      ? "wishes-invites"
+      : landedHash === "#gallery-frame" ||
+          landedHash === "#photo-frames" ||
+          landedHash === "#home" ||
+          landedHash === "#affiliate"
+        ? "photo-frames"
+        : state.activePage;
+  navigateToPage(initialPage, {
+    replace: true,
+    keepHash: landedHash.startsWith("#show=") || landedHash.startsWith("#editor/"),
+  });
   maybeOpenSharedSlideshow();
   syncViewModeUI();
   bindEvents();
 
-  if (window.location.hash === "#affiliate") {
-    navigateToPage("affiliate", { replace: true });
-  } else if (window.location.hash.startsWith("#editor/")) {
-    const id = window.location.hash.replace("#editor/", "").trim();
+  if (landedHash.startsWith("#editor/")) {
+    const id = landedHash.replace("#editor/", "").trim();
     const tpl = getTemplateById(id);
     if (tpl) {
-      // Deep link: base entry is the template's own grid, editor
-      // entry pushed over it — back lands on that grid.
-      const page = tpl.category === "frame" ? "photo-frames" : "wishes-invites";
-      navigateToPage(page, { replace: true });
-      editorReturn = { type: "grid", page, scrollY: 0 };
+      // Deep link: base entry is the template's own gallery,
+      // editor entry pushed over it — back lands on that gallery.
+      const mode = tpl.category === "wish" ? "wish" : "frame";
+      navigateToPage(modePage(mode), { replace: true });
+      editorReturn = { type: "mosaic", mode, offsetX: 0, offsetY: 0, scale: 1 };
       openSingleEditor(id, false, editorReturn);
     }
   }

@@ -3557,10 +3557,50 @@ body.mode-view .preview-stage .artwork-sheet::after {
   }
 }
 
-/* Gallery content clears the fixed bottom size bar */
+/* Gallery-first sections (owner, 2026-12-15 afternoon): the
+   mosaic is the section's main view, filling the space between
+   the header and the fixed bottom bar; heading + category chips
+   sit above it. Heights track the header (60px, 64px ≥900px)
+   and the bottom bar (56px, 60px ≥640px). */
 .gallery-section,
 .gallery-section:last-of-type {
-  padding-bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 60px - 56px);
+  padding: 18px 0 0;
+}
+
+@media (min-width: 640px) {
+  .gallery-section,
+  .gallery-section:last-of-type {
+    height: calc(100dvh - 60px - 60px);
+  }
+}
+
+@media (min-width: 900px) {
+  .gallery-section,
+  .gallery-section:last-of-type {
+    height: calc(100dvh - 64px - 60px);
+  }
+}
+
+.gallery-mosaic-mount {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  background: #000000;
+}
+
+.gallery-mosaic-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  text-align: center;
+  color: #cbd5e1;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 /* Selection bar stacks directly above the fixed bottom size bar */
@@ -3584,8 +3624,7 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   padding: 0;
 }
 
-.bare-orientation-btn,
-.bare-gallery-btn {
+.bare-orientation-btn {
   appearance: none;
   -webkit-appearance: none;
   display: inline-flex;
@@ -3601,8 +3640,7 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   transition: color 0.15s ease, opacity 0.15s ease;
 }
 
-.bare-orientation-btn:hover,
-.bare-gallery-btn:hover {
+.bare-orientation-btn:hover {
   color: var(--text);
   opacity: 0.9;
 }
@@ -3612,35 +3650,83 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   opacity: 1;
 }
 
-/* The gallery/grid icon (.bare-gallery-btn, shared bare style above)
-   is icon-only for now — no active state, no function (owner,
-   2026-12-15: he will say later what tapping it does). */
-
 .orientation-svg-icon {
   display: block;
   color: currentColor;
   flex-shrink: 0;
 }
 
-/* Bottom-bar switches: শুভেচ্ছা ছবি / ভিডিও স্লাইডশো and ছবির ফ্রেম
-   রিয়েল ছবি / AI ছবি share the same look and position. */
-.wish-media-tabs,
-.frame-photo-tabs {
-  padding: 4px;
-  gap: 4px;
+/* Bottom-bar category select (owner, 2026-12-15 afternoon): the
+   two side buttons (রিয়েল ছবি / AI ছবি, ছবি / ভিডিও স্লাইডশো)
+   become ONE button carrying the current choice; tapping it
+   opens an up-down banner above the bar to pick the category. */
+.category-select-wrap {
+  position: relative;
 }
 
-.wish-media-tabs .tab-btn,
-.frame-photo-tabs .tab-btn {
-  padding: 6px 13px;
-  font-size: 0.84rem;
-}
-
-.wish-media-tabs .tab-btn.active,
-.frame-photo-tabs .tab-btn.active {
+.category-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
   background: var(--primary);
   color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+  transition: background-color 0.15s;
+}
+
+.category-select-btn:hover {
+  background: var(--primary-hover);
+}
+
+.category-select-btn svg {
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.category-select-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.category-select-banner {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  min-width: 168px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md, 0 16px 40px rgba(15, 23, 42, 0.18));
+  padding: 4px;
+}
+
+.category-select-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.category-select-option:hover {
+  background: var(--surface-soft);
+}
+
+.category-select-option.active {
+  background: var(--primary);
+  color: #ffffff;
 }
 
 /* Gallery empty state (e.g. AI ছবি before any AI design exists) */
@@ -5032,9 +5118,11 @@ button.wheel-cap-btn {
 }
 
 /* =========================================================
-   MOSAIC COLLAGE GALLERY (ছবি + ভিডিও gallery icons — the SAME
-   mosaic in both sections, owner 2026-12-15 afternoon; the old
-   white Borderless wall is gone)
+   MOSAIC COLLAGE GALLERY (ছবি + ভিডিও — the SAME mosaic in
+   both sections, owner 2026-12-15 afternoon; the old white
+   Borderless wall is gone. Gallery-first, same afternoon:
+   ছবি/ভিডিও themselves open their gallery — the mosaic is
+   the section's main view, no ✕, no gallery icon.)
    Mosaic matched to his own Framer template copy (measured
    2026-12-15): pure black canvas, ~10px gaps, tile width
    ~16.7% (5 columns + partial bleed), mixed landscape +
@@ -5046,9 +5134,8 @@ button.wheel-cap-btn {
    Tile corners are SQUARE — no rounding anywhere (owner).
    ========================================================= */
 .gallery-mosaic {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 55;
   background: #000000;
   overflow: hidden;
 }
@@ -5147,24 +5234,5 @@ button.wheel-cap-btn {
   border-radius: 0;
 }
 
-.gallery-mosaic-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 2;
-  width: 42px;
-  height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.55);
-  color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-}
-
-.gallery-mosaic-close:hover {
-  background: rgba(0, 0, 0, 0.8);
-}
+/* No ✕ on the gallery (owner, 2026-12-15 afternoon) — the
+   mosaic is the page, not an overlay to close. */
