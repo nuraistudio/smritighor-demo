@@ -11900,15 +11900,47 @@
   // choice in the photo editor). The empty bands are transparent, so
   // the design's own background shows through and blends in.
   function defaultPhotoTransform(imgW, imgH, idx) {
+    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
     const box = measureSlotBox(idx);
-    let zoom = box ? photoFitZoom(imgW, imgH, box.w, box.h) : 1;
+    let zoom;
+    if (box) {
+      zoom = photoFitZoom(imgW, imgH, box.w, box.h);
+    } else {
+      // No measurable slot box (hidden preview): NEVER fall back to
+      // cover zoom 1 — that silently crops the new photo (owner,
+      // 2026-12-19: "ছবি crop হয়ে আসে কেন? পুরো ছবিটাই আসবে").
+      // Use the template's own artwork window aspect instead.
+      const spec = tpl ? FOUR_NEW_ARTWORK[tpl.layout] : null;
+      const win = spec && Array.isArray(spec.windows) ? spec.windows[idx] : null;
+      if (win && spec.iw && spec.ih) {
+        zoom = photoFitZoom(
+          imgW, imgH,
+          (win.x1 - win.x0) * spec.iw,
+          (win.y1 - win.y0) * spec.ih
+        );
+      } else if (imgW && imgH) {
+        // Unknown slot shape: fit inside a square — whole photo
+        // visible in any slot at least as wide/tall as square-ish;
+        // the customer zooms/moves freely from there.
+        zoom = photoFitZoom(imgW, imgH, 1, 1);
+      } else {
+        zoom = 0.5;
+      }
+    }
+    // Safety margin: artwork windows are often tilted / covered at
+    // the edges by the design overlay (polaroid borders, tape), so
+    // fitting the bounding box exactly still hides the photo's
+    // edges behind the frame. Start slightly inside — the whole
+    // photo visible — and let the customer zoom in to fill/crop
+    // only as much as they choose (owner, 2026-12-19).
+    zoom *= 0.92;
     // Round slot (birth-info disc): fitting the bounding box still
     // clips the photo's corners on the circle, so fit the inscribed
     // rectangle instead — the whole photo sits inside the shape.
-    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
     if (tpl && tpl.layout === "birth-info" && idx === 0) {
       zoom *= Math.SQRT1_2;
     }
+    zoom = Math.max(PHOTO_MIN_ZOOM, zoom);
     return { zoom: Math.round(zoom * 1000) / 1000, offsetX: 0, offsetY: 0, rotation: 0 };
   }
 
@@ -12195,8 +12227,12 @@
         const rect = photoEditBox.getBoundingClientRect();
         const dxPct = ((e.clientX - dragStart.x) / Math.max(1, rect.width)) * 100;
         const dyPct = ((e.clientY - dragStart.y) / Math.max(1, rect.height)) * 100;
-        const nextOx = Math.max(-45, Math.min(45, Math.round((dragStart.ox + dxPct) * 10) / 10));
-        const nextOy = Math.max(-45, Math.min(45, Math.round((dragStart.oy + dyPct) * 10) / 10));
+        // Freely move (owner, 2026-12-19): the frame/placeholder
+        // never moves in the photo popup — only the photo inside
+        // it, in every direction, far enough to show any part of
+        // a zoomed photo. The old ±45% clamp stopped short.
+        const nextOx = Math.max(-120, Math.min(120, Math.round((dragStart.ox + dxPct) * 10) / 10));
+        const nextOy = Math.max(-120, Math.min(120, Math.round((dragStart.oy + dyPct) * 10) / 10));
         applyTransform({ ...tr, offsetX: nextOx, offsetY: nextOy });
       }
     });
@@ -12435,9 +12471,9 @@
           };
           probe.onload = () =>
             settle(defaultPhotoTransform(probe.naturalWidth || probe.width, probe.naturalHeight || probe.height, idx));
-          probe.onerror = () => settle({ zoom: 0.5, offsetX: 0, offsetY: 0, rotation: 0 });
+          probe.onerror = () => settle(defaultPhotoTransform(0, 0, idx));
           probe.src = src;
-          setTimeout(() => settle({ zoom: 0.5, offsetX: 0, offsetY: 0, rotation: 0 }), 5000);
+          setTimeout(() => settle(defaultPhotoTransform(0, 0, idx)), 15000);
         };
         reader.readAsDataURL(file);
         photoEditFileInput.value = "";
