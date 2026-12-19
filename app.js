@@ -1145,6 +1145,11 @@
   const ANNIVERSARY_BURGUNDY_CLASSIC_ARTWORK = { src:"assets/artwork-anniversary-burgundy-classic-overlay.webp", overlaySrc:"assets/artwork-anniversary-burgundy-classic-overlay.webp", iw:1810, ih:1280, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.0083,y0:0.0477,x1:0.2564,y1:0.8578},{x0:0.2906,y0:0.0156,x1:0.7083,y1:0.8578},{x0:0.7459,y0:0.0578,x1:0.9912,y1:0.8578}], ground:"#43091a", colors:{ink:"#e8c98a",headline:"#e8c98a",shadow:"rgba(40,0,10,0.55)"} };
   const FAMILY_OLIVE_CLASSIC_ARTWORK = { src:"assets/artwork-family-olive-classic-overlay.webp", overlaySrc:"assets/artwork-family-olive-classic-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.0859,y0:0.1044,x1:0.4961,y1:0.5116},{x0:0.5047,y0:0.1044,x1:0.9148,y1:0.5116},{x0:0.0859,y0:0.5177,x1:0.4961,y1:0.9166},{x0:0.5047,y0:0.5177,x1:0.9148,y1:0.9166}], ground:"#f3e9d7", colors:{ink:"#5c6238",headline:"#5c6238",shadow:"rgba(255,250,240,0.9)"} };
   const BABY_SKY_CLASSIC_ARTWORK = { src:"assets/artwork-baby-sky-classic-overlay.webp", overlaySrc:"assets/artwork-baby-sky-classic-overlay.webp", iw:1810, ih:1280, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.0414,y0:0.0437,x1:0.4978,y1:0.8602},{x0:0.5133,y0:0.0437,x1:0.958,y1:0.468},{x0:0.5133,y0:0.4844,x1:0.958,y1:0.8602}], ground:"#eef6fb", colors:{ink:"#a67c2e",headline:"#a67c2e",shadow:"rgba(255,250,244,0.9)"} };
+
+  // Batch27 Pinterest-save style set (owner approved 2026-12-19):
+  // transparent photo windows, editable name + caption on top.
+  // Baby only in সব.
+  const WEDDING_FLORAL_BURST_ARTWORK = { src:"assets/artwork-wedding-floral-burst-overlay.webp", overlaySrc:"assets/artwork-wedding-floral-burst-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.2273,y0:0.1442,x1:0.7727,y1:0.8116}], ground:"#eef3e6", colors:{ink:"#7a4a72",headline:"#7a4a72",shadow:"rgba(255,250,240,0.9)"} };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -1194,6 +1199,7 @@
     "anniversary-burgundy-classic": ANNIVERSARY_BURGUNDY_CLASSIC_ARTWORK,
     "family-olive-classic": FAMILY_OLIVE_CLASSIC_ARTWORK,
     "baby-sky-classic": BABY_SKY_CLASSIC_ARTWORK,
+    "wedding-floral-burst": WEDDING_FLORAL_BURST_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -3567,6 +3573,12 @@
         { id:"frame-a4-baby-sky-classic", frameCategory:"baby", title:"বেবি ফ্রেম — স্কাই ক্লাসিক তিন ছবি", description:"নরম স্কাই ব্লুতে মেঘ, তারা, চাঁদ, টেডি আর বেলুনের সাজে তিনটি বড় ছবি।", layout:"baby-sky-classic", headline:"Welcome Baby", name:"Zara", date:"", message:"A bundle of joy", artworkOrientation:"landscape", photos:[...FOUR_NEW_SAMPLES] },
       ].forEach((d) => { TEMPLATES.push(defineFrameTemplate({ id:d.id, frameCategory:d.frameCategory, sizeId:size.id, title:d.title, description:d.description, layout:d.layout, labels:{name:"নাম",date:"তারিখ",message:"সংক্ষিপ্ত বার্তা"}, headline:d.headline, name:d.name, date:d.date, message:d.message, theme:"classic", font:"hind", fontRoles:{script:"Great Vibes",info:"Poppins"}, artwork:{main:FOUR_NEW_ARTWORK[d.layout].src}, artworkOrientation:d.artworkOrientation, photos:d.photos })); });
 
+
+      // Batch27 Pinterest-save style set (owner approved 2026-12-19). Baby only in সব.
+      [
+        { id:"frame-a4-wedding-floral-burst", frameCategory:"wedding", title:"বিয়ের ফ্রেম — ফুলের বাগান এক ছবি", description:"হালকা মিন্ট পটভূমিতে বড় ওয়াটারকালার ফুলের সাজে একটি বড় ছবি।", layout:"wedding-floral-burst", headline:"", name:"Rafi & Nadia", date:"", message:"The beginning of forever", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
+      ].forEach((d) => { TEMPLATES.push(defineFrameTemplate({ id:d.id, frameCategory:d.frameCategory, sizeId:size.id, title:d.title, description:d.description, layout:d.layout, labels:{name:"নাম",date:"তারিখ",message:"সংক্ষিপ্ত বার্তা"}, headline:d.headline, name:d.name, date:d.date, message:d.message, theme:"classic", font:"hind", fontRoles:{script:"Great Vibes",info:"Poppins"}, artwork:{main:FOUR_NEW_ARTWORK[d.layout].src}, artworkOrientation:d.artworkOrientation, photos:d.photos })); });
+
       // Wedding reception album page (owner idea, 2026-12-15
       // 23:04). A4 landscape only, wedding category, 3 photos.
       TEMPLATES.push(defineFrameTemplate({
@@ -5260,6 +5272,10 @@
       { cls:"four-headline", value:headline, cx:0.42, top:0.868, size:0.042, role:"script", weight:400, color:C.headline, width:0.36 },
       { cls:"four-name", value:data.name, cx:0.665, top:0.868, size:0.042, role:"script", weight:400, color:C.ink, width:0.15 },
       { cls:"four-caption", value:data.message, cx:0.505, top:0.94, size:0.016, role:"info", weight:500, color:C.ink, width:0.4 } ];
+
+    if (template.layout === "wedding-floral-burst") return [
+      { cls:"four-name", value:data.name, cx:0.5, top:0.028, size:0.052, role:"script", weight:400, color:C.ink, width:0.62 },
+      { cls:"four-caption", value:data.message, cx:0.5, top:0.095, size:0.016, role:"info", weight:500, color:C.ink, width:0.5 } ];
     if (template.layout === "wedding-reception") {
       return [
         { cls: "four-headline", value: headline, cx: 0.215, top: 0.862, size: 0.05, role: "script", weight: 500, color: C.headline, width: 0.4, lineHeight: 1.05 },
