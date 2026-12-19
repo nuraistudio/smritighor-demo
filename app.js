@@ -1151,6 +1151,7 @@
   // Baby only in সব.
   const WEDDING_FLORAL_BURST_ARTWORK = { src:"assets/artwork-wedding-floral-burst-overlay.webp", overlaySrc:"assets/artwork-wedding-floral-burst-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.2273,y0:0.1442,x1:0.7727,y1:0.8116}], ground:"#eef3e6", colors:{ink:"#7a4a72",headline:"#7a4a72",shadow:"rgba(255,250,240,0.9)"} };
   const WEDDING_OLIVE_PANEL_ARTWORK = { src:"assets/artwork-wedding-olive-panel-overlay.webp", overlaySrc:"assets/artwork-wedding-olive-panel-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0,y0:0,x1:1,y1:0.5575},{x0:0.0828,y0:0.4122,x1:0.4562,y1:0.7646},{x0:0.5438,y0:0.4122,x1:0.9172,y1:0.7646}], ground:"#453d28", colors:{ink:"#f3ead8",headline:"#f3ead8",shadow:"rgba(30,25,10,0.55)"} };
+  const WEDDING_FILMSTRIP_ARTWORK = { src:"assets/artwork-wedding-filmstrip-overlay.webp", overlaySrc:"assets/artwork-wedding-filmstrip-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.0742,y0:0.1055,x1:0.2258,y1:0.6348},{x0:0.2492,y0:0.0669,x1:0.4008,y1:0.6348},{x0:0.4242,y0:0.1166,x1:0.5758,y1:0.6348},{x0:0.5992,y0:0.0779,x1:0.7508,y1:0.6348},{x0:0.7742,y0:0.1276,x1:0.9258,y1:0.6348}], ground:"#f3e7cf", colors:{ink:"#4a3421",headline:"#4a3421",shadow:"rgba(255,250,240,0.9)"} };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -1202,6 +1203,7 @@
     "baby-sky-classic": BABY_SKY_CLASSIC_ARTWORK,
     "wedding-floral-burst": WEDDING_FLORAL_BURST_ARTWORK,
     "wedding-olive-panel": WEDDING_OLIVE_PANEL_ARTWORK,
+    "wedding-filmstrip": WEDDING_FILMSTRIP_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -3580,6 +3582,7 @@
       [
         { id:"frame-a4-wedding-floral-burst", frameCategory:"wedding", title:"বিয়ের ফ্রেম — ফুলের বাগান এক ছবি", description:"হালকা মিন্ট পটভূমিতে বড় ওয়াটারকালার ফুলের সাজে একটি বড় ছবি।", layout:"wedding-floral-burst", headline:"", name:"Rafi & Nadia", date:"", message:"The beginning of forever", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
         { id:"frame-a4-wedding-olive-panel", frameCategory:"wedding", title:"বিয়ের ফ্রেম — অলিভ প্যানেল তিন ছবি", description:"উপরে বড় ছবি, নিচে গাঢ় অলিভ প্যানেলে দুটি ছবি।", layout:"wedding-olive-panel", headline:"", name:"Rafi & Nadia", date:"", message:"Two hearts, one journey", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
+        { id:"frame-a4-wedding-filmstrip", frameCategory:"wedding", title:"বিয়ের ফ্রেম — ফিল্মস্ট্রিপ পাঁচ ছবি", description:"আইভরি পটভূমিতে পাঁচটি সরু ছবির স্ট্রিপ।", layout:"wedding-filmstrip", headline:"", name:"Rafi & Nadia", date:"", message:"Every moment with you", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
       ].forEach((d) => { TEMPLATES.push(defineFrameTemplate({ id:d.id, frameCategory:d.frameCategory, sizeId:size.id, title:d.title, description:d.description, layout:d.layout, labels:{name:"নাম",date:"তারিখ",message:"সংক্ষিপ্ত বার্তা"}, headline:d.headline, name:d.name, date:d.date, message:d.message, theme:"classic", font:"hind", fontRoles:{script:"Great Vibes",info:"Poppins"}, artwork:{main:FOUR_NEW_ARTWORK[d.layout].src}, artworkOrientation:d.artworkOrientation, photos:d.photos })); });
 
       // Wedding reception album page (owner idea, 2026-12-15
@@ -5282,6 +5285,9 @@
     if (template.layout === "wedding-olive-panel") return [
       { cls:"four-name", value:data.name, cx:0.5, top:0.80, size:0.06, role:"script", weight:400, color:C.ink, width:0.62 },
       { cls:"four-caption", value:data.message, cx:0.5, top:0.885, size:0.016, role:"info", weight:500, color:C.ink, width:0.5 } ];
+    if (template.layout === "wedding-filmstrip") return [
+      { cls:"four-name", value:data.name, cx:0.5, top:0.68, size:0.065, role:"script", weight:400, color:C.ink, width:0.66 },
+      { cls:"four-caption", value:data.message, cx:0.5, top:0.775, size:0.016, role:"info", weight:500, color:C.ink, width:0.5 } ];
     if (template.layout === "wedding-reception") {
       return [
         { cls: "four-headline", value: headline, cx: 0.215, top: 0.862, size: 0.05, role: "script", weight: 500, color: C.headline, width: 0.4, lineHeight: 1.05 },
