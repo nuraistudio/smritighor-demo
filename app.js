@@ -1054,6 +1054,61 @@
     ground: "#fcfbf9",
     colors: { ink: "#3a3230", headline: "#3a3230", shadow: "rgba(255,252,248,0.9)" },
   };
+
+  // Polaroid scrapbook set (owner, 2026-12-19: "এইরকম কয়েকটা
+  // আরো বানাও... লাইভে তুলো"). Fewer elements, no top title box.
+  const BIRTHDAY_POLAROID4_ARTWORK = {
+    src: "assets/artwork-birthday-polaroid4-overlay.svg",
+    overlaySrc: "assets/artwork-birthday-polaroid4-overlay.svg",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.1072, y0: 0.1795, x1: 0.4404, y1: 0.426 },
+      { x0: 0.5767, y0: 0.1905, x1: 0.899, y1: 0.4382 },
+      { x0: 0.1103, y0: 0.6126, x1: 0.4397, y1: 0.8697 },
+      { x0: 0.5728, y0: 0.6226, x1: 0.899, y1: 0.8835 },
+    ],
+    ground: "#fbf3e2",
+    colors: { ink: "#4a3428", headline: "#4a3428", shadow: "rgba(255,250,238,0.9)" },
+  };
+  const WEDDING_POLAROID3_ARTWORK = {
+    src: "assets/artwork-wedding-polaroid3-overlay.svg",
+    overlaySrc: "assets/artwork-wedding-polaroid3-overlay.svg",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.09, y0: 0.1391, x1: 0.4951, y1: 0.4636 },
+      { x0: 0.5307, y0: 0.1447, x1: 0.9068, y1: 0.4609 },
+      { x0: 0.3228, y0: 0.5513, x1: 0.7404, y1: 0.862 },
+    ],
+    ground: "#fdf8f2",
+    colors: { ink: "#5a4038", headline: "#5a4038", shadow: "rgba(255,252,248,0.9)" },
+  };
+  const FAMILY_POLAROID5_ARTWORK = {
+    src: "assets/artwork-family-polaroid5-overlay.svg",
+    overlaySrc: "assets/artwork-family-polaroid5-overlay.svg",
+    iw: 1810, ih: 1280, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.0782, y0: 0.2162, x1: 0.3185, y1: 0.5393 },
+      { x0: 0.392, y0: 0.2443, x1: 0.6257, y1: 0.5792 },
+      { x0: 0.7047, y0: 0.2333, x1: 0.9368, y1: 0.551 },
+      { x0: 0.1798, y0: 0.6248, x1: 0.4064, y1: 0.9377 },
+      { x0: 0.5815, y0: 0.6068, x1: 0.8484, y1: 0.9526 },
+    ],
+    ground: "#fbf5ea",
+    colors: { ink: "#40503c", headline: "#40503c", shadow: "rgba(255,252,244,0.9)" },
+  };
+  const ANNIVERSARY_POLAROID4_ARTWORK = {
+    src: "assets/artwork-anniversary-polaroid4-overlay.svg",
+    overlaySrc: "assets/artwork-anniversary-polaroid4-overlay.svg",
+    iw: 1280, ih: 1810, safe: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    windows: [
+      { x0: 0.1041, y0: 0.1706, x1: 0.4412, y1: 0.436 },
+      { x0: 0.5603, y0: 0.1916, x1: 0.8982, y1: 0.4542 },
+      { x0: 0.1041, y0: 0.6016, x1: 0.4428, y1: 0.8631 },
+      { x0: 0.5564, y0: 0.6204, x1: 0.8982, y1: 0.8774 },
+    ],
+    ground: "#fdf6f2",
+    colors: { ink: "#6a3d44", headline: "#6a3d44", shadow: "rgba(255,250,246,0.9)" },
+  };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -1076,6 +1131,10 @@
     "pin2-family-nine": PIN2_FAMILY_ARTWORK,
     "my-family": MY_FAMILY_ARTWORK,
     "birthday-polaroid-tape": BIRTHDAY_POLAROID_TAPE_ARTWORK,
+    "birthday-polaroid4": BIRTHDAY_POLAROID4_ARTWORK,
+    "wedding-polaroid3": WEDDING_POLAROID3_ARTWORK,
+    "family-polaroid5": FAMILY_POLAROID5_ARTWORK,
+    "anniversary-polaroid4": ANNIVERSARY_POLAROID4_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -3383,6 +3442,26 @@
         photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)],
       }));
 
+
+      // Polaroid scrapbook set (owner, 2026-12-19). A4 only.
+      [
+        { id: "frame-a4-birthday-polaroid4", frameCategory: "birthday", title: "জন্মদিন ফ্রেম — পোলারয়েড চার ছবি", description: "বেলুন-কনফেত্তির সাজে টেপসহ চারটি পোলারয়েড।", layout: "birthday-polaroid4", name: "Ayan Rahman", date: "12 September 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES, FOUR_NEW_SAMPLES[0]] },
+        { id: "frame-a4-wedding-polaroid3", frameCategory: "wedding", title: "বিয়ের ফ্রেম — পোলারয়েড তিন ছবি", description: "গোলাপ-পাতার সাজে টেপসহ তিনটি পোলারয়েড।", layout: "wedding-polaroid3", name: "Rafi & Nadia", date: "10 April 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES] },
+        { id: "frame-a4-family-polaroid5", frameCategory: "family", title: "পরিবারের ফ্রেম — পোলারয়েড পাঁচ ছবি", description: "পাতা-ফুলের সাজে টেপসহ পাঁচটি পোলারয়েড।", layout: "family-polaroid5", name: "The Chowdhury Family", date: "20 December 2026", artworkOrientation: "landscape", photos: [...FOUR_NEW_SAMPLES, ...FOUR_NEW_SAMPLES.slice(0, 2)] },
+        { id: "frame-a4-anniversary-polaroid4", frameCategory: "anniversary", title: "বিবাহবার্ষিকী ফ্রেম — পোলারয়েড চার ছবি", description: "গোলাপি গোলাপের সাজে টেপসহ চারটি পোলারয়েড।", layout: "anniversary-polaroid4", name: "Hasan & Mim", date: "20 December 2026", artworkOrientation: "vertical", photos: [...FOUR_NEW_SAMPLES, FOUR_NEW_SAMPLES[1]] },
+      ].forEach((d) => {
+        TEMPLATES.push(defineFrameTemplate({
+          id: d.id, frameCategory: d.frameCategory, sizeId: size.id,
+          title: d.title, description: d.description, layout: d.layout,
+          labels: { name: "নাম", date: "তারিখ", message: "সংক্ষিপ্ত বার্তা" },
+          headline: "", name: d.name, date: d.date, message: "",
+          theme: "classic", font: "hind",
+          fontRoles: { script: "Great Vibes", info: "Poppins" },
+          artwork: { main: FOUR_NEW_ARTWORK[d.layout].src },
+          artworkOrientation: d.artworkOrientation, photos: d.photos,
+        }));
+      });
+
       // Wedding reception album page (owner idea, 2026-12-15
       // 23:04). A4 landscape only, wedding category, 3 photos.
       TEMPLATES.push(defineFrameTemplate({
@@ -4981,6 +5060,25 @@
         { cls: "four-date", value: line, cx: 0.5, top: 0.952, size: 0.02, role: "info", weight: 500, color: C.ink, width: 0.66 },
       ];
     }
+
+    if (template.layout === "birthday-polaroid4" || template.layout === "anniversary-polaroid4") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.035, size: 0.058, role: "script", weight: 400, color: C.ink, width: 0.72 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.105, size: 0.02, role: "info", weight: 500, color: C.ink, width: 0.5 },
+      ];
+    }
+    if (template.layout === "wedding-polaroid3") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.53, top: 0.878, size: 0.055, role: "script", weight: 400, color: C.ink, width: 0.6 },
+        { cls: "four-date", value: dateText, cx: 0.53, top: 0.94, size: 0.019, role: "info", weight: 500, color: C.ink, width: 0.5 },
+      ];
+    }
+    if (template.layout === "family-polaroid5") {
+      return [
+        { cls: "four-name", value: data.name, cx: 0.5, top: 0.035, size: 0.042, role: "script", weight: 400, color: C.ink, width: 0.6 },
+        { cls: "four-date", value: dateText, cx: 0.5, top: 0.125, size: 0.015, role: "info", weight: 500, color: C.ink, width: 0.4 },
+      ];
+    }
     if (template.layout === "wedding-reception") {
       return [
         { cls: "four-headline", value: headline, cx: 0.215, top: 0.862, size: 0.05, role: "script", weight: 500, color: C.headline, width: 0.4, lineHeight: 1.05 },
@@ -6032,7 +6130,8 @@
     return mode === "wish" ? "wishes-invites" : "photo-frames";
   }
   function pageHash(page) {
-    return page === "wishes-invites" ? "#gallery-wish" : "#gallery-frame";
+    return page === "home" ? "#home"
+      : page === "wishes-invites" ? "#gallery-wish" : "#gallery-frame";
   }
 
   function captureGalleryReturn() {
@@ -7241,12 +7340,39 @@
     syncSelectionUI();
   }
 
-  // Gallery-first navigation (owner, 2026-12-15 afternoon):
-  // ছবি opens the ছবি gallery, ভিডিও the ভিডিও gallery — the
-  // mosaic is the section view, there is no grid/landing page.
-  // "home" (logo, old links) lands on the ছবি gallery; the
-  // affiliate route stays closed as before.
+  // Navigation: ছবি opens the ছবি gallery, ভিডিও the ভিডিও
+  // gallery (mosaic is the section view). Logo/name ("home")
+  // returns to the original landing homepage (owner,
+  // 2026-12-19: he never asked for the homepage to change).
+  // The affiliate route stays closed as before.
   function navigateToPage(pageName, options = {}) {
+    if (pageName === "home") {
+      if (galleryMosaic.open) saveGalleryMosaicSnapshot();
+      state.activePage = "home";
+      saveStateToStorage();
+      closeCategorySelectBanners();
+      navLinks.forEach((link) => link.classList.remove("active"));
+      if (landingHomeView) landingHomeView.classList.remove("hidden");
+      if (photoFramesSection) photoFramesSection.classList.add("hidden");
+      if (wishesInvitesSection) wishesInvitesSection.classList.add("hidden");
+      if (affiliateSection) affiliateSection.classList.add("hidden");
+      if (affiliateThankYou) affiliateThankYou.classList.add("hidden");
+      if (state.activeTemplateId) hideEditorUI();
+      closeGalleryMosaic();
+      renderLandingHomepage();
+      if (!options.keepScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+      if (options.replace) {
+        const hash = options.keepHash && window.location.hash ? window.location.hash : "#home";
+        replaceHistoryState({ sg: "page", page: "home" }, hash);
+      } else if (!options.fromHistory) {
+        const hs = currentHistoryState();
+        if (!hs || hs.sg !== "page" || hs.page !== "home") {
+          pushHistoryState({ sg: "page", page: "home" }, "#home");
+        }
+      }
+      syncSelectionUI();
+      return;
+    }
     const valid = pageName === "wishes-invites" ? "wishes-invites" : "photo-frames";
     const mode = pageMode(valid);
     // Leaving the other gallery: cache its offset/zoom first.
@@ -7373,8 +7499,10 @@
     const page =
       hash === "#gallery-wish" || hash === "#wishes-invites"
         ? "wishes-invites"
-        : hash === "#gallery-frame" || hash === "#photo-frames" || hash === "#home"
-          ? "photo-frames"
+        : hash === "#home"
+          ? "home"
+          : hash === "#gallery-frame" || hash === "#photo-frames"
+            ? "photo-frames"
           : null;
     if (!page) return;
     // Traversal (back/forward) fires hashchange too, but popstate
@@ -13237,12 +13365,13 @@
   const initialPage =
     landedHash === "#gallery-wish" || landedHash === "#wishes-invites"
       ? "wishes-invites"
-      : landedHash === "#gallery-frame" ||
-          landedHash === "#photo-frames" ||
-          landedHash === "#home" ||
-          landedHash === "#affiliate"
-        ? "photo-frames"
-        : state.activePage;
+      : landedHash === "#home"
+        ? "home"
+        : landedHash === "#gallery-frame" ||
+            landedHash === "#photo-frames" ||
+            landedHash === "#affiliate"
+          ? "photo-frames"
+          : state.activePage === "home" ? "photo-frames" : state.activePage;
   navigateToPage(initialPage, {
     replace: true,
     keepHash: landedHash.startsWith("#show=") || landedHash.startsWith("#editor/"),
