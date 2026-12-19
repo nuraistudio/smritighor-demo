@@ -5752,8 +5752,7 @@
 
   // CSS transform for a photo inside its slot box (move + zoom +
   // free rotate). Rotation is pure — no automatic zoom-up to cover
-  // the corners (that would silently crop the photo the owner
-  // placed whole); zooming in to fill stays the customer's choice.
+  // the corners; filling/zooming stays the customer's choice.
   // The HD canvas exporter mirrors this exactly.
   function photoTransformCss(tr, img) {
     const t = tr || {};
@@ -9716,197 +9715,18 @@
     if (adminTextToolbar) adminTextToolbar.classList.add("hidden");
   }
 
-  // Admin photo-placeholder selection (owner, 2026-12-15 22:55):
-  // tap a placeholder in admin → blue box around it, corner
-  // handles resize (any size), rotation arrows at the corners
-  // rotate by any amount, dragging the box moves it. Double-tap
-  // still opens the photo editor. Public mode never sees this.
-  let adminSlotSelection = null; // {idx, el, sheet, box}
-
-  function clearAdminSlotSelection() {
-    if (adminSlotSelection && adminSlotSelection.box) adminSlotSelection.box.remove();
-    adminSlotSelection = null;
-  }
-
-  function ensureSlotStyle(draft, idx) {
-    if (!draft.slotStyles || typeof draft.slotStyles !== "object") draft.slotStyles = {};
-    if (!draft.slotStyles[idx]) draft.slotStyles[idx] = { dx: 0, dy: 0, scale: 1, rotate: 0 };
-    return draft.slotStyles[idx];
-  }
-
-  function commitAdminSlotStyle(group) {
-    if (!adminSlotSelection) return;
-    const draft = getOrCreateDraft(state.activeTemplateId);
-    if (!draft) return;
-    draft.touched = true;
-    markAdminDirty(draft);
-    recordAdminHistory(draft, group);
-    saveStateToStorage();
-    const st = adminSlotStyleOf(draft, adminSlotSelection.idx);
-    adminSlotSelection.el.style.transform = slotStyleTransform(st);
-    adminSlotSelection.el.style.transformOrigin = "center center";
-    positionAdminSlotBox();
-  }
-
-  function positionAdminSlotBox() {
-    if (!adminSlotSelection) return;
-    const { el, sheet, box } = adminSlotSelection;
-    const sr = sheet.getBoundingClientRect();
-    const draft = state.activeTemplateId ? state.drafts[state.activeTemplateId] : null;
-    const st = draft ? adminSlotStyleOf(draft, adminSlotSelection.idx) : null;
-    // Unrotated layout box + the slot transform, so the selection
-    // box hugs the placeholder at any size/rotation. offsetLeft/
-    // Top are relative to the offsetParent; walk up to the sheet.
-    let left = 0;
-    let top = 0;
-    let node = el;
-    while (node && node !== sheet) {
-      left += node.offsetLeft || 0;
-      top += node.offsetTop || 0;
-      node = node.offsetParent;
-    }
-    const sw = sr.width || sheet.offsetWidth || 400;
-    const sh = sr.height || sheet.offsetHeight || 400;
-    box.style.left = `${(left / sw) * 100}%`;
-    box.style.top = `${(top / sh) * 100}%`;
-    box.style.width = `${((el.offsetWidth || 0) / sw) * 100}%`;
-    box.style.height = `${((el.offsetHeight || 0) / sh) * 100}%`;
-    box.style.transform = slotStyleTransform(st);
-    box.style.transformOrigin = "center center";
-  }
-
-  function selectAdminSlot(el, sheet) {
-    clearAdminTextSelection();
-    clearAdminSlotSelection();
-    if (getComputedStyle(sheet).position === "static") sheet.style.position = "relative";
-    const box = document.createElement("div");
-    box.className = "admin-slot-selection";
-    ["nw", "ne", "sw", "se"].forEach((corner) => {
-      const h = document.createElement("span");
-      h.className = `admin-slot-handle handle-${corner}`;
-      h.dataset.corner = corner;
-      box.appendChild(h);
-      const r = document.createElement("span");
-      r.className = `admin-slot-rotate rotate-${corner}`;
-      r.dataset.rotateCorner = corner;
-      r.textContent = "↻";
-      r.setAttribute("aria-label", "রোটেট করুন");
-      box.appendChild(r);
-    });
-    // Delete / reset for the placeholder (owner, 2026-12-15
-    // 23:12), হ্যাঁ/না confirmation first (standing rule).
-    const tools = document.createElement("span");
-    tools.className = "admin-slot-tools";
-    tools.innerHTML = `
-      <button type="button" class="ast-btn ast-delete">ডিলিট</button>
-      <button type="button" class="ast-btn ast-reset">রিসেট</button>
-      <span class="ast-confirm hidden"><span>মুছবেন?</span>
-        <button type="button" class="ast-btn ast-yes">হ্যাঁ</button>
-        <button type="button" class="ast-btn ast-no">না</button></span>`;
-    box.appendChild(tools);
-    let slotConfirmMode = "";
-    tools.addEventListener("pointerdown", (e) => e.stopPropagation());
-    tools.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const draft = getOrCreateDraft(state.activeTemplateId);
-      if (!draft || !adminSlotSelection) return;
-      const conf = tools.querySelector(".ast-confirm");
-      if (e.target.closest(".ast-delete")) { slotConfirmMode = "delete"; conf.classList.remove("hidden"); }
-      else if (e.target.closest(".ast-reset")) { slotConfirmMode = "reset"; conf.classList.remove("hidden"); }
-      else if (e.target.closest(".ast-no")) conf.classList.add("hidden");
-      else if (e.target.closest(".ast-yes")) {
-        conf.classList.add("hidden");
-        if (slotConfirmMode === "delete") {
-          ensureSlotStyle(draft, adminSlotSelection.idx).deleted = true;
-        } else if (draft.slotStyles) {
-          delete draft.slotStyles[adminSlotSelection.idx];
-        }
-        draft.touched = true;
-        markAdminDirty(draft);
-        recordAdminHistory(draft);
-        saveStateToStorage();
-        renderLivePreview();
-      }
-    });
-    sheet.appendChild(box);
-    adminSlotSelection = {
-      idx: Number(el.dataset.adminSlotIndex || 0),
-      el,
-      sheet,
-      box,
-    };
-    positionAdminSlotBox();
-    wireAdminSlotDrag();
-  }
-
-  function wireAdminSlotDrag() {
-    const sel = adminSlotSelection;
-    if (!sel) return;
-    const sheetW = () => sel.sheet.getBoundingClientRect().width || sel.sheet.offsetWidth || 400;
-    const center = () => {
-      const r = sel.el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    };
-    // Corner handles: resize (scale from the centre, any size).
-    sel.box.querySelectorAll(".admin-slot-handle").forEach((handle) => {
-      handle.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const draft = getOrCreateDraft(state.activeTemplateId);
-        if (!draft) return;
-        const st = ensureSlotStyle(draft, sel.idx);
-        const startScale = Number(st.scale) || 1;
-        const c = center();
-        const startDist = Math.hypot(e.clientX - c.x, e.clientY - c.y);
-        const move = (ev) => {
-          const dist = Math.hypot(ev.clientX - c.x, ev.clientY - c.y);
-          if (startDist > 4) {
-            st.scale = Math.max(0.1, Math.min(4,
-              Math.round(startScale * (dist / startDist) * 1000) / 1000));
-          }
-          commitAdminSlotStyle("drag");
-        };
-        const up = () => {
-          endAdminHistoryGroup();
-          document.removeEventListener("pointermove", move);
-          document.removeEventListener("pointerup", up);
-        };
-        document.addEventListener("pointermove", move);
-        document.addEventListener("pointerup", up);
-      });
-    });
-    // Rotation arrows at the corners: drag around the centre,
-    // rotate by exactly as much as needed (no snap).
-    sel.box.querySelectorAll(".admin-slot-rotate").forEach((arrow) => {
-      arrow.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const draft = getOrCreateDraft(state.activeTemplateId);
-        if (!draft) return;
-        const st = ensureSlotStyle(draft, sel.idx);
-        const startRotate = Number(st.rotate) || 0;
-        const c = center();
-        const startAngle = Math.atan2(e.clientY - c.y, e.clientX - c.x);
-        const move = (ev) => {
-          const angle = Math.atan2(ev.clientY - c.y, ev.clientX - c.x);
-          const delta = ((angle - startAngle) * 180) / Math.PI;
-          st.rotate = Math.round((startRotate + delta) * 10) / 10;
-          commitAdminSlotStyle("drag");
-        };
-        const up = () => {
-          endAdminHistoryGroup();
-          document.removeEventListener("pointermove", move);
-          document.removeEventListener("pointerup", up);
-        };
-        document.addEventListener("pointermove", move);
-        document.addEventListener("pointerup", up);
-      });
-    });
-  }
+  // NO photo-placeholder selection in the main design (owner,
+  // 2026-12-19 evening, screenshot): tapping a photo there must
+  // not show a blue box / corner handles / rotate arrows /
+  // ডিলিট-রিসেট tools, and the frame/placeholder never moves or
+  // rotates there — admin included. Photo move/zoom/rotate
+  // happens only inside the photo popup; a tap on the photo in
+  // the main design opens that popup directly (builder tap
+  // handler). Text selection/edit/delete below is unchanged.
+  // Previously saved slotStyles still render/export as before.
 
   function selectAdminText(el, sheet) {
     clearAdminTextSelection();
-    clearAdminSlotSelection();
     if (getComputedStyle(sheet).position === "static") sheet.style.position = "relative";
     const box = document.createElement("div");
     box.className = "admin-text-selection";
@@ -10155,49 +9975,7 @@
       if (e.target === sheet || e.target.classList.contains("artwork-overlay") ||
           e.target.classList.contains("artwork-bg")) {
         clearAdminTextSelection();
-        clearAdminSlotSelection();
       }
-    });
-    // Admin placeholder selection (owner, 2026-12-15 22:55): tap
-    // selects, drag moves, corner handles resize, corner arrows
-    // rotate, double-tap opens the photo editor. The box's own
-    // tap-to-edit (public) is suppressed in admin by capturing
-    // the pointerdown before it reaches the box handler.
-    sheet.querySelectorAll(".photo-slot-box").forEach((boxEl) => {
-      boxEl.addEventListener("pointerdown", (e) => {
-        if (!isAdminMode()) return;
-        e.preventDefault();
-        e.stopPropagation();
-        selectAdminSlot(boxEl, sheet);
-        const d = getOrCreateDraft(state.activeTemplateId);
-        if (!d) return;
-        const st = ensureSlotStyle(d, adminSlotSelection.idx);
-        const startDx = Number(st.dx) || 0;
-        const startDy = Number(st.dy) || 0;
-        const startX = e.clientX;
-        const startY = e.clientY;
-        const sheetW = sheet.getBoundingClientRect().width || sheet.offsetWidth || 400;
-        let moved = false;
-        const move = (ev) => {
-          if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 3) moved = true;
-          if (!moved) return;
-          st.dx = Math.round((startDx + (ev.clientX - startX) / sheetW) * 10000) / 10000;
-          st.dy = Math.round((startDy + (ev.clientY - startY) / sheetW) * 10000) / 10000;
-          commitAdminSlotStyle("drag");
-        };
-        const up = () => {
-          endAdminHistoryGroup();
-          document.removeEventListener("pointermove", move);
-          document.removeEventListener("pointerup", up);
-        };
-        document.addEventListener("pointermove", move);
-        document.addEventListener("pointerup", up);
-      }, true);
-      boxEl.addEventListener("dblclick", (e) => {
-        if (!isAdminMode()) return;
-        e.stopPropagation();
-        openPhotoEditor(Number(boxEl.dataset.adminSlotIndex || 0));
-      });
     });
   }
 
@@ -10208,7 +9986,6 @@
     if (!tpl || !draft) return;
 
     clearAdminTextSelection();
-    clearAdminSlotSelection();
     previewStage.innerHTML = "";
     const sheet = buildArtworkElement(tpl, draft, {
       isThumb: false,
@@ -11931,13 +11708,14 @@
     };
   }
 
-  // Photos may now sit BELOW the old cover zoom of 1: a freshly uploaded
-  // photo starts fully visible inside its slot (fit, no silent cropping —
-  // owner, 2026-12-03), and the customer zooms in to crop only if they
-  // want to. The transform model is cover-based in both the preview
-  // (object-fit: cover + scale) and the canvas exporter (cover base size
-  // × zoom), so one fit zoom value means the same thing in both.
-  const PHOTO_MIN_ZOOM = 0.1;
+  // Photos may sit BELOW cover zoom 1: a freshly uploaded photo
+  // starts filling its slot (cover, no empty bands — owner,
+  // 2026-12-19 evening), and zooming out below the fit zoom
+  // reveals the whole photo. The transform model is cover-based
+  // in both the preview (cover-sized img + scale) and the canvas
+  // exporter (cover base size × zoom), so one zoom value means
+  // the same thing in both.
+  const PHOTO_MIN_ZOOM = 0.05;
 
   // The zoom at which the whole photo fits inside a box of the given
   // size: cover zoom 1 scaled down by the aspect mismatch (always ≤ 1).
@@ -11970,54 +11748,18 @@
     return null;
   }
 
-  // Default transform for a newly placed photo: whole photo visible
-  // (contain — owner, 2026-12-15 evening: ছবি বসালে কাটা পড়বে না,
-  // পুরো ছবিটাই দেখা যাবে; zooming in to crop stays the customer's
-  // choice in the photo editor). The empty bands are transparent, so
-  // the design's own background shows through and blends in.
+  // Default transform for a newly placed photo: fill the frame —
+  // cover zoom 1, no empty bands (owner, 2026-12-19 evening:
+  // "উপরে নিচে ফাঁকা হইলে উপরে নিচে ভরাট হবে আর ডানে বামে
+  // ফাঁকা হইলে ডানে বামে ভরাট হবে; ছবি সাইজ যেন ছোট না হয়").
+  // The cover-sized img element (layoutPhotoImg) means zooming
+  // OUT from here — slider/pinch minimum PHOTO_MIN_ZOOM sits
+  // below the fit zoom (photoFitZoom) — still reveals the WHOLE
+  // photo whenever the customer wants it, and the photo freely
+  // moves/rotates; the frame/slot never moves. Popup, preview,
+  // thumbnail and HD export share this transform model.
   function defaultPhotoTransform(imgW, imgH, idx) {
-    const tpl = state.activeTemplateId ? getTemplateById(state.activeTemplateId) : null;
-    const box = measureSlotBox(idx);
-    let zoom;
-    if (box) {
-      zoom = photoFitZoom(imgW, imgH, box.w, box.h);
-    } else {
-      // No measurable slot box (hidden preview): NEVER fall back to
-      // cover zoom 1 — that silently crops the new photo (owner,
-      // 2026-12-19: "ছবি crop হয়ে আসে কেন? পুরো ছবিটাই আসবে").
-      // Use the template's own artwork window aspect instead.
-      const spec = tpl ? FOUR_NEW_ARTWORK[tpl.layout] : null;
-      const win = spec && Array.isArray(spec.windows) ? spec.windows[idx] : null;
-      if (win && spec.iw && spec.ih) {
-        zoom = photoFitZoom(
-          imgW, imgH,
-          (win.x1 - win.x0) * spec.iw,
-          (win.y1 - win.y0) * spec.ih
-        );
-      } else if (imgW && imgH) {
-        // Unknown slot shape: fit inside a square — whole photo
-        // visible in any slot at least as wide/tall as square-ish;
-        // the customer zooms/moves freely from there.
-        zoom = photoFitZoom(imgW, imgH, 1, 1);
-      } else {
-        zoom = 0.5;
-      }
-    }
-    // Safety margin: artwork windows are often tilted / covered at
-    // the edges by the design overlay (polaroid borders, tape), so
-    // fitting the bounding box exactly still hides the photo's
-    // edges behind the frame. Start slightly inside — the whole
-    // photo visible — and let the customer zoom in to fill/crop
-    // only as much as they choose (owner, 2026-12-19).
-    zoom *= 0.92;
-    // Round slot (birth-info disc): fitting the bounding box still
-    // clips the photo's corners on the circle, so fit the inscribed
-    // rectangle instead — the whole photo sits inside the shape.
-    if (tpl && tpl.layout === "birth-info" && idx === 0) {
-      zoom *= Math.SQRT1_2;
-    }
-    zoom = Math.max(PHOTO_MIN_ZOOM, zoom);
-    return { zoom: Math.round(zoom * 1000) / 1000, offsetX: 0, offsetY: 0, rotation: 0 };
+    return { zoom: 1, offsetX: 0, offsetY: 0, rotation: 0 };
   }
 
   // The photo editor serves frame slots AND wish slides: for a wish,
@@ -12150,8 +11892,8 @@
       // square. The live preview slot is measured directly — the same
       // measurement the fit-default zoom already uses — and the old
       // layout guess remains only as a fallback. With the box matching
-      // the slot, the fit default (whole photo visible) looks in the
-      // popup exactly as it will land in the design.
+      // the slot, the cover default (frame filled, no empty bands)
+      // looks in the popup exactly as it will land in the design.
       const slotBox = measureSlotBox(slotIndex);
       if (slotBox) {
         photoEditBox.style.aspectRatio = `${slotBox.w} / ${slotBox.h}`;
@@ -12489,8 +12231,8 @@
         const draft = getOrCreateDraft(state.activeTemplateId);
         if (!draft || photoEditor.slotIndex < 0) return;
         const tr = currentPhotoTransform(draft, photoEditor.slotIndex);
-        // Reset returns to the placement the photo was added with: the
-        // whole photo visible in its slot (fit), not the old cover crop.
+        // Reset returns to the placement the photo was added with:
+        // filling its slot (cover, no empty bands).
         const home = defaultPhotoTransform(
           photoEditImg ? photoEditImg.naturalWidth : 0,
           photoEditImg ? photoEditImg.naturalHeight : 0,
@@ -12534,10 +12276,10 @@
             renderPhotoEditorStage();
             refreshEditorAfterPhotoChange();
           };
-          // A new photo starts with the WHOLE photo visible in its slot
-          // (fit — no auto-crop); the customer zooms in to crop only if
-          // they choose to. The probe image supplies the natural size;
-          // if it cannot be read, fall back to the plain cover default.
+          // A new photo starts filling its slot (cover — no empty
+          // bands, owner 2026-12-19 evening); zooming out below
+          // the fit zoom reveals the whole photo. The probe image
+          // supplies the natural size for the default transform.
           let settled = false;
           const probe = new Image();
           const settle = (transform) => {

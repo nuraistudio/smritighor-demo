@@ -5500,71 +5500,9 @@ body.mode-arrange .preview-text-tap { cursor: move; touch-action: none; }
   touch-action: none;
 }
 .handle-nw { left: -7px; top: -7px; cursor: nwse-resize; }
-/* Admin photo-placeholder selection (owner, 2026-12-15 22:55):
-   blue box, corner handles resize, rotation arrows just outside
-   each corner rotate by any amount. Admin only — the box is
-   only ever created in সাজানো mode. */
-.admin-slot-selection {
-  position: absolute;
-  border: 2px solid #2563eb;
-  box-sizing: border-box;
-  pointer-events: none;
-  z-index: 41;
-}
-.admin-slot-handle {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  background: #ffffff;
-  border: 2px solid #2563eb;
-  box-sizing: border-box;
-  pointer-events: auto;
-  touch-action: none;
-}
-.admin-slot-handle.handle-nw { left: -8px; top: -8px; cursor: nwse-resize; }
-.admin-slot-handle.handle-ne { right: -8px; top: -8px; cursor: nesw-resize; }
-.admin-slot-handle.handle-sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
-.admin-slot-handle.handle-se { right: -8px; bottom: -8px; cursor: nwse-resize; }
-.admin-slot-rotate {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #2563eb;
-  color: #ffffff;
-  border-radius: 50%;
-  font-size: 15px;
-  line-height: 1;
-  pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-}
-.admin-slot-rotate.rotate-nw { left: -30px; top: -30px; }
-.admin-slot-rotate.rotate-ne { right: -30px; top: -30px; }
-.admin-slot-rotate.rotate-sw { left: -30px; bottom: -30px; }
-.admin-slot-rotate.rotate-se { right: -30px; bottom: -30px; }
-body.mode-arrange .photo-slot-box { cursor: move; touch-action: none; }
-/* Admin delete (owner, 2026-12-15 23:12): deleted elements are
-   hidden everywhere; in the admin preview only they show as a
-   faint ghost so রিসেট can restore them. */
-.admin-deleted-ghost { opacity: 0.28 !important; outline: 1.5px dashed #dc2626; outline-offset: 2px; }
-.admin-slot-tools {
-  position: absolute; left: 50%; bottom: -38px; transform: translateX(-50%);
-  display: flex; gap: 6px; align-items: center; pointer-events: auto;
-  background: #0f172a; color: #fff; border-radius: 10px; padding: 5px 8px;
-  font-size: 0.78rem; white-space: nowrap; z-index: 42;
-}
-.admin-slot-tools .ast-btn {
-  font: inherit; color: #fff; background: rgba(255,255,255,0.16);
-  border: none; border-radius: 7px; padding: 4px 9px; cursor: pointer;
-}
-.admin-slot-tools .ast-delete { background: #dc2626; }
-.admin-slot-tools .ast-confirm { display: inline-flex; gap: 6px; align-items: center; }
-.admin-slot-tools .ast-confirm.hidden { display: none; }
 .admin-text-toolbar .att-delete { background: #dc2626; }
+/* Deleted element ghost: admin preview only, রিসেট restores. */
+.admin-deleted-ghost { opacity: 0.35; }
 .handle-ne { right: -7px; top: -7px; cursor: nesw-resize; }
 .handle-sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
 .handle-se { right: -7px; bottom: -7px; cursor: nwse-resize; }
