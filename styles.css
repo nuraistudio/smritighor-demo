@@ -806,8 +806,16 @@ textarea {
 }
 
 .photo-slot-box img {
+  /* Cover-sized element (app.js layoutPhotoImg sets the real
+     width/height/left/top): object-fit: cover here cropped the
+     photo inside the element, so fit zoom could never show it
+     whole (owner, 2026-12-19). */
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
   object-fit: cover;
 }
 
@@ -1856,8 +1864,12 @@ textarea {
 }
 
 .photo-edit-box img {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
+  max-width: none;
   object-fit: cover;
   pointer-events: none;
   user-select: none;
@@ -4114,6 +4126,13 @@ body.page-has-sizebar.has-selection-bar .selection-bar {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.slideshow-item img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
 }
 
 .slideshow-nav {

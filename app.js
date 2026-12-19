@@ -4130,7 +4130,7 @@
     const tr = transforms[idx] || { zoom: 1, offsetX: 0, offsetY: 0 };
     // Thumbs too (owner, 2026-12-15 evening): a photo placed whole
     // (fit) must show whole in the mosaic tile, not cover-cropped.
-    img.style.transform = photoTransformCss(tr);
+    wirePhotoImg(img, tr);
     box.appendChild(img);
 
     if (options.interactiveDrag && !isThumb) {
@@ -5433,7 +5433,7 @@
       img.draggable = false;
 
       const tr = transforms[i] || { zoom: 1, offsetX: 0, offsetY: 0 };
-      img.style.transform = photoTransformCss(tr);
+      wirePhotoImg(img, tr);
 
       box.appendChild(img);
 
@@ -5561,7 +5561,7 @@
         // rotate placement, exactly like a frame photo in its slot.
         {
           const transforms = Array.isArray(data.photoTransforms) ? data.photoTransforms : [];
-          if (transforms[idx]) img.style.transform = photoTransformCss(transforms[idx]);
+          wirePhotoImg(img, transforms[idx] || { zoom: 1, offsetX: 0, offsetY: 0 });
         }
         slide.appendChild(img);
       }
@@ -5755,11 +5755,87 @@
   // the corners (that would silently crop the photo the owner
   // placed whole); zooming in to fill stays the customer's choice.
   // The HD canvas exporter mirrors this exactly.
-  function photoTransformCss(tr) {
+  function photoTransformCss(tr, img) {
     const t = tr || {};
     const zoom = t.zoom || 1;
     const rot = normalizeRotation(t.rotation || 0);
-    return `translate(${t.offsetX || 0}%, ${t.offsetY || 0}%) scale(${zoom}) rotate(${rot}deg)`;
+    // offsetX/offsetY are % of the SLOT box (exporter semantics).
+    // The img element itself is cover-sized (see layoutPhotoImg),
+    // so a CSS translate % (of the img's own size) must be scaled
+    // back to slot-box % via the factors layoutPhotoImg stored.
+    const fx = img && img.dataset ? parseFloat(img.dataset.oxFactor) || 1 : 1;
+    const fy = img && img.dataset ? parseFloat(img.dataset.oyFactor) || 1 : 1;
+    return `translate(${(t.offsetX || 0) * fx}%, ${(t.offsetY || 0) * fy}%) scale(${zoom}) rotate(${rot}deg)`;
+  }
+
+  // THE contain fix (owner, 2026-12-19: "ছবিগুলো রেশিও অনুযায়ী
+  // ক্রপ হয়ে আসে"): width/height 100% + object-fit: cover crops
+  // the photo INSIDE the img element box before any transform —
+  // scaling that element down (fit zoom < 1) only shrinks the
+  // already-cropped picture, the cut-off sides never come back.
+  // So the img element itself is sized to the cover dimensions
+  // (one side = slot, the other overflowing, centred, ratio =
+  // the photo's own ratio, object-fit: fill = no distortion).
+  // Zoom 1 fills the slot exactly as cover did; zooming out to
+  // the fit zoom now genuinely reveals the WHOLE photo, and the
+  // customer freely moves/zooms from there. The frame/slot box
+  // never moves — only this img inside it. The canvas exporter
+  // already drew the whole image at cover-base × zoom, so DOM
+  // and export finally match.
+  function layoutPhotoImg(img) {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+    const box = img.parentElement;
+    if (!box || !box.clientWidth || !box.clientHeight) return;
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const boxRatio = box.clientWidth / box.clientHeight;
+    let wPct = 100;
+    let hPct = 100;
+    if (imgRatio > boxRatio) {
+      wPct = (imgRatio / boxRatio) * 100;
+    } else {
+      hPct = (boxRatio / imgRatio) * 100;
+    }
+    img.style.position = "absolute";
+    img.style.width = `${wPct}%`;
+    img.style.height = `${hPct}%`;
+    img.style.left = `${(100 - wPct) / 2}%`;
+    img.style.top = `${(100 - hPct) / 2}%`;
+    img.style.maxWidth = "none";
+    img.style.objectFit = "fill";
+    img.dataset.oxFactor = String(100 / wPct);
+    img.dataset.oyFactor = String(100 / hPct);
+    if (img._photoTransform) {
+      img.style.transform = photoTransformCss(img._photoTransform, img);
+    }
+  }
+
+  // Wire a photo img for cover-sized layout: on load, and whenever
+  // its slot box changes size/aspect (first layout after append,
+  // orientation, popup box taking a new slot's aspect, resize).
+  function wirePhotoImg(img, tr) {
+    if (!img) return;
+    img._photoTransform = tr || img._photoTransform || { zoom: 1, offsetX: 0, offsetY: 0 };
+    img.style.transform = photoTransformCss(img._photoTransform, img);
+    if (!img._photoWired) {
+      img._photoWired = true;
+      img.addEventListener("load", () => layoutPhotoImg(img));
+      if (typeof ResizeObserver !== "undefined") {
+        img._photoRO = new ResizeObserver(() => layoutPhotoImg(img));
+        // Parent may not exist yet (builders wire before append);
+        // observe once attached, checked on the next frame.
+        const attach = () => {
+          if (img.parentElement) img._photoRO.observe(img.parentElement);
+          else requestAnimationFrame(attach);
+        };
+        attach();
+      }
+    }
+    layoutPhotoImg(img);
+  }
+
+  function applyPhotoTransform(img, tr) {
+    if (!img) return;
+    wirePhotoImg(img, tr);
   }
 
   function buildArtworkElement(template, data, options = {}) {
@@ -12001,7 +12077,7 @@
     const tr = currentPhotoTransform(draft, idx);
     if (photoEditImg) {
       photoEditImg.src = photoEditorSrc(draft, idx);
-      photoEditImg.style.transform = photoTransformCss(tr);
+      applyPhotoTransform(photoEditImg, tr);
     }
     if (photoZoomSlider) photoZoomSlider.value = String(tr.zoom);
     if (photoZoomVal) {
@@ -12018,14 +12094,14 @@
       const slide = previewStage.querySelectorAll(".slideshow-item")[photoEditor.slotIndex];
       const slideImg = slide ? slide.querySelector("img") : null;
       if (slideImg) {
-        slideImg.style.transform = photoTransformCss(currentPhotoTransform(draft, photoEditor.slotIndex));
+        applyPhotoTransform(slideImg, currentPhotoTransform(draft, photoEditor.slotIndex));
       }
       return;
     }
     const box = previewStage.querySelectorAll(".photo-slot-box")[photoEditor.slotIndex];
     const img = box ? box.querySelector("img") : null;
     if (img) {
-      img.style.transform = photoTransformCss(currentPhotoTransform(draft, photoEditor.slotIndex));
+      applyPhotoTransform(img, currentPhotoTransform(draft, photoEditor.slotIndex));
     }
   }
 
@@ -12160,7 +12236,7 @@
       draft.photoTransforms[photoEditor.slotIndex] = { ...tr };
       draft.touched = true;
       saveStateToStorage();
-      photoEditImg.style.transform = photoTransformCss(tr);
+      applyPhotoTransform(photoEditImg, tr);
       if (photoZoomSlider) photoZoomSlider.value = String(tr.zoom);
       if (photoZoomVal) {
         photoZoomVal.textContent = `${toBanglaNumber(Number(tr.zoom).toFixed(1))}×`;
