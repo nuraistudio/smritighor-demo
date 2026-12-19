@@ -362,6 +362,7 @@
     { cls: "four-headline", field: "headline" },
     { cls: "four-name", field: "name" },
     { cls: "four-date", field: "date" },
+    { cls: "four-caption", field: "message" },
   ];
 
   // Admin text styling (owner, 2026-12-15 night): in admin (সাজানো)
@@ -1117,6 +1118,13 @@
   const ANNIVERSARY_RICH_ARTWORK = { src:"assets/artwork-anniversary-rich-fresh-overlay.webp", overlaySrc:"assets/artwork-anniversary-rich-fresh-overlay.webp", iw:1810, ih:1280, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.108,y0:0.1659,x1:0.4903,y1:0.7516},{x0:0.5159,y0:0.1659,x1:0.8977,y1:0.7524}], ground:"#5c0a1e", colors:{ink:"#f3c6a5",headline:"#f3c6a5",shadow:"rgba(50,0,12,0.55)"} };
   const FAMILY_RICH_ARTWORK = { src:"assets/artwork-family-rich-fresh-overlay.webp", overlaySrc:"assets/artwork-family-rich-fresh-overlay.webp", iw:1810, ih:1280, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.1278,y0:0.1715,x1:0.55,y1:0.7732},{x0:0.5886,y0:0.1707,x1:0.8693,y1:0.4519},{x0:0.5892,y0:0.4968,x1:0.8693,y1:0.7764}], ground:"#f7ead9", colors:{ink:"#9a4a1f",headline:"#9a4a1f",shadow:"rgba(255,248,238,0.9)"} };
   const BABY_RICH_ARTWORK = { src:"assets/artwork-baby-rich-fresh-overlay.webp", overlaySrc:"assets/artwork-baby-rich-fresh-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, circle:true, windows:[{x0:0.1747,y0:0.1045,x1:0.8261,y1:0.5767},{x0:0.1691,y0:0.5909,x1:0.4431,y1:0.7869},{x0:0.5601,y0:0.5909,x1:0.8333,y1:0.7869}], ground:"#fdf3ec", colors:{ink:"#b06a2c",headline:"#5f8f7b",shadow:"rgba(255,250,244,0.9)"} };
+  // Batch3 set (owner approved 2026-12-19): rich outside, fresh
+  // solid windows, editable name + caption. Baby only in সব.
+  const BIRTHDAY_TEAL_ARTWORK = { src:"assets/artwork-birthday-teal-gold-overlay.webp", overlaySrc:"assets/artwork-birthday-teal-gold-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.0913,y0:0.0915,x1:0.9087,y1:0.4926},{x0:0.0913,y0:0.5102,x1:0.488,y1:0.8744},{x0:0.512,y0:0.5102,x1:0.9087,y1:0.8744}], ground:"#04333a", colors:{ink:"#e8c98a",headline:"#e8c98a",shadow:"rgba(0,30,35,0.55)"} };
+  const WEDDING_ROSE_ARCH_ARTWORK = { src:"assets/artwork-wedding-rose-arch-overlay.webp", overlaySrc:"assets/artwork-wedding-rose-arch-overlay.webp", iw:1810, ih:1280, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.1159,y0:0.1747,x1:0.4866,y1:0.8638},{x0:0.5146,y0:0.1747,x1:0.8857,y1:0.8638}], ground:"#f7efe4", colors:{ink:"#a67c2e",headline:"#a67c2e",shadow:"rgba(255,250,240,0.9)"} };
+  const ANNIVERSARY_BURGUNDY_ARTWORK = { src:"assets/artwork-anniversary-burgundy-overlay.webp", overlaySrc:"assets/artwork-anniversary-burgundy-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.1098,y0:0.0773,x1:0.891,y1:0.4523},{x0:0.1098,y0:0.5551,x1:0.891,y1:0.9256}], ground:"#4a0208", colors:{ink:"#f0c297",headline:"#f0c297",shadow:"rgba(40,0,5,0.55)"} };
+  const FAMILY_TERRACOTTA_GRID_ARTWORK = { src:"assets/artwork-family-terracotta-grid-overlay.webp", overlaySrc:"assets/artwork-family-terracotta-grid-overlay.webp", iw:1810, ih:1280, safe:{x0:0,y0:0,x1:1,y1:1}, windows:[{x0:0.0978,y0:0.108,x1:0.4889,y1:0.4865},{x0:0.5096,y0:0.108,x1:0.9002,y1:0.4865},{x0:0.0978,y0:0.5156,x1:0.4884,y1:0.8736},{x0:0.5096,y0:0.5156,x1:0.9002,y1:0.8736}], ground:"#c65a35", colors:{ink:"#fff3e2",headline:"#fff3e2",shadow:"rgba(120,40,15,0.45)"} };
+  const BABY_LAVENDER_ARTWORK = { src:"assets/artwork-baby-lavender-overlay.webp", overlaySrc:"assets/artwork-baby-lavender-overlay.webp", iw:1280, ih:1810, safe:{x0:0,y0:0,x1:1,y1:1}, circle:true, windows:[{x0:0.2564,y0:0.2114,x1:0.7612,y1:0.567},{x0:0.0489,y0:0.5551,x1:0.4792,y1:0.875},{x0:0.5401,y0:0.5676,x1:0.9583,y1:0.8778}], ground:"#e3d0f2", colors:{ink:"#7b2d9e",headline:"#7b2d9e",shadow:"rgba(255,248,255,0.9)"} };
   const FOUR_NEW_ARTWORK = {
     "birthday-balloon": BALLOON_ARTWORK,
     "anniversary-red": ANNIVERSARY_ARTWORK,
@@ -1148,6 +1156,11 @@
     "anniversary-rich-fresh": ANNIVERSARY_RICH_ARTWORK,
     "family-rich-fresh": FAMILY_RICH_ARTWORK,
     "baby-rich-fresh": BABY_RICH_ARTWORK,
+    "birthday-teal-gold": BIRTHDAY_TEAL_ARTWORK,
+    "wedding-rose-arch": WEDDING_ROSE_ARCH_ARTWORK,
+    "anniversary-burgundy": ANNIVERSARY_BURGUNDY_ARTWORK,
+    "family-terracotta-grid": FAMILY_TERRACOTTA_GRID_ARTWORK,
+    "baby-lavender": BABY_LAVENDER_ARTWORK,
   };
   const ENGLISH_MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -3484,6 +3497,16 @@
         { id:"frame-a4-baby-rich-fresh", frameCategory:"baby", title:"বেবি ফ্রেম — গোল তিন ছবি", description:"প্যাস্টেল মেঘ-রংধনুর সাজে তিনটি গোল ছবি।", layout:"baby-rich-fresh", headline:"Welcome Baby", name:"Zara", date:"", message:"", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES.slice(0,4)] },
       ].forEach((d) => { TEMPLATES.push(defineFrameTemplate({ id:d.id, frameCategory:d.frameCategory, sizeId:size.id, title:d.title, description:d.description, layout:d.layout, labels:{name:"নাম",date:"তারিখ",message:"সংক্ষিপ্ত বার্তা"}, headline:d.headline, name:d.name, date:d.date, message:d.message, theme:"classic", font:"hind", fontRoles:{script:"Great Vibes",info:"Poppins"}, artwork:{main:FOUR_NEW_ARTWORK[d.layout].src}, artworkOrientation:d.artworkOrientation, photos:d.photos })); });
 
+
+      // Batch3 set (owner approved 2026-12-19). Baby only in সব.
+      [
+        { id:"frame-a4-birthday-teal-gold", frameCategory:"birthday", title:"জন্মদিন ফ্রেম — টিল সোনালি তিন ছবি", description:"টিল পটভূমিতে বেলুন-কেকের সাজে তিনটি বড় ছবি।", layout:"birthday-teal-gold", headline:"Happy Birthday", name:"Ayan", date:"", message:"A day full of smiles", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
+        { id:"frame-a4-wedding-rose-arch", frameCategory:"wedding", title:"বিয়ের ফ্রেম — গোলাপ খিলান দুই ছবি", description:"ক্রিম পটভূমিতে গোলাপের সাজে খিলান শেপের দুটি ছবি।", layout:"wedding-rose-arch", headline:"", name:"Rafi & Nadia", date:"", message:"Together forever begins", artworkOrientation:"landscape", photos:[...FOUR_NEW_SAMPLES] },
+        { id:"frame-a4-anniversary-burgundy", frameCategory:"anniversary", title:"বিবাহবার্ষিকী ফ্রেম — বার্গান্ডি দুই ছবি", description:"বার্গান্ডি ভেলভেটে গোলাপ-আলোর সাজে দুটি বড় ছবি।", layout:"anniversary-burgundy", headline:"", name:"Hasan & Mim", date:"", message:"Another year of us", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
+        { id:"frame-a4-family-terracotta-grid", frameCategory:"family", title:"পরিবারের ফ্রেম — টেরাকোটা চার ছবি", description:"টেরাকোটা পটভূমিতে পাতার সাজে চারটি ছবি।", layout:"family-terracotta-grid", headline:"", name:"The Chowdhury Family", date:"", message:"Home is where we are", artworkOrientation:"landscape", photos:[...FOUR_NEW_SAMPLES] },
+        { id:"frame-a4-baby-lavender", frameCategory:"baby", title:"বেবি ফ্রেম — ল্যাভেন্ডার গোল তিন ছবি", description:"ল্যাভেন্ডার মেঘ-তারার সাজে তিনটি গোল ছবি।", layout:"baby-lavender", headline:"Welcome Baby", name:"Zara", date:"", message:"Our little star has arrived", artworkOrientation:"vertical", photos:[...FOUR_NEW_SAMPLES] },
+      ].forEach((d) => { TEMPLATES.push(defineFrameTemplate({ id:d.id, frameCategory:d.frameCategory, sizeId:size.id, title:d.title, description:d.description, layout:d.layout, labels:{name:"নাম",date:"তারিখ",message:"সংক্ষিপ্ত বার্তা"}, headline:d.headline, name:d.name, date:d.date, message:d.message, theme:"classic", font:"hind", fontRoles:{script:"Great Vibes",info:"Poppins"}, artwork:{main:FOUR_NEW_ARTWORK[d.layout].src}, artworkOrientation:d.artworkOrientation, photos:d.photos })); });
+
       // Wedding reception album page (owner idea, 2026-12-15
       // 23:04). A4 landscape only, wedding category, 3 photos.
       TEMPLATES.push(defineFrameTemplate({
@@ -5116,6 +5139,23 @@
     if (template.layout === "baby-rich-fresh") return [
       { cls:"four-headline", value:headline, cx:0.5, top:0.805, size:0.058, role:"script", weight:400, color:C.headline, width:0.72 },
       { cls:"four-name", value:data.name, cx:0.5, top:0.885, size:0.07, role:"script", weight:400, color:C.ink, width:0.6 } ];
+    if (template.layout === "birthday-teal-gold") return [
+      { cls:"four-headline", value:headline, cx:0.40, top:0.892, size:0.05, role:"script", weight:400, color:C.headline, width:0.46 },
+      { cls:"four-name", value:data.name, cx:0.71, top:0.892, size:0.05, role:"script", weight:400, color:C.ink, width:0.24 },
+      { cls:"four-caption", value:data.message, cx:0.53, top:0.952, size:0.026, role:"script", weight:400, color:C.ink, width:0.5 } ];
+    if (template.layout === "wedding-rose-arch") return [
+      { cls:"four-name", value:data.name, cx:0.5, top:0.898, size:0.04, role:"script", weight:400, color:C.ink, width:0.5 },
+      { cls:"four-caption", value:data.message, cx:0.5, top:0.952, size:0.015, role:"info", weight:500, color:C.ink, width:0.4 } ];
+    if (template.layout === "anniversary-burgundy") return [
+      { cls:"four-name", value:data.name, cx:0.5, top:0.462, size:0.055, role:"script", weight:400, color:C.ink, width:0.62 },
+      { cls:"four-caption", value:data.message, cx:0.5, top:0.52, size:0.019, role:"info", weight:500, color:C.ink, width:0.5 } ];
+    if (template.layout === "family-terracotta-grid") return [
+      { cls:"four-name", value:data.name, cx:0.5, top:0.90, size:0.033, role:"script", weight:400, color:C.ink, width:0.55 },
+      { cls:"four-caption", value:data.message, cx:0.5, top:0.945, size:0.017, role:"info", weight:500, color:C.ink, width:0.45 } ];
+    if (template.layout === "baby-lavender") return [
+      { cls:"four-headline", value:headline, cx:0.405, top:0.04, size:0.05, role:"script", weight:400, color:C.headline, width:0.47 },
+      { cls:"four-name", value:data.name, cx:0.695, top:0.04, size:0.05, role:"script", weight:400, color:C.ink, width:0.23 },
+      { cls:"four-caption", value:data.message, cx:0.5, top:0.105, size:0.027, role:"script", weight:400, color:C.ink, width:0.55 } ];
     if (template.layout === "wedding-reception") {
       return [
         { cls: "four-headline", value: headline, cx: 0.215, top: 0.862, size: 0.05, role: "script", weight: 500, color: C.headline, width: 0.4, lineHeight: 1.05 },
